@@ -119,6 +119,13 @@ export {
 } from './tool-bindings.js';
 
 export {
+  DEFAULT_VIEWER_TOOL_ITEMS,
+  ViewerToolbarController,
+  createViewerToolbarController,
+  createViewerToolbarModel
+} from './toolbar.js';
+
+export {
   ViewerOverlayProjector,
   createViewerOverlayProjector
 } from './overlays.js';

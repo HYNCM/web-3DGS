@@ -263,6 +263,30 @@ finishPathButton.addEventListener('click', () => {
 
 The tool controller owns lightweight UI mode and pending-pointer state for common review tools: `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It delegates all picking and Store writes to `ViewerInteractionController`, so applications can connect buttons, shortcuts, and canvas gestures without duplicating measurement or annotation workflows. `createViewerToolInputBinding(...)` is the optional DOM adapter for canvas clicks, drag selection, Enter-to-finish polyline, Escape-to-cancel, keyboard shortcuts, and clean teardown through `binding.dispose()`.
 
+## Viewer Toolbar
+
+```js
+import { createViewerToolbarController } from '@web3dgs/core/toolbar';
+
+const toolbar = createViewerToolbarController(tools);
+
+renderToolbar(toolbar.getModel().items);
+
+toolbar.addEventListener('change', (event) => {
+  renderToolbar(event.detail.model.items);
+});
+
+toolbar.activate('measure-distance', {
+  measurement: {
+    unit: 'm'
+  }
+});
+
+toolbar.bindInput(canvas);
+```
+
+The toolbar controller turns tool state into a renderer-agnostic, framework-friendly model with active, disabled, pending, `ariaPressed`, shortcut, and shortcut-map fields. It can activate tools from button ids and create a `ViewerToolInputBinding` from the same item list, so button rows and keyboard shortcuts stay in sync without duplicating tool configuration.
+
 ## Viewer Overlays
 
 ```js
@@ -313,7 +337,7 @@ const portableSession = session.export();
 await session.import(portableSession, { load: true });
 ```
 
-Viewer sessions assemble the editor controller, interaction controller, tool controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
+Viewer sessions assemble the editor controller, interaction controller, tool controller, toolbar controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
 
 ## Viewer Runtime
 
@@ -484,6 +508,7 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
 import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
+import { createViewerToolbarController } from '@web3dgs/core/toolbar';
 import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
 import { createViewerSession } from '@web3dgs/core/session';
 import { createViewerRuntime } from '@web3dgs/core/runtime';

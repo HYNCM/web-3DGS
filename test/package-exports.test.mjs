@@ -5,6 +5,7 @@ test('package root exposes stable library entry points', async () => {
   const api = await import('@web3dgs/core');
 
   assert.deepEqual(Object.keys(api).sort(), [
+    'DEFAULT_VIEWER_TOOL_ITEMS',
     'PLAYCANVAS_RENDERER_MODES',
     'PLAYCANVAS_SPLAT_EXTENSIONS',
     'PLAYCANVAS_STREAMING_MANIFEST',
@@ -26,6 +27,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerStateHistory',
     'ViewerToolController',
     'ViewerToolInputBinding',
+    'ViewerToolbarController',
     'WEB3DGS_ASSET_PROFILES',
     'WEB3DGS_RENDERERS',
     'addVector3',
@@ -52,6 +54,8 @@ test('package root exposes stable library entry points', async () => {
     'createViewerStateHistory',
     'createViewerToolController',
     'createViewerToolInputBinding',
+    'createViewerToolbarController',
+    'createViewerToolbarModel',
     'decodeViewerShareState',
     'degreesToRadians',
     'encodeViewerShareState',
@@ -121,6 +125,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const storage = await import('@web3dgs/core/storage');
   const tools = await import('@web3dgs/core/tools');
   const toolBindings = await import('@web3dgs/core/tool-bindings');
+  const toolbar = await import('@web3dgs/core/toolbar');
   const assets = await import('@web3dgs/core/assets');
 
   assert.deepEqual(Object.keys(playcanvas).sort(), [
@@ -251,6 +256,13 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerToolInputBinding'
   ]);
 
+  assert.deepEqual(Object.keys(toolbar).sort(), [
+    'DEFAULT_VIEWER_TOOL_ITEMS',
+    'ViewerToolbarController',
+    'createViewerToolbarController',
+    'createViewerToolbarModel'
+  ]);
+
   assert.equal('SparkGsplatViewer' in playcanvas, false);
   assert.equal('PlayCanvasGsplatViewer' in assets, false);
   assert.equal('SparkGsplatViewer' in assets, false);
@@ -289,6 +301,8 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof storage.createViewerJsonStorage, 'function');
   assert.equal(typeof tools.createViewerToolController, 'function');
   assert.equal(typeof toolBindings.createViewerToolInputBinding, 'function');
+  assert.equal(typeof toolbar.createViewerToolbarController, 'function');
+  assert.equal(typeof toolbar.createViewerToolbarModel, 'function');
 });
 
 test('PlayCanvas viewer tracks transform state before renderer boot', async () => {

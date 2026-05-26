@@ -344,6 +344,36 @@ const path = tools.completePolyline({
 
 `ViewerToolController` supports `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It emits `change` events when the active tool or pending pointer state changes, and `complete` events after it creates an annotation, measurement, or selection. `ViewerToolInputBinding` is the DOM adapter for canvas clicks, drag selection, Enter-to-finish polyline, Escape-to-cancel, keyboard tool shortcuts, editable-target guards, pointer capture, and cleanup through `dispose()`. Both layers stay renderer-agnostic: app UI owns buttons and shortcuts while picking, projection, and Store writes remain in `ViewerInteractionController`.
 
+## Viewer Toolbar
+
+Use the toolbar controller when a host app needs button models, active state, disabled state, pending counts, and keyboard shortcuts from the same source of truth:
+
+```js
+import { createViewerToolbarController } from '@web3dgs/core/toolbar';
+
+const toolbar = createViewerToolbarController(tools, {
+  items: [
+    { id: 'inspect', label: 'Inspect', shortcut: 'i', tool: 'inspect' },
+    { id: 'annotate', label: 'Annotate', shortcut: 'a', tool: 'annotate' },
+    { id: 'distance', label: 'Distance', shortcut: 'd', tool: 'measure-distance' }
+  ]
+});
+
+toolbar.addEventListener('change', (event) => {
+  renderToolbar(event.detail.model.items);
+});
+
+toolbar.activate('distance', {
+  measurement: {
+    unit: 'm'
+  }
+});
+
+const binding = toolbar.bindInput(canvas);
+```
+
+`createViewerToolbarModel(...)` returns plain JSON for any UI framework: item ids, labels, groups, shortcuts, `active`, `disabled`, `pending`, `pendingCount`, and `ariaPressed`. `ViewerToolbarController` wraps that model, calls `tools.setTool(...)` for button activation, and creates `ViewerToolInputBinding` with a shortcut map derived from enabled toolbar items.
+
 ## Viewer Overlays
 
 Use the overlay projector when a host application needs DOM labels, review badges, or side-panel rows that track 3D Store entries:
@@ -428,7 +458,7 @@ await session.import(exported, {
 });
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, `ViewerToolbarController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
 
 ## Asset Catalog
 

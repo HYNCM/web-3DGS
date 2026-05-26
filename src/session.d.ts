@@ -9,6 +9,7 @@ import type { ViewerSelectionExport, ViewerSelectionStore, ViewerSelectionStoreS
 import type { ViewerJsonStorage, ViewerJsonStorageOptions } from './storage.js';
 import type { ViewerStateHistorySnapshot } from './state-history.js';
 import type { ViewerToolController, ViewerToolControllerOptions, ViewerToolState } from './tools.js';
+import type { ViewerToolbarController, ViewerToolbarControllerOptions, ViewerToolbarModel } from './toolbar.js';
 import type { SplatLoadPlan, SplatRenderer } from './assets.js';
 
 export type ViewerSessionStorageKeys = {
@@ -36,6 +37,8 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
   storageOptions?: ViewerJsonStorageOptions;
   toolController?: ViewerToolController;
   toolOptions?: ViewerToolControllerOptions;
+  toolbarController?: ViewerToolbarController;
+  toolbarOptions?: ViewerToolbarControllerOptions;
   viewport?: ViewportLike;
 };
 
@@ -47,6 +50,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
   overlays: ViewerOverlayProjectorState;
   presets: ViewerPresetStoreSnapshot;
   selections: ViewerSelectionStoreSnapshot;
+  toolbar: ViewerToolbarModel;
   tools: ViewerToolState;
   viewer: TState;
 };
@@ -79,6 +83,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   selections: ViewerSelectionStore;
   storage: ViewerJsonStorage | null;
   storageKeys: Required<ViewerSessionStorageKeys>;
+  toolbar: ViewerToolbarController;
   tools: ViewerToolController;
   viewer: ViewerLikeWithEditing<TState>;
   bindStorage(storage?: ViewerJsonStorage | null, keys?: ViewerSessionStorageKeys): () => void;

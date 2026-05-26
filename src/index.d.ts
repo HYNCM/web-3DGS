@@ -16,5 +16,6 @@ export * from './session.js';
 export * from './runtime.js';
 export * from './tools.js';
 export * from './tool-bindings.js';
+export * from './toolbar.js';
 export * from './overlays.js';
 export * from './rotation.js';

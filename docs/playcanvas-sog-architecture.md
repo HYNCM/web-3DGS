@@ -135,9 +135,15 @@ contract and preserves URL-backed asset reload behavior.
 `ViewerSessionController` is the convenience composition layer for applications
 that want the standard editing workspace. It owns the editor controller,
 interaction controller, preset store, selection store, annotation store,
-measurement store, tool controller, overlay projector, optional storage binding,
-and a portable session export. It keeps renderer adapters small while giving app
-authors a higher-level starting point than wiring every Store manually.
+measurement store, tool controller, toolbar controller, overlay projector,
+optional storage binding, and a portable session export. It keeps renderer
+adapters small while giving app authors a higher-level starting point than
+wiring every Store manually.
+
+`ViewerToolbarController` converts tool state into plain button models and
+keyboard shortcut maps. It stays DOM- and framework-agnostic while keeping
+toolbar buttons, pending measurement state, accessibility pressed state, and
+canvas shortcut bindings aligned with the same `ViewerToolController`.
 
 `ViewerJsonStorage` is the persistence adapter for this state layer. It can
 bind preset, selection, annotation, and measurement stores to browser
