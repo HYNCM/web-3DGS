@@ -9,6 +9,7 @@ import { createViewerSelectionStore } from './selections.js';
 import { createViewerJsonStorage } from './storage.js';
 import { createViewerToolController } from './tools.js';
 import { createViewerToolbarController } from './toolbar.js';
+import { createViewerSessionEventHub } from './events.js';
 
 function cloneValue(value) {
   return typeof globalThis.structuredClone === 'function'
@@ -57,6 +58,8 @@ export class ViewerSessionController extends EventTarget {
     assetCatalog,
     editor,
     editorOptions,
+    eventHub,
+    eventHubOptions,
     interaction,
     interactionOptions,
     measurementStore,
@@ -91,6 +94,7 @@ export class ViewerSessionController extends EventTarget {
     this.tools = toolController ?? createViewerToolController(this.interaction, toolOptions);
     this.toolbar = toolbarController ?? createViewerToolbarController(this.tools, toolbarOptions);
     this.overlays = overlayProjector ?? createViewerOverlayProjector(this.interaction, overlayOptions);
+    this.events = eventHub === false ? null : eventHub ?? createViewerSessionEventHub(this, eventHubOptions);
     this.storage = storage ?? (storageOptions ? createViewerJsonStorage(storageOptions) : null);
     this.storageKeys = {
       annotations: 'annotations',
@@ -139,6 +143,7 @@ export class ViewerSessionController extends EventTarget {
     this.toolbar?.dispose?.();
     this.overlays?.dispose?.();
     this.emitChange('dispose');
+    this.events?.dispose?.();
   }
 
   getState() {

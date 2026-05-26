@@ -12,6 +12,7 @@ export * from './measurements.js';
 export * from './annotations.js';
 export * from './catalog.js';
 export * from './interactions.js';
+export * from './events.js';
 export * from './session.js';
 export * from './runtime.js';
 export * from './tools.js';

@@ -100,6 +100,11 @@ export {
 } from './interactions.js';
 
 export {
+  ViewerSessionEventHub,
+  createViewerSessionEventHub
+} from './events.js';
+
+export {
   ViewerSessionController,
   createViewerSession
 } from './session.js';

@@ -24,6 +24,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerPresetStore',
     'ViewerSelectionStore',
     'ViewerSessionController',
+    'ViewerSessionEventHub',
     'ViewerStateHistory',
     'ViewerToolController',
     'ViewerToolInputBinding',
@@ -50,6 +51,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerRuntime',
     'createViewerSelectionStore',
     'createViewerSession',
+    'createViewerSessionEventHub',
     'createViewerShareUrl',
     'createViewerStateHistory',
     'createViewerToolController',
@@ -113,6 +115,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const annotations = await import('@web3dgs/core/annotations');
   const catalog = await import('@web3dgs/core/catalog');
   const interactions = await import('@web3dgs/core/interactions');
+  const events = await import('@web3dgs/core/events');
   const bounds = await import('@web3dgs/core/bounds');
   const measurements = await import('@web3dgs/core/measurements');
   const overlays = await import('@web3dgs/core/overlays');
@@ -171,6 +174,11 @@ test('subpath exports expose focused API surfaces', async () => {
     'projectMeasurementToScreen',
     'projectPointerToPlane',
     'projectWorldToScreen'
+  ]);
+
+  assert.deepEqual(Object.keys(events).sort(), [
+    'ViewerSessionEventHub',
+    'createViewerSessionEventHub'
   ]);
 
   assert.deepEqual(Object.keys(bounds).sort(), [
@@ -289,6 +297,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof catalog.createViewerAssetCatalog, 'function');
   assert.equal(typeof interactions.createViewerInteractionController, 'function');
+  assert.equal(typeof events.createViewerSessionEventHub, 'function');
   assert.equal(typeof bounds.getFrameCamera, 'function');
   assert.equal(typeof measurements.createViewerMeasurementStore, 'function');
   assert.equal(typeof overlays.createViewerOverlayProjector, 'function');

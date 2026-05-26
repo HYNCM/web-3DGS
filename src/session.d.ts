@@ -1,6 +1,7 @@
 import type { ViewerAnnotationExport, ViewerAnnotationStore, ViewerAnnotationStoreSnapshot } from './annotations.js';
 import type { ViewerAssetCatalog, ViewerAssetCatalogExport, ViewerAssetCatalogSnapshot } from './catalog.js';
 import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
+import type { ViewerSessionEventHub, ViewerSessionEventHubOptions } from './events.js';
 import type { ViewerInteractionController, ViewerInteractionControllerOptions, ViewportLike } from './interactions.js';
 import type { ViewerMeasurementExport, ViewerMeasurementStore, ViewerMeasurementStoreSnapshot } from './measurements.js';
 import type { ViewerOverlayProjector, ViewerOverlayProjectorOptions, ViewerOverlayProjectorState } from './overlays.js';
@@ -25,6 +26,8 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
   assetCatalog?: ViewerAssetCatalog;
   editor?: ViewerEditorController<TState>;
   editorOptions?: ViewerEditorControllerOptions<TState>;
+  eventHub?: ViewerSessionEventHub<TState> | false;
+  eventHubOptions?: ViewerSessionEventHubOptions<TState>;
   interaction?: ViewerInteractionController;
   interactionOptions?: Omit<ViewerInteractionControllerOptions, 'annotationStore' | 'measurementStore' | 'selectionStore' | 'viewport'>;
   measurementStore?: ViewerMeasurementStore;
@@ -76,6 +79,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   annotations: ViewerAnnotationStore;
   assets: ViewerAssetCatalog;
   editor: ViewerEditorController<TState>;
+  events: ViewerSessionEventHub<TState> | null;
   interaction: ViewerInteractionController;
   measurements: ViewerMeasurementStore;
   overlays: ViewerOverlayProjector;

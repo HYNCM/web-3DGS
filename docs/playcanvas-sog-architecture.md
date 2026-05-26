@@ -145,6 +145,13 @@ keyboard shortcut maps. It stays DOM- and framework-agnostic while keeping
 toolbar buttons, pending measurement state, accessibility pressed state, and
 canvas shortcut bindings aligned with the same `ViewerToolController`.
 
+`ViewerSessionEventHub` is the read-side event bus for this workspace layer. It
+listens to the session, viewer lifecycle events, editor, interaction, stores,
+tools, toolbar, and overlays, then forwards normalized `{ source, action, state,
+snapshot }` records. Host UIs can subscribe once for panels, inspectors, and
+streaming status indicators while still accessing the original event detail when
+they need lower-level data.
+
 `ViewerJsonStorage` is the persistence adapter for this state layer. It can
 bind preset, selection, annotation, and measurement stores to browser
 `localStorage` or a host-provided key/value backend, keeping persistence policy

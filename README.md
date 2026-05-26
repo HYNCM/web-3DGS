@@ -319,6 +319,10 @@ const session = createViewerSession(viewer, {
   viewport: document.querySelector('canvas')
 });
 
+const unsubscribe = session.events.subscribe(({ source, action, snapshot }) => {
+  console.log(source, action, snapshot.viewer.source?.url);
+}, { emitCurrent: true });
+
 session.interaction.annotatePoint(pointerEvent, {
   annotation: {
     title: 'QA note',
@@ -335,9 +339,10 @@ session.savePreset({ id: 'hero', name: 'Hero view' });
 
 const portableSession = session.export();
 await session.import(portableSession, { load: true });
+unsubscribe();
 ```
 
-Viewer sessions assemble the editor controller, interaction controller, tool controller, toolbar controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
+Viewer sessions assemble the editor controller, interaction controller, event hub, tool controller, toolbar controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. `session.events` normalizes `change`, viewer `load/status/metrics/error`, and child-controller events into `{ source, action, state, snapshot }` records, so React, Vue, or vanilla DOM UIs can refresh from one subscription. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
 
 ## Viewer Runtime
 
@@ -510,6 +515,7 @@ import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerToolbarController } from '@web3dgs/core/toolbar';
 import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
+import { createViewerSessionEventHub } from '@web3dgs/core/events';
 import { createViewerSession } from '@web3dgs/core/session';
 import { createViewerRuntime } from '@web3dgs/core/runtime';
 import { createViewerShareUrl } from '@web3dgs/core/share';

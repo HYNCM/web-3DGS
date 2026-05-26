@@ -11,6 +11,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/annotations.js`: renderer-agnostic point, bounds, and measurement annotations.
 - `src/catalog.js`: URL-backed asset catalog with profiles, recommended renderers, active asset state, and load helpers.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
+- `src/events.js`: framework-agnostic session event hub for child controllers and viewer lifecycle events.
 - `src/interactions.js`: pointer-to-ray, plane projection, and Store bridge helpers for tool UIs.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
@@ -423,6 +424,11 @@ const session = createViewerSession(viewer, {
   viewport: canvas
 });
 
+const unsubscribe = session.events.subscribe(({ source, action, snapshot }) => {
+  renderWorkspace(snapshot);
+  console.log(source, action);
+}, { emitCurrent: true });
+
 session.interaction.annotatePoint(pointerEvent, {
   annotation: {
     title: 'Surface issue',
@@ -456,9 +462,41 @@ const exported = session.export();
 await session.import(exported, {
   load: true
 });
+unsubscribe();
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, `ViewerToolbarController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+
+## Session Events
+
+Use the event hub when a host app needs one subscription for editing state, tool state, asset changes, and renderer lifecycle events:
+
+```js
+import { createViewerSessionEventHub } from '@web3dgs/core/events';
+
+const events = createViewerSessionEventHub(session, {
+  sources: [
+    'session',
+    'annotations',
+    'measurements',
+    'tools',
+    'toolbar',
+    {
+      eventTypes: ['progress'],
+      name: 'stream',
+      target: streamLoader,
+      getState: (loader) => loader.getProgress()
+    }
+  ]
+});
+
+const unsubscribe = events.subscribe(({ source, action, state, snapshot }) => {
+  renderWorkspace(snapshot);
+  renderStatus(source, action, state);
+});
+```
+
+The default `session.events` listens to the session itself, viewer `load/status/metrics/error`, editor, interaction, annotation, asset, measurement, overlay, preset, selection, tool, and toolbar controllers. Each forwarded event carries the original `detail`, a source-specific `state`, and a full session `snapshot`; custom sources can provide their own event types and state reader for streaming loaders or collaboration transports.
 
 ## Asset Catalog
 
@@ -749,6 +787,7 @@ import { createViewerInteractionController } from '@web3dgs/core/interactions';
 import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
+import { createViewerSessionEventHub } from '@web3dgs/core/events';
 import { createViewerSession } from '@web3dgs/core/session';
 import { createViewerShareUrl } from '@web3dgs/core/share';
 import { getFrameCamera } from '@web3dgs/core/bounds';

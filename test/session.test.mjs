@@ -92,7 +92,9 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   const viewer = createViewer();
   const session = createViewerSession(viewer);
   const changes = [];
+  const hubChanges = [];
   session.addEventListener('change', (event) => changes.push(event.detail.action));
+  session.events.subscribe((detail) => hubChanges.push(`${detail.source}:${detail.action}`));
 
   const annotation = session.interaction.annotatePoint([100, 50], {
     annotation: {
@@ -127,6 +129,11 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(session.getState().overlays.length, 2);
   assert.equal(session.getState().tools.activeTool, 'inspect');
   assert.deepEqual(changes, ['save-preset']);
+  assert.equal(hubChanges.includes('interaction:annotate-point'), true);
+  assert.equal(hubChanges.includes('annotations:set'), true);
+  assert.equal(hubChanges.includes('measurements:set'), true);
+  assert.equal(hubChanges.includes('assets:set'), true);
+  assert.equal(hubChanges.includes('session:save-preset'), true);
 });
 
 test('viewer session imports full workspace state and applies viewer snapshot', async () => {
