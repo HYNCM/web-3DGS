@@ -87,6 +87,11 @@ export {
 } from './catalog.js';
 
 export {
+  createViewerCapabilityReport,
+  detectViewerEnvironment
+} from './capabilities.js';
+
+export {
   ViewerInteractionController,
   createViewerInteractionController,
   getPointerPosition,

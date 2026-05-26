@@ -1,4 +1,5 @@
 import { createSplatLoadPlan, WEB3DGS_RENDERERS } from './assets.js';
+import { createViewerCapabilityReport } from './capabilities.js';
 import { createPlayCanvasGsplatViewer } from './playcanvas-viewer.js';
 import { createSparkGsplatViewer } from './spark-viewer.js';
 import { createViewerSession } from './session.js';
@@ -83,6 +84,7 @@ export async function createViewerRuntime({
   input,
   renderer = 'auto',
   load = hasInput(input),
+  environment,
   playcanvas,
   spark,
   session = true,
@@ -95,6 +97,12 @@ export async function createViewerRuntime({
   assertCanvas(canvas);
 
   const requestedRenderer = normalizeRuntimeRenderer(renderer, input);
+  const capabilities = hasInput(input)
+    ? createViewerCapabilityReport(input, {
+      environment,
+      renderer: requestedRenderer
+    })
+    : null;
   const plan = hasInput(input)
     ? await planner(input, { renderer: requestedRenderer })
     : null;
@@ -130,6 +138,7 @@ export async function createViewerRuntime({
   }
 
   return {
+    capabilities,
     editor: runtimeSession?.editor ?? null,
     plan,
     renderer: resolvedRenderer,

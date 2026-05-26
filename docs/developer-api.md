@@ -10,6 +10,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/annotations.js`: renderer-agnostic point, bounds, and measurement annotations.
 - `src/catalog.js`: URL-backed asset catalog with profiles, recommended renderers, active asset state, and load helpers.
+- `src/capabilities.js`: preflight environment and asset capability reports for renderer choice and unsupported states.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/events.js`: framework-agnostic session event hub for child controllers and viewer lifecycle events.
 - `src/interactions.js`: pointer-to-ray, plane projection, and Store bridge helpers for tool UIs.
@@ -580,7 +581,7 @@ runtime.session.tools.setTool('annotate');
 runtime.editor.setOptions({ splatBudget: 1800000 });
 ```
 
-`createViewerRuntime(...)` calls `createSplatLoadPlan(...)`, chooses PlayCanvas or Spark from the resolved plan, merges renderer-specific options with planned viewer options, creates the viewer, and creates a `ViewerSessionController` by default. The result contains `{ viewer, session, editor, renderer, plan, warnings }`. Pass `load: false` to create the viewer/session without executing the plan yet, or `session: false` when a host app wants only the low-level viewer lifecycle.
+`createViewerRuntime(...)` calls `createSplatLoadPlan(...)`, chooses PlayCanvas or Spark from the resolved plan, merges renderer-specific options with planned viewer options, creates the viewer, and creates a `ViewerSessionController` by default. The result contains `{ viewer, session, editor, renderer, plan, capabilities, warnings }`. Pass `load: false` to create the viewer/session without executing the plan yet, or `session: false` when a host app wants only the low-level viewer lifecycle.
 
 ## Rotation Helpers
 
@@ -800,6 +801,31 @@ const renderer = getRecommendedRenderer('/assets/city.rad');
 The extension arrays are ordered with compound extensions first, so `.compressed.ply` is recognized before `.ply`.
 `getSplatAssetProfile(...)` classifies `lod-meta.json` as PlayCanvas streaming, `.rad` as Spark paged streaming, shared splat extensions as single-file assets, and unsupported inputs as `unknown`. `getRecommendedRenderer(...)` gives host applications a conservative default runtime, while `isStreamingSplatAsset(...)` lets upload flows and inspectors distinguish URL-backed streaming scenes from local single-file inspection. `createSplatLoadPlan(...)` accepts a URL or `File`, validates the requested renderer, creates the correct source object, returns recommended viewer options such as `{ unified: true }` or `{ lodMode: 'paged' }`, and rejects local streaming manifests or local `.rad` files that must be served over HTTP. Prefer `editor.loadInput(...)` or `session.load(...)` in application UI code when the plan should be executed and captured in history.
 
+## Capability Reports
+
+Use capability reports before creating a viewer when the host app needs a clear route for renderer choice, fallback messaging, or low-end device warnings:
+
+```js
+import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
+
+const report = createViewerCapabilityReport('/assets/city.rad', {
+  renderer: 'auto'
+});
+
+if (report.supported) {
+  renderWarnings(report.warnings);
+  await createViewerRuntime({
+    canvas,
+    input: '/assets/city.rad',
+    renderer: report.renderer
+  });
+} else {
+  renderUnsupported(report.blockers);
+}
+```
+
+`detectViewerEnvironment(...)` reads or accepts explicit WebGPU, WebGL2, memory, CPU, mobile, secure-context, and canvas-limit signals. `createViewerCapabilityReport(...)` combines those signals with `getSplatAssetProfile(...)`, returns support records for both PlayCanvas and Spark, and surfaces blockers such as `asset-not-supported`, `webgl2-unavailable`, `graphics-backend-unavailable`, `local-streaming-manifest`, or `local-rad-streaming`.
+
 ## Subpath Exports
 
 The package exposes smaller import surfaces for application bundles:
@@ -808,6 +834,7 @@ The package exposes smaller import surfaces for application bundles:
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { SPARK_SPLAT_EXTENSIONS, createSplatLoadPlan, getSplatAssetProfile } from '@web3dgs/core/assets';
+import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';

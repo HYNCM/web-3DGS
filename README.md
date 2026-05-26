@@ -104,6 +104,22 @@ console.log(getRecommendedRenderer('/assets/city.rad')); // spark
 
 Asset profiles classify source URLs as PlayCanvas octree streaming (`lod-meta.json`), Spark paged streaming (`.rad`), single-file splats, or unknown inputs. `createSplatLoadPlan(...)` builds on that profile and returns the recommended renderer, source object, viewer options, streaming flag, and user-facing warnings for URL or `File` inputs. `editor.loadInput(...)` runs that plan, applies recommended viewer options, loads the source, and captures the change in history. Local file loading remains for single-file assets; Spark `.rad` and PlayCanvas `lod-meta.json` scenes should be served over HTTP so referenced chunks and range requests can resolve.
 
+## Capability Reports
+
+```js
+import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
+
+const report = createViewerCapabilityReport('/assets/city.rad');
+
+if (!report.supported) {
+  showUnsupportedState(report.blockers);
+} else {
+  console.log(report.renderer, report.warnings);
+}
+```
+
+Capability reports combine asset profiles with browser features such as WebGPU, WebGL2, device memory, CPU concurrency, mobile user agents, and canvas limits. They return a renderer support matrix, chosen renderer, blockers, and warnings before a viewer is created, so host apps can route users to Spark, PlayCanvas, lower-quality presets, or clear unsupported messages without duplicating environment checks.
+
 ## Asset Catalog
 
 ```js
@@ -375,7 +391,7 @@ runtime.editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
 console.log(runtime.renderer, runtime.plan.profile.kind);
 ```
 
-`createViewerRuntime(...)` is the highest-level browser entry point. It uses the shared load planner to select PlayCanvas or Spark, merges renderer-specific options with planned streaming defaults, creates the viewer, creates a session workspace by default, and can load the input immediately. Pass `load: false` to inspect or customize the returned `plan` before loading, or `session: false` when an application only needs the low-level viewer.
+`createViewerRuntime(...)` is the highest-level browser entry point. It uses the shared load planner to select PlayCanvas or Spark, merges renderer-specific options with planned streaming defaults, creates the viewer, creates a session workspace by default, and can load the input immediately. The returned object includes `capabilities`, so startup UIs can show environment warnings alongside the chosen renderer. Pass `load: false` to inspect or customize the returned `plan` before loading, or `session: false` when an application only needs the low-level viewer.
 
 ## Bounds and Framing
 
@@ -513,6 +529,7 @@ import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createSplatLoadPlan, getSplatAssetProfile, isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerAssetCatalog } from '@web3dgs/core/catalog';
+import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';

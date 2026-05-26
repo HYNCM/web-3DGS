@@ -21,6 +21,24 @@ function createCanvas() {
   };
 }
 
+function createEnvironment(overrides = {}) {
+  return {
+    canvasLimits: {
+      maxHeight: 4096,
+      maxPixels: 4096 * 4096,
+      maxWidth: 4096
+    },
+    deviceMemory: 8,
+    hardwareConcurrency: 8,
+    mobile: false,
+    secureContext: true,
+    userAgent: 'Runtime test',
+    webgl2: true,
+    webgpu: true,
+    ...overrides
+  };
+}
+
 function createPlan({
   renderer = 'playcanvas',
   source = {
@@ -142,6 +160,7 @@ test('viewer runtime creates the planned renderer and session workspace', async 
   const runtime = await createViewerRuntime({
     canvas,
     input: '/assets/city.rad',
+    environment: createEnvironment(),
     playcanvas: {
       splatBudget: 4000000
     },
@@ -167,6 +186,8 @@ test('viewer runtime creates the planned renderer and session workspace', async 
     }
   ]);
   assert.equal(runtime.renderer, 'spark');
+  assert.equal(runtime.capabilities.renderer, 'spark');
+  assert.equal(runtime.capabilities.supported, true);
   assert.equal(runtime.plan, plan);
   assert.equal(runtime.session.viewer, runtime.viewer);
   assert.equal(runtime.editor, runtime.session.editor);
@@ -196,6 +217,7 @@ test('viewer runtime can create an unloaded explicit renderer without a session'
   });
 
   assert.equal(runtime.renderer, 'playcanvas');
+  assert.equal(runtime.capabilities, null);
   assert.equal(runtime.plan, null);
   assert.equal(runtime.session, null);
   assert.equal(runtime.editor, null);
@@ -219,12 +241,14 @@ test('viewer runtime can defer planned loading', async () => {
   const runtime = await createViewerRuntime({
     canvas,
     input: '/assets/sample.sog',
+    environment: createEnvironment(),
     load: false,
     planner: async () => plan,
     createPlayCanvasViewer: async (options) => createFakeViewer('playcanvas', options)
   });
 
   assert.equal(runtime.renderer, 'playcanvas');
+  assert.equal(runtime.capabilities.renderer, 'playcanvas');
   assert.deepEqual(runtime.viewer.options, {
     canvas,
     unified: true

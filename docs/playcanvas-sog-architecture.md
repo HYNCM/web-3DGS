@@ -217,6 +217,12 @@ paths enabled by default. This keeps renderer selection and unsupported local
 streaming cases in the library instead of duplicating them in every demo or host
 application.
 
+`createViewerCapabilityReport()` is the preflight companion to the load planner.
+It combines the asset profile with environment signals such as WebGPU, WebGL2,
+device memory, CPU concurrency, mobile user agents, and canvas limits. Host apps
+can use its renderer matrix, blockers, and warnings to show unsupported states or
+select lower-cost defaults before starting a renderer.
+
 `ViewerEditorController.loadInput()` and `ViewerSessionController.load()` execute
 those plans for application UI code. They apply planned viewer options before
 loading the source and keep the operation inside the shared history/session

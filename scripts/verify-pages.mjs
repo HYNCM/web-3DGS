@@ -23,6 +23,7 @@ const requiredFiles = [
   'vendor/web3dgs/annotations.js',
   'vendor/web3dgs/assets.js',
   'vendor/web3dgs/bounds.js',
+  'vendor/web3dgs/capabilities.js',
   'vendor/web3dgs/catalog.js',
   'vendor/web3dgs/editor.js',
   'vendor/web3dgs/events.js',
@@ -212,6 +213,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './catalog.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the catalog re-export.');
+  }
+
+  if (!librarySource.includes("from './capabilities.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the capabilities re-export.');
   }
 
   if (!librarySource.includes("from './interactions.js'")) {
