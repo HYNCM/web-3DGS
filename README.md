@@ -153,6 +153,7 @@ The interaction controller converts pointer positions into camera rays, projects
 
 ```js
 import { createViewerToolController } from '@web3dgs/core/tools';
+import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 
 const tools = createViewerToolController(interaction, {
   activeTool: 'annotate',
@@ -163,12 +164,21 @@ const tools = createViewerToolController(interaction, {
   }
 });
 
-canvas.addEventListener('click', (event) => {
-  tools.pointerClick(event, {
-    annotation: {
-      title: 'Surface note'
-    }
-  });
+const binding = createViewerToolInputBinding(tools, {
+  target: canvas,
+  toolShortcuts: {
+    a: {
+      tool: 'annotate',
+      options: {
+        annotation: {
+          title: 'Surface note'
+        }
+      }
+    },
+    m: 'measure-distance',
+    p: 'measure-polyline',
+    r: 'select-bounds'
+  }
 });
 
 measureButton.addEventListener('click', () => {
@@ -184,7 +194,7 @@ finishPathButton.addEventListener('click', () => {
 });
 ```
 
-The tool controller owns lightweight UI mode and pending-pointer state for common review tools: `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It delegates all picking and Store writes to `ViewerInteractionController`, so applications can connect buttons, shortcuts, and canvas gestures without duplicating measurement or annotation workflows.
+The tool controller owns lightweight UI mode and pending-pointer state for common review tools: `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It delegates all picking and Store writes to `ViewerInteractionController`, so applications can connect buttons, shortcuts, and canvas gestures without duplicating measurement or annotation workflows. `createViewerToolInputBinding(...)` is the optional DOM adapter for canvas clicks, drag selection, Enter-to-finish polyline, Escape-to-cancel, keyboard shortcuts, and clean teardown through `binding.dispose()`.
 
 ## Viewer Session
 
@@ -351,6 +361,7 @@ import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
 import { createViewerToolController } from '@web3dgs/core/tools';
+import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerSession } from '@web3dgs/core/session';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';

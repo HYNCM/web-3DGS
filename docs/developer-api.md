@@ -17,6 +17,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/session.js`: application-facing composition layer for editor, interaction, stores, and storage.
 - `src/storage.js`: JSON persistence adapters for presets, selections, and app session data.
 - `src/tools.js`: lightweight tool mode and pending-pointer state for annotation, measurement, and selection gestures.
+- `src/tool-bindings.js`: DOM event binding adapter for canvas tool input, keyboard shortcuts, cancellation, and disposal.
 - `src/index.js`: stable public entry point.
 - `public/*.js`: demo-only UI adapters.
 
@@ -249,24 +250,39 @@ The helper uses `viewer.getCamera()` plus the configured viewport to produce poi
 Use the tool controller when an application wants reusable canvas gesture state above the interaction controller:
 
 ```js
+import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerToolController } from '@web3dgs/core/tools';
 
 const tools = createViewerToolController(interaction, {
   activeTool: 'inspect'
 });
 
-tools.setTool('annotate', {
-  annotation: {
-    tags: ['qa']
-  }
-});
-
-canvas.addEventListener('click', (event) => {
-  tools.pointerClick(event, {
-    annotation: {
-      title: 'Surface issue'
+const binding = createViewerToolInputBinding(tools, {
+  target: canvas,
+  toolShortcuts: {
+    a: {
+      tool: 'annotate',
+      options: {
+        annotation: {
+          tags: ['qa']
+        }
+      }
+    },
+    d: 'measure-distance',
+    p: 'measure-polyline',
+    r: 'select-bounds'
+  },
+  pointerOptions: (event, action) => {
+    if (action !== 'click') {
+      return undefined;
     }
-  });
+
+    return {
+      annotation: {
+        title: 'Surface issue'
+      }
+    };
+  }
 });
 
 tools.setTool('measure-distance', {
@@ -288,7 +304,7 @@ const path = tools.completePolyline({
 });
 ```
 
-`ViewerToolController` supports `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It emits `change` events when the active tool or pending pointer state changes, and `complete` events after it creates an annotation, measurement, or selection. It deliberately stays renderer-agnostic: button state, keyboard shortcuts, and drag/click gestures can sit in app UI while picking, projection, and Store writes remain in `ViewerInteractionController`.
+`ViewerToolController` supports `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It emits `change` events when the active tool or pending pointer state changes, and `complete` events after it creates an annotation, measurement, or selection. `ViewerToolInputBinding` is the DOM adapter for canvas clicks, drag selection, Enter-to-finish polyline, Escape-to-cancel, keyboard tool shortcuts, editable-target guards, pointer capture, and cleanup through `dispose()`. Both layers stay renderer-agnostic: app UI owns buttons and shortcuts while picking, projection, and Store writes remain in `ViewerInteractionController`.
 
 ## Viewer Session
 
@@ -558,6 +574,7 @@ import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
 import { createViewerToolController } from '@web3dgs/core/tools';
+import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerSession } from '@web3dgs/core/session';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
@@ -570,7 +587,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, pointer gesture state, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, tool mode state, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, tool mode state, common canvas/keyboard tool bindings, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

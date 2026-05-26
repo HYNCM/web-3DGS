@@ -87,6 +87,12 @@ drag-created bounds selections. It lets app UIs wire buttons, shortcuts, and
 canvas events without reimplementing the Store bridge or tying tool state to
 PlayCanvas, Spark, or a specific DOM layout.
 
+`ViewerToolInputBinding` is the optional DOM edge for the same tool layer. It
+binds canvas clicks, drag selection, pointer capture, Enter-to-finish polyline,
+Escape-to-cancel, keyboard tool shortcuts, and teardown semantics to a
+`ViewerToolController`, while leaving visual controls and layout in the host
+application.
+
 Rotation helpers bridge editor-friendly Euler degrees and renderer-native
 quaternion state. PlayCanvas can keep `splatEuler`, while Spark can keep
 `splatQuaternion`, without forcing host UIs to own conversion math.

@@ -22,6 +22,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerSessionController',
     'ViewerStateHistory',
     'ViewerToolController',
+    'ViewerToolInputBinding',
     'addVector3',
     'createMemoryStorage',
     'createPlayCanvasGsplatViewer',
@@ -40,6 +41,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerSession',
     'createViewerStateHistory',
     'createViewerToolController',
+    'createViewerToolInputBinding',
     'degreesToRadians',
     'eulerDegreesToQuaternion',
     'formatBytes',
@@ -96,6 +98,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const session = await import('@web3dgs/core/session');
   const storage = await import('@web3dgs/core/storage');
   const tools = await import('@web3dgs/core/tools');
+  const toolBindings = await import('@web3dgs/core/tool-bindings');
   const assets = await import('@web3dgs/core/assets');
 
   assert.deepEqual(Object.keys(playcanvas).sort(), [
@@ -197,6 +200,11 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerToolController'
   ]);
 
+  assert.deepEqual(Object.keys(toolBindings).sort(), [
+    'ViewerToolInputBinding',
+    'createViewerToolInputBinding'
+  ]);
+
   assert.equal('SparkGsplatViewer' in playcanvas, false);
   assert.equal('PlayCanvasGsplatViewer' in assets, false);
   assert.equal('SparkGsplatViewer' in assets, false);
@@ -226,6 +234,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof session.createViewerSession, 'function');
   assert.equal(typeof storage.createViewerJsonStorage, 'function');
   assert.equal(typeof tools.createViewerToolController, 'function');
+  assert.equal(typeof toolBindings.createViewerToolInputBinding, 'function');
 });
 
 test('PlayCanvas viewer tracks transform state before renderer boot', async () => {

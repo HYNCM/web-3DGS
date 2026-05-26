@@ -89,6 +89,11 @@ export {
 } from './tools.js';
 
 export {
+  ViewerToolInputBinding,
+  createViewerToolInputBinding
+} from './tool-bindings.js';
+
+export {
   degreesToRadians,
   eulerDegreesToQuaternion,
   getQuaternionYawDegrees,
