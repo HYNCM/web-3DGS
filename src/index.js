@@ -66,6 +66,16 @@ export {
 } from './annotations.js';
 
 export {
+  ViewerInteractionController,
+  createViewerInteractionController,
+  getPointerPosition,
+  getPointerRay,
+  intersectRayPlane,
+  normalizeViewport,
+  projectPointerToPlane
+} from './interactions.js';
+
+export {
   degreesToRadians,
   eulerDegreesToQuaternion,
   getQuaternionYawDegrees,

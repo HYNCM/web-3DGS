@@ -116,6 +116,34 @@ await editor.redo();
 
 The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
 
+## Interaction Controller
+
+```js
+import { createViewerInteractionController } from '@web3dgs/core/interactions';
+import { createViewerAnnotationStore } from '@web3dgs/core/annotations';
+import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
+
+const annotations = createViewerAnnotationStore();
+const measurements = createViewerMeasurementStore();
+const interaction = createViewerInteractionController(viewer, {
+  annotationStore: annotations,
+  measurementStore: measurements,
+  plane: { normal: [0, 1, 0], point: [0, 0, 0] },
+  viewport: document.querySelector('canvas')
+});
+
+canvas.addEventListener('click', (event) => {
+  interaction.annotatePoint(event, {
+    annotation: {
+      title: 'Review note',
+      tags: ['qa']
+    }
+  });
+});
+```
+
+The interaction controller converts pointer positions into camera rays, projects them onto a configurable plane, and bridges those picks into annotation, measurement, and selection stores. It gives toolbars a reusable starting point for review notes, ground-plane measurements, and drag-created focus regions while staying independent from PlayCanvas or Spark internals.
+
 ## Bounds and Framing
 
 ```js
@@ -249,6 +277,7 @@ import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
+import { createViewerInteractionController } from '@web3dgs/core/interactions';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';

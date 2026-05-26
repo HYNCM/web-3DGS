@@ -10,6 +10,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/annotations.js`: renderer-agnostic point, bounds, and measurement annotations.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
+- `src/interactions.js`: pointer-to-ray, plane projection, and Store bridge helpers for tool UIs.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
 - `src/selections.js`: named bounds selections for focus regions, review areas, and annotations.
@@ -186,6 +187,55 @@ await editor.redo();
 ```
 
 The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+
+## Interaction Controller
+
+Use the interaction controller when an application needs to turn pointer events into portable editor data:
+
+```js
+import { createViewerAnnotationStore } from '@web3dgs/core/annotations';
+import { createViewerInteractionController } from '@web3dgs/core/interactions';
+import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
+import { createViewerSelectionStore } from '@web3dgs/core/selections';
+
+const annotations = createViewerAnnotationStore();
+const measurements = createViewerMeasurementStore();
+const selections = createViewerSelectionStore();
+const interaction = createViewerInteractionController(viewer, {
+  annotationStore: annotations,
+  measurementStore: measurements,
+  plane: {
+    normal: [0, 1, 0],
+    point: [0, 0, 0]
+  },
+  selectionStore: selections,
+  viewport: canvas
+});
+
+const note = interaction.annotatePoint(pointerEvent, {
+  annotation: {
+    status: 'open',
+    tags: ['qa'],
+    title: 'Surface note'
+  }
+});
+
+const distance = interaction.measureDistance(startEvent, endEvent, {
+  measurement: {
+    id: 'ground-distance',
+    unit: 'm'
+  }
+});
+
+const region = interaction.selectBounds(startEvent, endEvent, {
+  padding: [0.1, 0.1, 0.1],
+  selection: {
+    id: 'picked-region'
+  }
+});
+```
+
+The helper uses `viewer.getCamera()` plus the configured viewport to produce pointer rays, then intersects those rays with a configurable plane. `annotatePoint(...)`, `measureDistance(...)`, `measurePolyline(...)`, and `selectBounds(...)` write into the shared Stores, so UI components can focus on gestures, affordances, and styling instead of duplicating projection and data-normalization logic. For true per-splat or mesh picking, host applications can still provide their own hit point and use the same Store APIs directly.
 
 ## Rotation Helpers
 
@@ -405,6 +455,7 @@ import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
+import { createViewerInteractionController } from '@web3dgs/core/interactions';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';
@@ -416,7 +467,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, pointer gesture state, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 
