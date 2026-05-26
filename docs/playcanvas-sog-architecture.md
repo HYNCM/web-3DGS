@@ -37,6 +37,21 @@ This is intentionally separate from the UI so the same contract can later drive 
 5. For large captures, generate LOD metadata and chunks instead of one monolithic file.
 6. Publish the result under `public/assets/` for local testing, then behind CDN/object storage for production.
 
+## Streaming contract
+
+PlayCanvas routes a `gsplat` asset named `lod-meta.json` to its built-in
+GSplat octree parser. The manifest should contain:
+
+- `lodLevels`: number of LOD tiers.
+- `filenames`: relative or absolute SOG/SOGS chunk URLs.
+- `environment`: optional low-detail background asset.
+- `tree.bound`: root bounds in scene coordinates.
+- `tree.lods`: leaf node file, offset, and count records, or nested `children`.
+
+Chunk URLs are resolved relative to the manifest. The viewer auto-enables the
+unified renderer for this path, exposes LOD base distance and multiplier controls,
+and keeps the local file picker limited to single-file inspection.
+
 ## Render path
 
 Preferred runtime path:

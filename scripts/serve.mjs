@@ -24,8 +24,49 @@ const mimeTypes = new Map([
   ['.svg', 'image/svg+xml; charset=utf-8'],
   ['.ply', 'application/octet-stream'],
   ['.sog', 'application/octet-stream'],
+  ['.sogs', 'application/octet-stream'],
   ['.compressed.ply', 'application/octet-stream']
 ]);
+
+function parseByteRange(rangeHeader, size) {
+  if (!rangeHeader) {
+    return null;
+  }
+
+  const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
+  if (!match) {
+    return { error: true };
+  }
+
+  let start = match[1] === '' ? null : Number.parseInt(match[1], 10);
+  let end = match[2] === '' ? null : Number.parseInt(match[2], 10);
+
+  if (start === null && end === null) {
+    return { error: true };
+  }
+
+  if (start === null) {
+    const suffixLength = end;
+    if (!Number.isFinite(suffixLength) || suffixLength <= 0) {
+      return { error: true };
+    }
+    start = Math.max(size - suffixLength, 0);
+    end = size - 1;
+  } else {
+    if (!Number.isFinite(start) || start < 0) {
+      return { error: true };
+    }
+    if (end === null || end >= size) {
+      end = size - 1;
+    }
+  }
+
+  if (!Number.isFinite(end) || start >= size || end < start) {
+    return { error: true };
+  }
+
+  return { start, end };
+}
 
 function resolvePublicPath(urlPath) {
   const decoded = decodeURIComponent(urlPath.split('?')[0]);
@@ -70,21 +111,41 @@ async function handleRequest(request, response) {
     }
 
     const contentType = mimeTypes.get(extname(filePath)) ?? 'application/octet-stream';
+    const range = parseByteRange(request.headers.range, fileStat.size);
 
-    response.writeHead(200, {
+    if (range?.error) {
+      response.writeHead(416, {
+        'Accept-Ranges': 'bytes',
+        'Content-Range': `bytes */${fileStat.size}`
+      });
+      response.end();
+      return;
+    }
+
+    const start = range?.start ?? 0;
+    const end = range?.end ?? fileStat.size - 1;
+    const contentLength = end - start + 1;
+    const headers = {
+      'Accept-Ranges': 'bytes',
       'Cache-Control': 'no-store',
-      'Content-Length': fileStat.size,
+      'Content-Length': contentLength,
       'Content-Type': contentType,
       'Cross-Origin-Embedder-Policy': 'credentialless',
       'Cross-Origin-Opener-Policy': 'same-origin'
-    });
+    };
+
+    if (range) {
+      headers['Content-Range'] = `bytes ${start}-${end}/${fileStat.size}`;
+    }
+
+    response.writeHead(range ? 206 : 200, headers);
 
     if (request.method === 'HEAD') {
       response.end();
       return;
     }
 
-    createReadStream(filePath).pipe(response);
+    createReadStream(filePath, { start, end }).pipe(response);
   } catch (error) {
     response.writeHead(404);
     response.end('Not found');

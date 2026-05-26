@@ -16,6 +16,8 @@ import {
 } from 'playcanvas';
 
 const demoAssetUrl = 'assets/sample.sog';
+const streamingDemoAssetUrl = 'assets/sample-stream/lod-meta.json';
+const streamingManifestName = 'lod-meta.json';
 const supportedLocalExtensions = ['.sog', '.ply', '.compressed.ply'];
 
 const elements = {
@@ -23,12 +25,18 @@ const elements = {
   assetFile: document.querySelector('#assetFile'),
   assetUrl: document.querySelector('#assetUrl'),
   backendState: document.querySelector('#backendState'),
+  colorizeLodToggle: document.querySelector('#colorizeLodToggle'),
   demoAsset: document.querySelector('#demoAsset'),
   deviceMetric: document.querySelector('#deviceMetric'),
   dropZone: document.querySelector('#dropZone'),
   fileName: document.querySelector('#fileName'),
   highQualityShToggle: document.querySelector('#highQualityShToggle'),
+  chunkMetric: document.querySelector('#chunkMetric'),
   loadState: document.querySelector('#loadState'),
+  lodBaseDistance: document.querySelector('#lodBaseDistance'),
+  lodBaseDistanceValue: document.querySelector('#lodBaseDistanceValue'),
+  lodMultiplier: document.querySelector('#lodMultiplier'),
+  lodMultiplierValue: document.querySelector('#lodMultiplierValue'),
   modeMetric: document.querySelector('#modeMetric'),
   assetMetric: document.querySelector('#assetMetric'),
   minContribution: document.querySelector('#minContribution'),
@@ -36,6 +44,8 @@ const elements = {
   rendererSelect: document.querySelector('#rendererSelect'),
   splatBudget: document.querySelector('#splatBudget'),
   splatBudgetValue: document.querySelector('#splatBudgetValue'),
+  streamMetric: document.querySelector('#streamMetric'),
+  streamingDemoAsset: document.querySelector('#streamingDemoAsset'),
   unifiedToggle: document.querySelector('#unifiedToggle'),
   viewport: document.querySelector('#viewport'),
   webgpuMetric: document.querySelector('#webgpuMetric')
@@ -53,6 +63,7 @@ const sourceToPlayCanvasEuler = [0, 0, 180];
 const state = {
   app: null,
   asset: null,
+  activeSource: null,
   camera: null,
   loadToken: 0,
   splat: null,
@@ -115,6 +126,26 @@ function getAssetNameFromUrl(url) {
   }
 }
 
+function getAssetUrlPath(url) {
+  try {
+    return new URL(url, window.location.href).pathname;
+  } catch {
+    return url.split('?')[0];
+  }
+}
+
+function isStreamingManifestUrl(url) {
+  return getAssetUrlPath(url).split('/').filter(Boolean).pop()?.toLowerCase() === streamingManifestName;
+}
+
+function isStreamingResource(resource) {
+  return !!resource?.octree;
+}
+
+function isCurrentStreamingAsset() {
+  return state.activeSource?.kind === 'streaming' || isStreamingResource(state.asset?.resource);
+}
+
 function getFileExtension(name) {
   const lowerName = name.toLowerCase();
   const compoundExtension = supportedLocalExtensions.find((extension) => lowerName.endsWith(extension));
@@ -127,12 +158,15 @@ function isSupportedLocalFile(file) {
 
 function createAssetSourceFromUrl(url) {
   const cleanUrl = sanitizeAssetUrl(url);
+  const kind = isStreamingManifestUrl(cleanUrl) ? 'streaming' : 'single';
+
   return {
     displayName: cleanUrl,
     file: {
       filename: getAssetNameFromUrl(cleanUrl),
       url: cleanUrl
     },
+    kind,
     name: getAssetNameFromUrl(cleanUrl),
     shareable: true
   };
@@ -146,6 +180,7 @@ function createAssetSourceFromFile(file) {
       filename: file.name,
       url: file.name
     },
+    kind: 'local',
     name: file.name,
     shareable: false
   };
@@ -166,6 +201,18 @@ function updateAssetQuery(url) {
 function updateRangeLabels() {
   elements.splatBudgetValue.textContent = formatSplatBudget(elements.splatBudget.value);
   elements.minContributionValue.textContent = Number(elements.minContribution.value).toFixed(4);
+  elements.lodBaseDistanceValue.textContent = Number(elements.lodBaseDistance.value).toFixed(1);
+  elements.lodMultiplierValue.textContent = Number(elements.lodMultiplier.value).toFixed(1);
+}
+
+function updateStreamingControls() {
+  const streaming = isCurrentStreamingAsset();
+
+  if (streaming) {
+    elements.unifiedToggle.checked = true;
+  }
+
+  elements.unifiedToggle.disabled = streaming;
 }
 
 function updateMetrics() {
@@ -175,10 +222,21 @@ function updateMetrics() {
 
   const device = state.app.graphicsDevice;
   const gsplat = state.app.scene?.gsplat;
+  const octree = state.asset?.resource?.octree;
 
   elements.deviceMetric.textContent = device?.deviceType ?? 'Unknown';
   elements.webgpuMetric.textContent = navigator.gpu ? 'Available' : 'Unavailable';
   elements.modeMetric.textContent = gsplat?.currentRenderer?.name ?? elements.rendererSelect.value;
+
+  if (octree) {
+    const totalFiles = octree.files.length + (octree.environmentUrl ? 1 : 0);
+    const loadedFiles = octree.fileResources.size + (octree.environmentResource ? 1 : 0);
+    elements.streamMetric.textContent = `${octree.lodLevels} LOD / ${octree.nodes.length} nodes`;
+    elements.chunkMetric.textContent = `${loadedFiles}/${totalFiles} loaded`;
+  } else {
+    elements.streamMetric.textContent = state.activeSource?.kind === 'streaming' ? 'LOD metadata' : 'Single asset';
+    elements.chunkMetric.textContent = '-';
+  }
 }
 
 function setLoadingControls(isLoading) {
@@ -200,6 +258,8 @@ function clearLoadedAsset() {
     state.asset.unload();
     state.asset = null;
   }
+
+  updateStreamingControls();
 }
 
 function configureRenderer() {
@@ -208,15 +268,26 @@ function configureRenderer() {
   }
 
   const params = state.app.scene.gsplat;
+  const streaming = isCurrentStreamingAsset();
+  const useUnified = streaming || elements.unifiedToggle.checked;
+
+  if (streaming) {
+    elements.unifiedToggle.checked = true;
+  }
+
   params.renderer = rendererMap.get(elements.rendererSelect.value) ?? GSPLAT_RENDERER_AUTO;
   params.splatBudget = Number.parseInt(elements.splatBudget.value, 10);
   params.minContribution = Number(elements.minContribution.value);
+  params.colorizeLod = elements.colorizeLodToggle.checked;
 
   if (state.splat?.gsplat) {
-    state.splat.gsplat.unified = elements.unifiedToggle.checked;
+    state.splat.gsplat.unified = useUnified;
     state.splat.gsplat.highQualitySH = elements.highQualityShToggle.checked;
+    state.splat.gsplat.lodBaseDistance = Number(elements.lodBaseDistance.value);
+    state.splat.gsplat.lodMultiplier = Number(elements.lodMultiplier.value);
   }
 
+  updateStreamingControls();
   updateMetrics();
 }
 
@@ -320,6 +391,8 @@ async function loadAsset(source) {
 
   const loadToken = state.loadToken + 1;
   state.loadToken = loadToken;
+  state.activeSource = assetSource;
+  updateStreamingControls();
   setStatus(`Loading ${assetSource.displayName}`);
   elements.assetMetric.textContent = assetSource.displayName;
   setLoadingControls(true);
@@ -355,12 +428,19 @@ async function loadAsset(source) {
       return;
     }
 
+    const streaming = assetSource.kind === 'streaming' || isStreamingResource(asset.resource);
+    if (streaming) {
+      elements.unifiedToggle.checked = true;
+    }
+
     const splat = new Entity('GSplat');
     splat.setLocalEulerAngles(...sourceToPlayCanvasEuler);
     splat.addComponent('gsplat', {
       asset,
       highQualitySH: elements.highQualityShToggle.checked,
-      unified: elements.unifiedToggle.checked
+      lodBaseDistance: Number(elements.lodBaseDistance.value),
+      lodMultiplier: Number(elements.lodMultiplier.value),
+      unified: streaming || elements.unifiedToggle.checked
     });
 
     state.app.root.addChild(splat);
@@ -371,18 +451,20 @@ async function loadAsset(source) {
     if (assetSource.shareable) {
       updateAssetQuery(assetSource.file.url);
     }
-    setStatus('Asset loaded');
+    setStatus(streaming ? 'LOD metadata loaded' : 'Asset loaded');
   } catch (error) {
     console.error(error);
     setStatus(error?.message ? `Load failed: ${error.message}` : 'Load failed', true);
     if (loadToken === state.loadToken) {
       elements.assetMetric.textContent = 'None';
+      state.activeSource = null;
       clearLoadedAsset();
     }
   } finally {
     if (loadToken === state.loadToken) {
       setLoadingControls(false);
     }
+    updateStreamingControls();
     updateMetrics();
   }
 }
@@ -417,6 +499,7 @@ async function boot() {
 
     const resizeObserver = new ResizeObserver(resizeCanvas);
     resizeObserver.observe(elements.viewport.parentElement);
+    window.setInterval(updateMetrics, 500);
 
     setBackendStatus(`Backend ${app.graphicsDevice.deviceType}`);
     updateMetrics();
@@ -454,6 +537,11 @@ elements.demoAsset.addEventListener('click', () => {
   loadAsset(createAssetSourceFromUrl(demoAssetUrl));
 });
 
+elements.streamingDemoAsset.addEventListener('click', () => {
+  elements.assetUrl.value = streamingDemoAssetUrl;
+  loadAsset(createAssetSourceFromUrl(streamingDemoAssetUrl));
+});
+
 elements.assetFile.addEventListener('change', (event) => {
   loadLocalFile(event.target.files?.[0]);
 });
@@ -480,8 +568,11 @@ elements.dropZone.addEventListener('drop', (event) => {
   elements.rendererSelect,
   elements.splatBudget,
   elements.minContribution,
+  elements.lodBaseDistance,
+  elements.lodMultiplier,
   elements.unifiedToggle,
-  elements.highQualityShToggle
+  elements.highQualityShToggle,
+  elements.colorizeLodToggle
 ].forEach((control) => {
   control.addEventListener('input', () => {
     updateRangeLabels();

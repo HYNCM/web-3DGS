@@ -31,13 +31,14 @@
 
         <form id="assetForm" class="control-stack">
           <label class="field">
-            <span>Asset URL</span>
+            <span>Asset / LOD URL</span>
             <input id="assetUrl" name="assetUrl" type="text" value="assets/sample.sog" autocomplete="off">
           </label>
 
           <div class="button-row">
             <button type="submit">Load</button>
             <button id="demoAsset" type="button">Demo asset</button>
+            <button id="streamingDemoAsset" type="button">LOD demo</button>
           </div>
         </form>
 
@@ -73,6 +74,18 @@
             <output id="minContributionValue" for="minContribution">0.0020</output>
           </label>
 
+          <label class="field">
+            <span>LOD base distance</span>
+            <input id="lodBaseDistance" type="range" min="0.5" max="25" step="0.5" value="5">
+            <output id="lodBaseDistanceValue" for="lodBaseDistance">5.0</output>
+          </label>
+
+          <label class="field">
+            <span>LOD multiplier</span>
+            <input id="lodMultiplier" type="range" min="1.2" max="6" step="0.1" value="3">
+            <output id="lodMultiplierValue" for="lodMultiplier">3.0</output>
+          </label>
+
           <label class="toggle">
             <input id="unifiedToggle" type="checkbox" checked>
             <span>Unified renderer</span>
@@ -81,6 +94,11 @@
           <label class="toggle">
             <input id="highQualityShToggle" type="checkbox" checked>
             <span>High quality SH</span>
+          </label>
+
+          <label class="toggle">
+            <input id="colorizeLodToggle" type="checkbox">
+            <span>Colorize LOD</span>
           </label>
         </section>
 
@@ -96,6 +114,14 @@
           <div>
             <span>Active asset</span>
             <strong id="assetMetric">None</strong>
+          </div>
+          <div>
+            <span>Stream</span>
+            <strong id="streamMetric">-</strong>
+          </div>
+          <div>
+            <span>Chunks</span>
+            <strong id="chunkMetric">-</strong>
           </div>
           <div>
             <span>Mode</span>
