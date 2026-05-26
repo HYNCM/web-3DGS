@@ -296,6 +296,34 @@ await session.import(portableSession, { load: true });
 
 Viewer sessions assemble the editor controller, interaction controller, tool controller, overlay projector, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
 
+## Viewer Runtime
+
+```js
+import { createViewerRuntime } from '@web3dgs/core/runtime';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const runtime = await createViewerRuntime({
+  canvas: document.querySelector('canvas'),
+  input: '/assets/city.rad',
+  renderer: 'auto',
+  spark: {
+    splatBudget: 2500000
+  },
+  playcanvas: {
+    splatBudget: 4000000
+  },
+  sessionOptions: {
+    storage: createViewerJsonStorage({ prefix: 'my-3dgs-app:' })
+  }
+});
+
+runtime.session.tools.setTool('measure-distance');
+runtime.editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
+console.log(runtime.renderer, runtime.plan.profile.kind);
+```
+
+`createViewerRuntime(...)` is the highest-level browser entry point. It uses the shared load planner to select PlayCanvas or Spark, merges renderer-specific options with planned streaming defaults, creates the viewer, creates a session workspace by default, and can load the input immediately. Pass `load: false` to inspect or customize the returned `plan` before loading, or `session: false` when an application only needs the low-level viewer.
+
 ## Bounds and Framing
 
 ```js
@@ -417,6 +445,7 @@ import {
   createSparkSourceFromFile,
   createSparkSourceFromUrl,
   createSplatLoadPlan,
+  createViewerRuntime,
   getSplatAssetProfile,
   SPARK_SPLAT_EXTENSIONS,
   PLAYCANVAS_SPLAT_EXTENSIONS
@@ -436,6 +465,7 @@ import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
 import { createViewerSession } from '@web3dgs/core/session';
+import { createViewerRuntime } from '@web3dgs/core/runtime';
 import { createViewerShareUrl } from '@web3dgs/core/share';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';

@@ -43,6 +43,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerMeasurementStore',
     'createViewerOverlayProjector',
     'createViewerPresetStore',
+    'createViewerRuntime',
     'createViewerSelectionStore',
     'createViewerSession',
     'createViewerShareUrl',
@@ -112,6 +113,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const rotation = await import('@web3dgs/core/rotation');
   const selections = await import('@web3dgs/core/selections');
   const session = await import('@web3dgs/core/session');
+  const runtime = await import('@web3dgs/core/runtime');
   const share = await import('@web3dgs/core/share');
   const storage = await import('@web3dgs/core/storage');
   const tools = await import('@web3dgs/core/tools');
@@ -211,6 +213,10 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerSession'
   ]);
 
+  assert.deepEqual(Object.keys(runtime).sort(), [
+    'createViewerRuntime'
+  ]);
+
   assert.deepEqual(Object.keys(share).sort(), [
     'VIEWER_SHARE_PARAM',
     'createViewerShareUrl',
@@ -269,6 +275,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof presets.createViewerPresetStore, 'function');
   assert.equal(typeof selections.createViewerSelectionStore, 'function');
   assert.equal(typeof session.createViewerSession, 'function');
+  assert.equal(typeof runtime.createViewerRuntime, 'function');
   assert.equal(typeof share.createViewerShareUrl, 'function');
   assert.equal(typeof storage.createViewerJsonStorage, 'function');
   assert.equal(typeof tools.createViewerToolController, 'function');

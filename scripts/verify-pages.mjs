@@ -30,6 +30,7 @@ const requiredFiles = [
   'vendor/web3dgs/playcanvas-viewer.js',
   'vendor/web3dgs/presets.js',
   'vendor/web3dgs/rotation.js',
+  'vendor/web3dgs/runtime.js',
   'vendor/web3dgs/selections.js',
   'vendor/web3dgs/session.js',
   'vendor/web3dgs/share.js',
@@ -211,6 +212,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './session.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the session re-export.');
+  }
+
+  if (!librarySource.includes("from './runtime.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the runtime re-export.');
   }
 
   if (!librarySource.includes("from './tools.js'")) {

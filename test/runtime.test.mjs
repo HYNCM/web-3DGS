@@ -1,0 +1,256 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createViewerRuntime } from '../src/runtime.js';
+
+function cloneValue(value) {
+  return typeof globalThis.structuredClone === 'function'
+    ? globalThis.structuredClone(value)
+    : JSON.parse(JSON.stringify(value));
+}
+
+function createCanvas() {
+  return {
+    getBoundingClientRect() {
+      return {
+        height: 100,
+        left: 0,
+        top: 0,
+        width: 200
+      };
+    }
+  };
+}
+
+function createPlan({
+  renderer = 'playcanvas',
+  source = {
+    displayName: 'Sample',
+    name: 'sample.sog',
+    url: '/assets/sample.sog'
+  },
+  viewerOptions = {}
+} = {}) {
+  return {
+    inputType: 'url',
+    profile: {
+      kind: renderer === 'spark' ? 'spark-paged' : 'single-file'
+    },
+    renderer,
+    requestedRenderer: 'auto',
+    shareable: true,
+    source,
+    streaming: renderer === 'spark',
+    url: source.url,
+    viewerOptions,
+    warnings: renderer === 'spark' ? ['Spark RAD assets should be served over HTTP with range request support.'] : []
+  };
+}
+
+function createFakeViewer(renderer, options) {
+  const { canvas, ...viewerOptions } = options;
+  const state = {
+    camera: {
+      fov: 60,
+      position: [0, 1, 4],
+      target: [0, 0, 0]
+    },
+    options: cloneValue(viewerOptions),
+    renderer,
+    transform: {
+      position: [0, 0, 0],
+      scale: [1, 1, 1]
+    },
+    version: 1
+  };
+
+  return {
+    appliedStates: [],
+    canvas,
+    loadedSources: [],
+    options: {
+      canvas,
+      ...cloneValue(viewerOptions)
+    },
+    async applyState(nextState, applyOptions) {
+      this.appliedStates.push({
+        options: cloneValue(applyOptions),
+        state: cloneValue(nextState)
+      });
+      Object.assign(state, cloneValue(nextState));
+      return this.getState();
+    },
+    getCamera() {
+      return cloneValue(state.camera);
+    },
+    getState() {
+      return cloneValue(state);
+    },
+    getTransform() {
+      return cloneValue(state.transform);
+    },
+    async load(source) {
+      this.loadedSources.push(cloneValue(source));
+      state.source = cloneValue(source);
+      return source;
+    },
+    setCamera(camera) {
+      state.camera = {
+        ...state.camera,
+        ...cloneValue(camera)
+      };
+      return this;
+    },
+    setOptions(nextOptions) {
+      const { canvas: nextCanvas, ...nextViewerOptions } = nextOptions;
+      this.options = {
+        ...this.options,
+        ...cloneValue(nextViewerOptions),
+        canvas: nextCanvas ?? this.options.canvas
+      };
+      state.options = {
+        ...state.options,
+        ...cloneValue(nextViewerOptions)
+      };
+      return this;
+    },
+    setTransform(transform) {
+      state.transform = {
+        ...state.transform,
+        ...cloneValue(transform)
+      };
+      return this;
+    }
+  };
+}
+
+test('viewer runtime creates the planned renderer and session workspace', async () => {
+  const canvas = createCanvas();
+  const calls = [];
+  const plan = createPlan({
+    renderer: 'spark',
+    source: {
+      displayName: 'City RAD',
+      kind: 'paged',
+      name: 'city.rad',
+      url: '/assets/city.rad'
+    },
+    viewerOptions: {
+      lodMode: 'paged'
+    }
+  });
+
+  const runtime = await createViewerRuntime({
+    canvas,
+    input: '/assets/city.rad',
+    playcanvas: {
+      splatBudget: 4000000
+    },
+    spark: {
+      splatBudget: 2000000
+    },
+    planner: async (input, options) => {
+      calls.push({ input, options });
+      return plan;
+    },
+    createPlayCanvasViewer: async () => {
+      throw new Error('PlayCanvas viewer should not be created for Spark plans.');
+    },
+    createSparkViewer: async (options) => createFakeViewer('spark', options)
+  });
+
+  assert.deepEqual(calls, [
+    {
+      input: '/assets/city.rad',
+      options: {
+        renderer: 'auto'
+      }
+    }
+  ]);
+  assert.equal(runtime.renderer, 'spark');
+  assert.equal(runtime.plan, plan);
+  assert.equal(runtime.session.viewer, runtime.viewer);
+  assert.equal(runtime.editor, runtime.session.editor);
+  assert.deepEqual(runtime.warnings, plan.warnings);
+  assert.deepEqual(runtime.viewer.options, {
+    canvas,
+    lodMode: 'paged',
+    splatBudget: 2000000
+  });
+  assert.deepEqual(runtime.viewer.loadedSources, [plan.source]);
+  assert.equal(runtime.session.getState().history.canUndo, true);
+});
+
+test('viewer runtime can create an unloaded explicit renderer without a session', async () => {
+  const canvas = createCanvas();
+  const runtime = await createViewerRuntime({
+    canvas,
+    renderer: 'playcanvas',
+    session: false,
+    playcanvas: {
+      rendererMode: 'gpu'
+    },
+    createPlayCanvasViewer: async (options) => createFakeViewer('playcanvas', options),
+    createSparkViewer: async () => {
+      throw new Error('Spark viewer should not be created for explicit PlayCanvas runtime.');
+    }
+  });
+
+  assert.equal(runtime.renderer, 'playcanvas');
+  assert.equal(runtime.plan, null);
+  assert.equal(runtime.session, null);
+  assert.equal(runtime.editor, null);
+  assert.deepEqual(runtime.warnings, []);
+  assert.deepEqual(runtime.viewer.options, {
+    canvas,
+    rendererMode: 'gpu'
+  });
+  assert.deepEqual(runtime.viewer.loadedSources, []);
+});
+
+test('viewer runtime can defer planned loading', async () => {
+  const canvas = createCanvas();
+  const plan = createPlan({
+    renderer: 'playcanvas',
+    viewerOptions: {
+      unified: true
+    }
+  });
+
+  const runtime = await createViewerRuntime({
+    canvas,
+    input: '/assets/sample.sog',
+    load: false,
+    planner: async () => plan,
+    createPlayCanvasViewer: async (options) => createFakeViewer('playcanvas', options)
+  });
+
+  assert.equal(runtime.renderer, 'playcanvas');
+  assert.deepEqual(runtime.viewer.options, {
+    canvas,
+    unified: true
+  });
+  assert.deepEqual(runtime.viewer.loadedSources, []);
+  assert.equal(runtime.session.getState().history.canUndo, false);
+});
+
+test('viewer runtime reports missing or unsupported renderer choices clearly', async () => {
+  await assert.rejects(
+    () => createViewerRuntime(),
+    /requires a canvas/
+  );
+
+  await assert.rejects(
+    () => createViewerRuntime({
+      canvas: createCanvas()
+    }),
+    /requires input when renderer is auto/
+  );
+
+  await assert.rejects(
+    () => createViewerRuntime({
+      canvas: createCanvas(),
+      renderer: 'webgpu'
+    }),
+    /Unsupported runtime renderer/
+  );
+});

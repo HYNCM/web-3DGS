@@ -100,6 +100,10 @@ export {
 } from './session.js';
 
 export {
+  createViewerRuntime
+} from './runtime.js';
+
+export {
   ViewerToolController,
   createViewerToolController
 } from './tools.js';

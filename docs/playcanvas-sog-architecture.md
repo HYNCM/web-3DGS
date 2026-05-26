@@ -204,6 +204,13 @@ loading the source and keep the operation inside the shared history/session
 surface, so demos and host applications do not need to hand-roll the planner
 execution step.
 
+`createViewerRuntime()` is the startup-level convenience wrapper over the same
+contracts. It accepts a canvas plus optional input, resolves the renderer from
+the load plan, merges renderer-specific options with planned streaming defaults,
+creates the PlayCanvas or Spark viewer, and creates a `ViewerSessionController`
+by default. This gives new host applications a one-call path into the standard
+viewer, editor, and review workspace without copying demo initialization code.
+
 ## Render path
 
 Preferred runtime path:

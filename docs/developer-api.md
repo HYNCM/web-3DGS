@@ -15,6 +15,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
 - `src/selections.js`: named bounds selections for focus regions, review areas, and annotations.
 - `src/session.js`: application-facing composition layer for editor, interaction, stores, and storage.
+- `src/runtime.js`: high-level runtime factory that selects a renderer, creates a viewer, and optionally creates a session and loads input.
 - `src/storage.js`: JSON persistence adapters for presets, selections, and app session data.
 - `src/share.js`: URL-safe state encoding helpers for viewer states and portable session payloads.
 - `src/tools.js`: lightweight tool mode and pending-pointer state for annotation, measurement, and selection gestures.
@@ -427,6 +428,37 @@ await session.import(exported, {
 ```
 
 `createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, `ViewerOverlayProjector`, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+
+## Viewer Runtime
+
+Use the runtime factory when application startup should be driven by an input asset instead of a hard-coded renderer choice:
+
+```js
+import { createViewerRuntime } from '@web3dgs/core/runtime';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const runtime = await createViewerRuntime({
+  canvas,
+  input: '/assets/city.rad',
+  renderer: 'auto',
+  spark: {
+    splatBudget: 2500000
+  },
+  playcanvas: {
+    splatBudget: 4000000
+  },
+  sessionOptions: {
+    storage: createViewerJsonStorage({
+      prefix: 'my-3dgs-app:'
+    })
+  }
+});
+
+runtime.session.tools.setTool('annotate');
+runtime.editor.setOptions({ splatBudget: 1800000 });
+```
+
+`createViewerRuntime(...)` calls `createSplatLoadPlan(...)`, chooses PlayCanvas or Spark from the resolved plan, merges renderer-specific options with planned viewer options, creates the viewer, and creates a `ViewerSessionController` by default. The result contains `{ viewer, session, editor, renderer, plan, warnings }`. Pass `load: false` to create the viewer/session without executing the plan yet, or `session: false` when a host app wants only the low-level viewer lifecycle.
 
 ## Rotation Helpers
 
