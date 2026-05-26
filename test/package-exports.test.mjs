@@ -12,6 +12,7 @@ test('package root exposes stable library entry points', async () => {
     'SPARK_LOD_MODES',
     'SPARK_SPLAT_EXTENSIONS',
     'SparkGsplatViewer',
+    'ViewerAnnotationStore',
     'ViewerEditorController',
     'ViewerJsonStorage',
     'ViewerMeasurementStore',
@@ -26,6 +27,7 @@ test('package root exposes stable library entry points', async () => {
     'createSparkGsplatViewer',
     'createSparkSourceFromFile',
     'createSparkSourceFromUrl',
+    'createViewerAnnotationStore',
     'createViewerEditor',
     'createViewerJsonStorage',
     'createViewerMeasurementStore',
@@ -70,6 +72,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const spark = await import('@web3dgs/core/spark');
   const stateHistory = await import('@web3dgs/core/state-history');
   const editor = await import('@web3dgs/core/editor');
+  const annotations = await import('@web3dgs/core/annotations');
   const bounds = await import('@web3dgs/core/bounds');
   const measurements = await import('@web3dgs/core/measurements');
   const presets = await import('@web3dgs/core/presets');
@@ -98,6 +101,11 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(editor).sort(), [
     'ViewerEditorController',
     'createViewerEditor'
+  ]);
+
+  assert.deepEqual(Object.keys(annotations).sort(), [
+    'ViewerAnnotationStore',
+    'createViewerAnnotationStore'
   ]);
 
   assert.deepEqual(Object.keys(bounds).sort(), [
@@ -168,6 +176,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof spark.SparkGsplatViewer.prototype.applyState, 'function');
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
+  assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof bounds.getFrameCamera, 'function');
   assert.equal(typeof measurements.createViewerMeasurementStore, 'function');
   assert.equal(typeof rotation.eulerDegreesToQuaternion, 'function');

@@ -61,6 +61,11 @@ export {
 } from './measurements.js';
 
 export {
+  ViewerAnnotationStore,
+  createViewerAnnotationStore
+} from './annotations.js';
+
+export {
   degreesToRadians,
   eulerDegreesToQuaternion,
   getQuaternionYawDegrees,

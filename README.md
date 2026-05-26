@@ -152,6 +152,29 @@ selections.frameActive(editor, { camera: { padding: 1.4 } });
 
 Selection stores keep named, normalized bounds for focus regions, review areas, crop candidates, and annotations. They stay renderer-agnostic, can be persisted with `ViewerJsonStorage`, and can frame the active region through `createViewerEditor()`.
 
+## Viewer Annotations
+
+```js
+import { createViewerAnnotationStore } from '@web3dgs/core/annotations';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const annotations = createViewerAnnotationStore();
+const storage = createViewerJsonStorage();
+
+storage.bindAnnotationStore(annotations, 'my-viewer-annotations');
+
+annotations.addPoint([1, 2, 3], {
+  id: 'entry-note',
+  tags: ['review'],
+  title: 'Entry alignment'
+});
+annotations.addBounds({ center: [0, 0, 0], size: [2, 2, 2] }, {
+  status: 'open'
+});
+```
+
+Annotation stores keep portable review notes anchored to points, bounds, or measurement ids. They provide active annotation state, status/tag filtering, import/export, and the same persistence pattern as selections and measurements.
+
 ## Viewer Measurements
 
 ```js
@@ -190,7 +213,7 @@ const exported = presets.export();
 ```
 
 Preset stores keep named, cloned viewer states for saved camera views, demo beats, before/after edits, and shareable app sessions. Applying a preset automatically reloads URL-backed assets when the target preset points at a different model URL.
-Use `createViewerJsonStorage()` with `localStorage` or a custom storage adapter to persist preset, selection, and measurement collections across browser refreshes.
+Use `createViewerJsonStorage()` with `localStorage` or a custom storage adapter to persist preset, selection, annotation, and measurement collections across browser refreshes.
 
 The viewer can also load user-selected local files without uploading them:
 
@@ -229,6 +252,7 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';
+import { createViewerAnnotationStore } from '@web3dgs/core/annotations';
 import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
 import { createViewerJsonStorage } from '@web3dgs/core/storage';

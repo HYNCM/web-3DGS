@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createViewerAnnotationStore } from '../src/annotations.js';
 import { createViewerMeasurementStore } from '../src/measurements.js';
 import { createViewerPresetStore } from '../src/presets.js';
 import { createViewerSelectionStore } from '../src/selections.js';
@@ -127,6 +128,33 @@ test('viewer json storage binds measurement stores and persists values', () => {
   dispose();
   store.clear();
   assert.equal(JSON.parse(memory.getItem('web3dgs:measurements')).measurements.length, 1);
+});
+
+test('viewer json storage binds annotation stores and persists active notes', () => {
+  const memory = createMemoryStorage();
+  const storage = createViewerJsonStorage({
+    prefix: 'web3dgs:',
+    storage: memory
+  });
+  const store = createViewerAnnotationStore();
+  const dispose = storage.bindAnnotationStore(store);
+
+  store.addPoint([1, 2, 3], {
+    id: 'note',
+    title: 'Note'
+  });
+
+  const saved = JSON.parse(memory.getItem('web3dgs:annotations'));
+  assert.equal(saved.activeId, 'note');
+  assert.deepEqual(saved.annotations[0].anchor.point, [1, 2, 3]);
+
+  const nextStore = createViewerAnnotationStore();
+  storage.bindStore(nextStore, 'annotations');
+  assert.equal(nextStore.getState().activeId, 'note');
+
+  dispose();
+  store.clear();
+  assert.equal(JSON.parse(memory.getItem('web3dgs:annotations')).activeId, 'note');
 });
 
 test('viewer json storage requires an adapter outside browser storage', () => {

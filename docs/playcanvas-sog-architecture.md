@@ -85,6 +85,11 @@ areas, crop candidates, and annotation anchors. It can frame the active region
 through `ViewerEditorController`, but remains separate from renderer adapters
 and UI storage policy.
 
+`ViewerAnnotationStore` owns portable notes anchored to points, normalized
+bounds, or measurement ids. It gives QA, review, issue tracking, and handoff
+flows a shared data model without tying comments to PlayCanvas entities, Spark
+objects, or DOM overlays.
+
 `ViewerMeasurementStore` owns portable distance, polyline, and bounds-dimension
 measurements. It gives review and engineering workflows a shared data layer
 without coupling measurement math to PlayCanvas, Spark, or DOM widgets.
@@ -95,9 +100,9 @@ renderers and UI storage, but applies presets through the same `applyState()`
 contract and preserves URL-backed asset reload behavior.
 
 `ViewerJsonStorage` is the persistence adapter for this state layer. It can
-bind preset, selection, and measurement stores to browser `localStorage` or a
-host-provided key/value backend, keeping persistence policy outside renderer
-adapters and demo UI code.
+bind preset, selection, annotation, and measurement stores to browser
+`localStorage` or a host-provided key/value backend, keeping persistence policy
+outside renderer adapters and demo UI code.
 
 ## Asset pipeline
 

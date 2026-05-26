@@ -111,6 +111,10 @@ export class ViewerJsonStorage {
   bindMeasurementStore(store, key = 'measurements') {
     return this.bindStore(store, key);
   }
+
+  bindAnnotationStore(store, key = 'annotations') {
+    return this.bindStore(store, key);
+  }
 }
 
 export function createViewerJsonStorage(options) {

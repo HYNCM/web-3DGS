@@ -8,6 +8,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/bounds.js`: bounds normalization, transform-aware bounds, and frame-camera helpers.
 - `src/playcanvas-viewer.js`: PlayCanvas Engine GSplat viewer lifecycle.
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
+- `src/annotations.js`: renderer-agnostic point, bounds, and measurement annotations.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
@@ -263,6 +264,45 @@ selections.frameActive(editor, {
 
 Each selection stores normalized `{ min, max, center, size }` bounds and optional metadata. `setActive(id)` changes the active region, `frameActive(editor)` delegates to `editor.frameSelection(...)`, and `export()` / `import()` make selection collections portable across sessions.
 
+## Viewer Annotations
+
+Use annotation stores when an application needs QA notes, issue markers, review comments, or workflow status anchored to scene locations:
+
+```js
+import { createViewerAnnotationStore } from '@web3dgs/core/annotations';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const annotations = createViewerAnnotationStore();
+const storage = createViewerJsonStorage({
+  prefix: 'my-3dgs-app:'
+});
+
+storage.bindAnnotationStore(annotations, 'annotations');
+
+annotations.addPoint([1, 2, 3], {
+  body: 'Door frame is slightly shifted.',
+  id: 'door-frame-note',
+  status: 'open',
+  tags: ['qa', 'geometry'],
+  title: 'Door frame alignment'
+});
+
+annotations.addBounds({
+  center: [0, 0, 0],
+  size: [2, 2, 2]
+}, {
+  id: 'facade-region-note'
+});
+
+annotations.addMeasurement('door-width', {
+  title: 'Measurement needs verification'
+});
+
+const openQaNotes = annotations.list({ status: 'open', tag: 'qa' });
+```
+
+Each annotation stores an anchor, title, body, status, tags, optional metadata, and timestamps. Anchors can target a point, normalized bounds, or a measurement id, so host apps can connect notes to picks, regions, and measurement rows without coupling comments to a specific renderer or DOM widget.
+
 ## Viewer Measurements
 
 Use measurement stores for inspection panels, QA review, and engineering-style scene notes:
@@ -300,7 +340,7 @@ measurements.measureBounds({
 });
 ```
 
-Distance measurements use the first and last point, polyline measurements sum every segment, and bounds measurements store width, height, depth, and diagonal. Measurement entries support optional metadata, import/export, and `ViewerJsonStorage` persistence.
+Distance measurements use the first and last point, polyline measurements sum every segment, and bounds measurements store width, height, depth, and diagonal. Measurement entries support optional metadata, import/export, and `ViewerJsonStorage` persistence. Use annotation measurement anchors when a note should stay linked to a measurement row instead of a scene point.
 
 ## Viewer Presets
 
@@ -330,7 +370,7 @@ presets.import(serialized, { replace: true });
 
 Each preset stores a cloned viewer state. `applyTo(viewer, id)` delegates to `viewer.applyState(...)` and automatically enables `{ load: true }` when the current state and preset state reference different URL-backed assets. Local file states remain app-local because bundled viewers serialize local sources as `source: null`.
 
-`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindSelectionStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
+`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindSelectionStore(...)`, `bindAnnotationStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
 
 ## Events
 
@@ -368,6 +408,7 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';
+import { createViewerAnnotationStore } from '@web3dgs/core/annotations';
 import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
 import { createViewerJsonStorage } from '@web3dgs/core/storage';
@@ -375,7 +416,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, presets, selections, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

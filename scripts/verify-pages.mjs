@@ -20,6 +20,7 @@ const requiredFiles = [
   'vendor/spark/spark.module.js',
   'vendor/spark/spark.module.js.map',
   'vendor/web3dgs/index.js',
+  'vendor/web3dgs/annotations.js',
   'vendor/web3dgs/assets.js',
   'vendor/web3dgs/bounds.js',
   'vendor/web3dgs/editor.js',
@@ -176,6 +177,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './measurements.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the measurements re-export.');
+  }
+
+  if (!librarySource.includes("from './annotations.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the annotations re-export.');
   }
 }
 
