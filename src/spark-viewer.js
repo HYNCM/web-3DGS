@@ -19,11 +19,12 @@ const defaultSparkOptions = {
   renderScale: 1,
   splatBudget: 2500000,
   splatPosition: [0, -0.35, -1.8],
-  splatQuaternion: [1, 0, 0, 0]
+  splatQuaternion: [1, 0, 0, 0],
+  splatScale: [1, 1, 1]
 };
 
 function mergeSparkOptions(options = {}) {
-  return {
+  const merged = {
     ...defaultSparkOptions,
     ...options,
     camera: {
@@ -31,6 +32,22 @@ function mergeSparkOptions(options = {}) {
       ...(options.camera ?? {})
     }
   };
+
+  return {
+    ...merged,
+    splatPosition: normalizeVector(merged.splatPosition, defaultSparkOptions.splatPosition, 3),
+    splatQuaternion: normalizeVector(merged.splatQuaternion, defaultSparkOptions.splatQuaternion, 4),
+    splatScale: normalizeVector(merged.splatScale, defaultSparkOptions.splatScale, 3)
+  };
+}
+
+function normalizeVector(value, fallback, length) {
+  const source = Array.isArray(value) ? value : fallback;
+
+  return Array.from({ length }, (_, index) => {
+    const number = Number(source[index]);
+    return Number.isFinite(number) ? number : fallback[index];
+  });
 }
 
 function getEffectiveLodMode(source, requestedMode) {
@@ -172,8 +189,6 @@ export class SparkGsplatViewer extends EventTarget {
       this.applyOptions();
 
       const splat = new SplatMesh(this.buildSplatOptions(source));
-      splat.quaternion.set(...this.options.splatQuaternion);
-      splat.position.set(...this.options.splatPosition);
 
       await splat.initialized;
 
@@ -184,6 +199,7 @@ export class SparkGsplatViewer extends EventTarget {
 
       this.scene.add(splat);
       this.splat = splat;
+      this.applySplatTransform();
       this.applyOptions();
       this.emitStatus('Spark asset loaded', 'loaded');
       this.dispatchEvent(new CustomEvent('load', { detail: { source, splat } }));
@@ -215,7 +231,35 @@ export class SparkGsplatViewer extends EventTarget {
     return this;
   }
 
+  setTransform(transform = {}) {
+    const options = {};
+
+    if (transform.position !== undefined) {
+      options.splatPosition = transform.position;
+    }
+
+    if (transform.quaternion !== undefined) {
+      options.splatQuaternion = transform.quaternion;
+    }
+
+    if (transform.scale !== undefined) {
+      options.splatScale = transform.scale;
+    }
+
+    return this.setOptions(options);
+  }
+
+  getTransform() {
+    return {
+      position: [...this.options.splatPosition],
+      quaternion: [...this.options.splatQuaternion],
+      scale: [...this.options.splatScale]
+    };
+  }
+
   applyOptions() {
+    this.applySplatTransform();
+
     if (this.spark) {
       this.spark.enableLod = this.options.lodMode !== 'off';
       this.spark.lodSplatCount = this.options.splatBudget;
@@ -230,6 +274,16 @@ export class SparkGsplatViewer extends EventTarget {
     }
 
     this.updateMetrics();
+  }
+
+  applySplatTransform() {
+    if (!this.splat) {
+      return;
+    }
+
+    this.splat.position.set(...this.options.splatPosition);
+    this.splat.quaternion.set(...this.options.splatQuaternion);
+    this.splat.scale.set(...this.options.splatScale);
   }
 
   buildSplatOptions(source) {

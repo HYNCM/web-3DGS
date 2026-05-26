@@ -40,6 +40,7 @@ The Spark runtime uses a related contract:
 - `lodScale`: Spark renderer and mesh LOD scale.
 - `renderScale`: Spark renderer `lodRenderScale`.
 - `extSplats`: use Spark extended splat encoding where appropriate.
+- `splatPosition` / `splatQuaternion` / `splatScale`: model transform controls.
 
 This is intentionally separate from the UI so the same contract can later drive an embedded viewer, a comparison tool, or automated screenshots.
 

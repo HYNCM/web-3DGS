@@ -30,6 +30,10 @@ const elements = {
   renderScale: document.querySelector('#sparkRenderScale'),
   renderScaleValue: document.querySelector('#sparkRenderScaleValue'),
   rotateToggle: document.querySelector('#sparkRotateToggle'),
+  splatPositionY: document.querySelector('#sparkPositionY'),
+  splatPositionYValue: document.querySelector('#sparkPositionYValue'),
+  splatScale: document.querySelector('#sparkSplatScale'),
+  splatScaleValue: document.querySelector('#sparkSplatScaleValue'),
   splatMetric: document.querySelector('#sparkSplatMetric'),
   viewport: document.querySelector('#sparkViewport')
 };
@@ -67,16 +71,22 @@ function updateRangeLabels() {
   elements.budgetValue.textContent = formatSplatBudget(elements.budget.value);
   elements.lodScaleValue.textContent = Number(elements.lodScale.value).toFixed(2);
   elements.renderScaleValue.textContent = Number(elements.renderScale.value).toFixed(1);
+  elements.splatPositionYValue.textContent = Number(elements.splatPositionY.value).toFixed(2);
+  elements.splatScaleValue.textContent = Number(elements.splatScale.value).toFixed(2);
 }
 
 function getViewerOptions() {
+  const scale = Number(elements.splatScale.value);
+
   return {
     autoRotate: elements.rotateToggle.checked,
     extSplats: elements.extSplatsToggle.checked,
     lodMode: elements.lodMode.value,
     lodScale: Number(elements.lodScale.value),
     renderScale: Number(elements.renderScale.value),
-    splatBudget: Number.parseInt(elements.budget.value, 10)
+    splatBudget: Number.parseInt(elements.budget.value, 10),
+    splatPosition: [0, Number(elements.splatPositionY.value), -1.8],
+    splatScale: [scale, scale, scale]
   };
 }
 
@@ -194,6 +204,8 @@ elements.dropZone.addEventListener('drop', (event) => {
   elements.budget,
   elements.lodScale,
   elements.renderScale,
+  elements.splatPositionY,
+  elements.splatScale,
   elements.rotateToggle
 ].forEach((control) => {
   control.addEventListener('input', () => {

@@ -78,10 +78,21 @@ Useful options:
 - `renderScale`: Spark renderer LOD render scale.
 - `extSplats`: use Spark extended splat encoding.
 - `autoRotate`: rotate the loaded model in the render loop.
+- `splatPosition` / `splatQuaternion` / `splatScale`: initial model transform.
 - `onStatus`: receive load, ready, and error status messages.
 - `onMetrics`: receive renderer, active asset, splat count, and LOD status.
 
 `loadUrl(url)` is best for hosted assets. Use it for paged `.rad` scenes so Spark can issue range requests and resolve relative chunk URLs. `loadFile(file)` reads the file into `fileBytes`, so it can be safely reloaded when LOD mode or extended splat settings change; it is intended for single-file assets.
+
+Spark transform edits mirror the PlayCanvas viewer shape:
+
+```js
+viewer.setTransform({
+  position: [0, -0.35, -1.8],
+  quaternion: [1, 0, 0, 0],
+  scale: [1.1, 1.1, 1.1]
+});
+```
 
 ## Events
 

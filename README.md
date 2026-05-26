@@ -64,9 +64,14 @@ const viewer = await createSparkGsplatViewer({
 });
 
 await viewer.loadUrl('/assets/model.sog');
+viewer.setTransform({
+  position: [0, -0.35, -1.8],
+  scale: [1.1, 1.1, 1.1]
+});
 ```
 
 Spark mode accepts `.ply`, `.compressed.ply`, `.sog`, `.splat`, `.spz`, `.ksplat`, and `.rad`. Use hosted `.rad` assets with `lodMode: 'paged'` for Spark 2.0's chunked streaming path, or `lodMode: 'generated'` for on-load LOD generation from a single splat asset.
+The Spark viewer also supports `setTransform({ position, quaternion, scale })` for runtime model edits.
 
 The viewer can also load user-selected local files without uploading them:
 

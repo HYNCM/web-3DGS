@@ -54,6 +54,8 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal('createSparkSourceFromUrl' in assets, true);
   assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.setTransform, 'function');
   assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.getTransform, 'function');
+  assert.equal(typeof spark.SparkGsplatViewer.prototype.setTransform, 'function');
+  assert.equal(typeof spark.SparkGsplatViewer.prototype.getTransform, 'function');
 });
 
 test('PlayCanvas viewer tracks transform state before renderer boot', async () => {
@@ -80,5 +82,32 @@ test('PlayCanvas viewer tracks transform state before renderer boot', async () =
     euler: [0, 0, 90],
     position: [-1, 0.5, 2],
     scale: [1.25, 1.25, 1.25]
+  });
+});
+
+test('Spark viewer tracks transform state before renderer boot', async () => {
+  const { SparkGsplatViewer } = await import('@web3dgs/core/spark');
+  const viewer = new SparkGsplatViewer({
+    canvas: {},
+    splatPosition: [1, 2, 3],
+    splatQuaternion: [0.5, 0.5, 0.5, 0.5],
+    splatScale: [2, 2, 2]
+  });
+
+  assert.deepEqual(viewer.getTransform(), {
+    position: [1, 2, 3],
+    quaternion: [0.5, 0.5, 0.5, 0.5],
+    scale: [2, 2, 2]
+  });
+
+  viewer.setTransform({
+    position: [-1, 0.5, 2],
+    scale: [0.75, 0.75, 0.75]
+  });
+
+  assert.deepEqual(viewer.getTransform(), {
+    position: [-1, 0.5, 2],
+    quaternion: [0.5, 0.5, 0.5, 0.5],
+    scale: [0.75, 0.75, 0.75]
   });
 });

@@ -21,6 +21,12 @@ export type SparkViewerStatus = {
   phase: 'ready' | 'loading' | 'loaded' | 'error';
 };
 
+export type SparkTransform = {
+  position?: [number, number, number];
+  quaternion?: [number, number, number, number];
+  scale?: [number, number, number];
+};
+
 export type SparkViewerOptions = {
   autoRotate?: boolean;
   background?: number;
@@ -39,6 +45,7 @@ export type SparkViewerOptions = {
   splatBudget?: number;
   splatPosition?: [number, number, number];
   splatQuaternion?: [number, number, number, number];
+  splatScale?: [number, number, number];
 };
 
 export declare const SPARK_LOD_MODES: SparkLodMode[];
@@ -51,6 +58,8 @@ export declare class SparkGsplatViewer extends EventTarget {
   load(source: SparkSource): Promise<unknown>;
   reload(): Promise<unknown>;
   setOptions(options?: Partial<Omit<SparkViewerOptions, 'canvas' | 'onMetrics' | 'onStatus'>>): this;
+  setTransform(transform?: SparkTransform): this;
+  getTransform(): Required<SparkTransform>;
   applyOptions(): void;
   resize(): void;
   clear(): void;
