@@ -84,6 +84,11 @@ export {
 } from './session.js';
 
 export {
+  ViewerToolController,
+  createViewerToolController
+} from './tools.js';
+
+export {
   degreesToRadians,
   eulerDegreesToQuaternion,
   getQuaternionYawDegrees,

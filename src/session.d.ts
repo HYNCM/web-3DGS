@@ -6,6 +6,7 @@ import type { ViewerPreset, ViewerPresetExport, ViewerPresetStore, ViewerPresetS
 import type { ViewerSelectionExport, ViewerSelectionStore, ViewerSelectionStoreSnapshot } from './selections.js';
 import type { ViewerJsonStorage, ViewerJsonStorageOptions } from './storage.js';
 import type { ViewerStateHistorySnapshot } from './state-history.js';
+import type { ViewerToolController, ViewerToolControllerOptions, ViewerToolState } from './tools.js';
 
 export type ViewerSessionStorageKeys = {
   annotations?: string;
@@ -26,6 +27,8 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
   storage?: ViewerJsonStorage;
   storageKeys?: ViewerSessionStorageKeys;
   storageOptions?: ViewerJsonStorageOptions;
+  toolController?: ViewerToolController;
+  toolOptions?: ViewerToolControllerOptions;
   viewport?: ViewportLike;
 };
 
@@ -35,6 +38,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
   measurements: ViewerMeasurementStoreSnapshot;
   presets: ViewerPresetStoreSnapshot;
   selections: ViewerSelectionStoreSnapshot;
+  tools: ViewerToolState;
   viewer: TState;
 };
 
@@ -63,6 +67,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   selections: ViewerSelectionStore;
   storage: ViewerJsonStorage | null;
   storageKeys: Required<ViewerSessionStorageKeys>;
+  tools: ViewerToolController;
   viewer: ViewerLikeWithEditing<TState>;
   bindStorage(storage?: ViewerJsonStorage | null, keys?: ViewerSessionStorageKeys): () => void;
   disposeStorage(): void;

@@ -80,6 +80,13 @@ camera math. It is a shared interaction baseline rather than a renderer-specific
 GPU picking layer, so apps can replace the hit-test source while keeping the
 same Store APIs.
 
+`ViewerToolController` sits above the interaction layer. It owns the active tool
+mode, pending pointer list, and completion events for common operations such as
+point annotations, two-click distances, explicit polyline measurements, and
+drag-created bounds selections. It lets app UIs wire buttons, shortcuts, and
+canvas events without reimplementing the Store bridge or tying tool state to
+PlayCanvas, Spark, or a specific DOM layout.
+
 Rotation helpers bridge editor-friendly Euler degrees and renderer-native
 quaternion state. PlayCanvas can keep `splatEuler`, while Spark can keep
 `splatQuaternion`, without forcing host UIs to own conversion math.
@@ -111,9 +118,9 @@ contract and preserves URL-backed asset reload behavior.
 `ViewerSessionController` is the convenience composition layer for applications
 that want the standard editing workspace. It owns the editor controller,
 interaction controller, preset store, selection store, annotation store,
-measurement store, optional storage binding, and a portable session export. It
-keeps renderer adapters small while giving app authors a higher-level starting
-point than wiring every Store manually.
+measurement store, tool controller, optional storage binding, and a portable
+session export. It keeps renderer adapters small while giving app authors a
+higher-level starting point than wiring every Store manually.
 
 `ViewerJsonStorage` is the persistence adapter for this state layer. It can
 bind preset, selection, annotation, and measurement stores to browser

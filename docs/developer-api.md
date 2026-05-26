@@ -16,6 +16,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/selections.js`: named bounds selections for focus regions, review areas, and annotations.
 - `src/session.js`: application-facing composition layer for editor, interaction, stores, and storage.
 - `src/storage.js`: JSON persistence adapters for presets, selections, and app session data.
+- `src/tools.js`: lightweight tool mode and pending-pointer state for annotation, measurement, and selection gestures.
 - `src/index.js`: stable public entry point.
 - `public/*.js`: demo-only UI adapters.
 
@@ -243,6 +244,52 @@ if (overlay?.screen.visible) {
 
 The helper uses `viewer.getCamera()` plus the configured viewport to produce pointer rays, then intersects those rays with a configurable plane. `annotatePoint(...)`, `measureDistance(...)`, `measurePolyline(...)`, and `selectBounds(...)` write into the shared Stores, so UI components can focus on gestures, affordances, and styling instead of duplicating projection and data-normalization logic. `projectWorldToScreen(...)`, `projectMeasurementToScreen(...)`, and `projectAnnotationToScreen(...)` provide the reverse path for labels, measurement readouts, and review overlays. For true per-splat or mesh picking, host applications can still provide their own hit point and use the same Store APIs directly.
 
+## Viewer Tools
+
+Use the tool controller when an application wants reusable canvas gesture state above the interaction controller:
+
+```js
+import { createViewerToolController } from '@web3dgs/core/tools';
+
+const tools = createViewerToolController(interaction, {
+  activeTool: 'inspect'
+});
+
+tools.setTool('annotate', {
+  annotation: {
+    tags: ['qa']
+  }
+});
+
+canvas.addEventListener('click', (event) => {
+  tools.pointerClick(event, {
+    annotation: {
+      title: 'Surface issue'
+    }
+  });
+});
+
+tools.setTool('measure-distance', {
+  measurement: {
+    id: 'ground-distance',
+    unit: 'm'
+  }
+});
+tools.pointerClick(startEvent);
+tools.pointerClick(endEvent);
+
+tools.setTool('measure-polyline');
+tools.pointerClick(firstEvent);
+tools.pointerClick(nextEvent);
+const path = tools.completePolyline({
+  measurement: {
+    id: 'inspection-path'
+  }
+});
+```
+
+`ViewerToolController` supports `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It emits `change` events when the active tool or pending pointer state changes, and `complete` events after it creates an annotation, measurement, or selection. It deliberately stays renderer-agnostic: button state, keyboard shortcuts, and drag/click gestures can sit in app UI while picking, projection, and Store writes remain in `ViewerInteractionController`.
+
 ## Viewer Session
 
 Use the session controller when an application wants the standard editing workspace without hand-wiring every module:
@@ -272,6 +319,12 @@ session.interaction.measureDistance(startEvent, endEvent, {
   }
 });
 
+session.tools.setTool('select-bounds', {
+  selection: {
+    id: 'focus-region'
+  }
+});
+
 session.savePreset({
   id: 'inspection-start',
   name: 'Inspection start'
@@ -283,7 +336,7 @@ await session.import(exported, {
 });
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
 
 ## Rotation Helpers
 
@@ -504,6 +557,7 @@ import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
+import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerSession } from '@web3dgs/core/session';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
@@ -516,7 +570,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, pointer gesture state, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, pointer gesture state, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, tool mode state, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

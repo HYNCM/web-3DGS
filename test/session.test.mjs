@@ -111,6 +111,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(exported.measurements.measurements[0].id, 'width');
   assert.equal(exported.presets.presets[0].id, 'hero');
   assert.equal(session.getState().history.canUndo, false);
+  assert.equal(session.getState().tools.activeTool, 'inspect');
   assert.deepEqual(changes, ['save-preset']);
 });
 

@@ -149,6 +149,43 @@ if (overlay?.screen.visible) {
 
 The interaction controller converts pointer positions into camera rays, projects them onto a configurable plane, and bridges those picks into annotation, measurement, and selection stores. It can also project world points, measurements, and annotations back to screen coordinates for DOM labels and review overlays. It gives toolbars a reusable starting point for review notes, ground-plane measurements, and drag-created focus regions while staying independent from PlayCanvas or Spark internals.
 
+## Viewer Tools
+
+```js
+import { createViewerToolController } from '@web3dgs/core/tools';
+
+const tools = createViewerToolController(interaction, {
+  activeTool: 'annotate',
+  toolOptions: {
+    annotation: {
+      tags: ['field-review']
+    }
+  }
+});
+
+canvas.addEventListener('click', (event) => {
+  tools.pointerClick(event, {
+    annotation: {
+      title: 'Surface note'
+    }
+  });
+});
+
+measureButton.addEventListener('click', () => {
+  tools.setTool('measure-distance', {
+    measurement: {
+      unit: 'm'
+    }
+  });
+});
+
+finishPathButton.addEventListener('click', () => {
+  tools.completePolyline();
+});
+```
+
+The tool controller owns lightweight UI mode and pending-pointer state for common review tools: `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It delegates all picking and Store writes to `ViewerInteractionController`, so applications can connect buttons, shortcuts, and canvas gestures without duplicating measurement or annotation workflows.
+
 ## Viewer Session
 
 ```js
@@ -166,13 +203,18 @@ session.interaction.annotatePoint(pointerEvent, {
     tags: ['review']
   }
 });
+session.tools.setTool('measure-distance', {
+  measurement: {
+    unit: 'm'
+  }
+});
 session.savePreset({ id: 'hero', name: 'Hero view' });
 
 const portableSession = session.export();
 await session.import(portableSession, { load: true });
 ```
 
-Viewer sessions assemble the editor controller, interaction controller, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
+Viewer sessions assemble the editor controller, interaction controller, tool controller, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
 
 ## Bounds and Framing
 
@@ -308,6 +350,7 @@ import { isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
+import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerSession } from '@web3dgs/core/session';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';

@@ -11,4 +11,5 @@ export * from './measurements.js';
 export * from './annotations.js';
 export * from './interactions.js';
 export * from './session.js';
+export * from './tools.js';
 export * from './rotation.js';
