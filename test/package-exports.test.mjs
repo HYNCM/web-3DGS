@@ -17,6 +17,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerInteractionController',
     'ViewerJsonStorage',
     'ViewerMeasurementStore',
+    'ViewerOverlayProjector',
     'ViewerPresetStore',
     'ViewerSelectionStore',
     'ViewerSessionController',
@@ -36,6 +37,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerInteractionController',
     'createViewerJsonStorage',
     'createViewerMeasurementStore',
+    'createViewerOverlayProjector',
     'createViewerPresetStore',
     'createViewerSelectionStore',
     'createViewerSession',
@@ -92,6 +94,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const interactions = await import('@web3dgs/core/interactions');
   const bounds = await import('@web3dgs/core/bounds');
   const measurements = await import('@web3dgs/core/measurements');
+  const overlays = await import('@web3dgs/core/overlays');
   const presets = await import('@web3dgs/core/presets');
   const rotation = await import('@web3dgs/core/rotation');
   const selections = await import('@web3dgs/core/selections');
@@ -161,6 +164,11 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerMeasurementStore'
   ]);
 
+  assert.deepEqual(Object.keys(overlays).sort(), [
+    'ViewerOverlayProjector',
+    'createViewerOverlayProjector'
+  ]);
+
   assert.deepEqual(Object.keys(rotation).sort(), [
     'degreesToRadians',
     'eulerDegreesToQuaternion',
@@ -228,6 +236,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof interactions.createViewerInteractionController, 'function');
   assert.equal(typeof bounds.getFrameCamera, 'function');
   assert.equal(typeof measurements.createViewerMeasurementStore, 'function');
+  assert.equal(typeof overlays.createViewerOverlayProjector, 'function');
   assert.equal(typeof rotation.eulerDegreesToQuaternion, 'function');
   assert.equal(typeof presets.createViewerPresetStore, 'function');
   assert.equal(typeof selections.createViewerSelectionStore, 'function');

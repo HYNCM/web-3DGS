@@ -2,6 +2,7 @@ import { createViewerAnnotationStore } from './annotations.js';
 import { createViewerEditor } from './editor.js';
 import { createViewerInteractionController } from './interactions.js';
 import { createViewerMeasurementStore } from './measurements.js';
+import { createViewerOverlayProjector } from './overlays.js';
 import { createViewerPresetStore } from './presets.js';
 import { createViewerSelectionStore } from './selections.js';
 import { createViewerJsonStorage } from './storage.js';
@@ -56,6 +57,8 @@ export class ViewerSessionController extends EventTarget {
     interaction,
     interactionOptions,
     measurementStore,
+    overlayProjector,
+    overlayOptions,
     presetStore,
     selectionStore,
     storage,
@@ -80,6 +83,7 @@ export class ViewerSessionController extends EventTarget {
       ...interactionOptions
     });
     this.tools = toolController ?? createViewerToolController(this.interaction, toolOptions);
+    this.overlays = overlayProjector ?? createViewerOverlayProjector(this.interaction, overlayOptions);
     this.storage = storage ?? (storageOptions ? createViewerJsonStorage(storageOptions) : null);
     this.storageKeys = {
       annotations: 'annotations',
@@ -123,6 +127,7 @@ export class ViewerSessionController extends EventTarget {
 
   dispose() {
     this.disposeStorage();
+    this.overlays?.dispose?.();
     this.emitChange('dispose');
   }
 
@@ -131,6 +136,7 @@ export class ViewerSessionController extends EventTarget {
       annotations: this.annotations.getState(),
       history: this.editor.getHistoryState(),
       measurements: this.measurements.getState(),
+      overlays: this.overlays.getState(),
       presets: this.presets.getState(),
       selections: this.selections.getState(),
       tools: this.tools.getState(),

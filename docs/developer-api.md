@@ -18,6 +18,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/storage.js`: JSON persistence adapters for presets, selections, and app session data.
 - `src/tools.js`: lightweight tool mode and pending-pointer state for annotation, measurement, and selection gestures.
 - `src/tool-bindings.js`: DOM event binding adapter for canvas tool input, keyboard shortcuts, cancellation, and disposal.
+- `src/overlays.js`: projection helpers that turn Store entries into screen overlay models for labels and review UI.
 - `src/index.js`: stable public entry point.
 - `public/*.js`: demo-only UI adapters.
 
@@ -306,6 +307,40 @@ const path = tools.completePolyline({
 
 `ViewerToolController` supports `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It emits `change` events when the active tool or pending pointer state changes, and `complete` events after it creates an annotation, measurement, or selection. `ViewerToolInputBinding` is the DOM adapter for canvas clicks, drag selection, Enter-to-finish polyline, Escape-to-cancel, keyboard tool shortcuts, editable-target guards, pointer capture, and cleanup through `dispose()`. Both layers stay renderer-agnostic: app UI owns buttons and shortcuts while picking, projection, and Store writes remain in `ViewerInteractionController`.
 
+## Viewer Overlays
+
+Use the overlay projector when a host application needs DOM labels, review badges, or side-panel rows that track 3D Store entries:
+
+```js
+import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
+
+const overlays = createViewerOverlayProjector(interaction, {
+  visibleOnly: true
+});
+
+overlays.addEventListener('change', (event) => {
+  renderOverlayLayer(event.detail.state);
+});
+
+const state = overlays.project({
+  include: {
+    annotations: true,
+    measurements: true,
+    selections: true
+  }
+});
+
+for (const annotation of state.annotations) {
+  label.style.transform = `translate(${annotation.screen.x}px, ${annotation.screen.y}px)`;
+}
+
+for (const selection of state.selections) {
+  drawRegionOutline(selection.screenBounds, selection.corners);
+}
+```
+
+`ViewerOverlayProjector` projects annotation, measurement, and selection stores through the interaction controller. Annotation overlays include linked measurement data when the annotation targets a measurement id, measurement overlays use the shared measurement anchor point, and selection overlays include projected corners plus a screen-space bounds box. Pass `{ visibleOnly: true }` to keep only overlays currently in front of the camera and inside the viewport. Use `dispose()` when the application owns projector lifecycle and wants to remove Store listeners.
+
 ## Viewer Session
 
 Use the session controller when an application wants the standard editing workspace without hand-wiring every module:
@@ -341,6 +376,10 @@ session.tools.setTool('select-bounds', {
   }
 });
 
+const overlays = session.overlays.project({
+  visibleOnly: true
+});
+
 session.savePreset({
   id: 'inspection-start',
   name: 'Inspection start'
@@ -352,7 +391,7 @@ await session.import(exported, {
 });
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, `ViewerOverlayProjector`, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
 
 ## Rotation Helpers
 
@@ -575,6 +614,7 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
 import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
+import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
 import { createViewerSession } from '@web3dgs/core/session';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
@@ -587,7 +627,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, tool mode state, common canvas/keyboard tool bindings, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

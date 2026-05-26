@@ -2,6 +2,7 @@ import type { ViewerAnnotationExport, ViewerAnnotationStore, ViewerAnnotationSto
 import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
 import type { ViewerInteractionController, ViewerInteractionControllerOptions, ViewportLike } from './interactions.js';
 import type { ViewerMeasurementExport, ViewerMeasurementStore, ViewerMeasurementStoreSnapshot } from './measurements.js';
+import type { ViewerOverlayProjector, ViewerOverlayProjectorOptions, ViewerOverlayProjectorState } from './overlays.js';
 import type { ViewerPreset, ViewerPresetExport, ViewerPresetStore, ViewerPresetStoreSnapshot } from './presets.js';
 import type { ViewerSelectionExport, ViewerSelectionStore, ViewerSelectionStoreSnapshot } from './selections.js';
 import type { ViewerJsonStorage, ViewerJsonStorageOptions } from './storage.js';
@@ -22,6 +23,8 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
   interaction?: ViewerInteractionController;
   interactionOptions?: Omit<ViewerInteractionControllerOptions, 'annotationStore' | 'measurementStore' | 'selectionStore' | 'viewport'>;
   measurementStore?: ViewerMeasurementStore;
+  overlayOptions?: ViewerOverlayProjectorOptions;
+  overlayProjector?: ViewerOverlayProjector;
   presetStore?: ViewerPresetStore<TState>;
   selectionStore?: ViewerSelectionStore;
   storage?: ViewerJsonStorage;
@@ -36,6 +39,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
   annotations: ViewerAnnotationStoreSnapshot;
   history: ViewerStateHistorySnapshot;
   measurements: ViewerMeasurementStoreSnapshot;
+  overlays: ViewerOverlayProjectorState;
   presets: ViewerPresetStoreSnapshot;
   selections: ViewerSelectionStoreSnapshot;
   tools: ViewerToolState;
@@ -63,6 +67,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   editor: ViewerEditorController<TState>;
   interaction: ViewerInteractionController;
   measurements: ViewerMeasurementStore;
+  overlays: ViewerOverlayProjector;
   presets: ViewerPresetStore<TState>;
   selections: ViewerSelectionStore;
   storage: ViewerJsonStorage | null;

@@ -196,6 +196,27 @@ finishPathButton.addEventListener('click', () => {
 
 The tool controller owns lightweight UI mode and pending-pointer state for common review tools: `inspect`, `annotate`, `measure-distance`, `measure-polyline`, and `select-bounds`. It delegates all picking and Store writes to `ViewerInteractionController`, so applications can connect buttons, shortcuts, and canvas gestures without duplicating measurement or annotation workflows. `createViewerToolInputBinding(...)` is the optional DOM adapter for canvas clicks, drag selection, Enter-to-finish polyline, Escape-to-cancel, keyboard shortcuts, and clean teardown through `binding.dispose()`.
 
+## Viewer Overlays
+
+```js
+import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
+
+const overlays = createViewerOverlayProjector(interaction);
+
+overlays.addEventListener('change', () => {
+  renderLabels(overlays.project({
+    visibleOnly: true
+  }));
+});
+
+const state = overlays.project();
+for (const note of state.annotations) {
+  noteElement.style.transform = `translate(${note.screen.x}px, ${note.screen.y}px)`;
+}
+```
+
+The overlay projector converts annotation, measurement, and selection stores into renderer-agnostic screen overlay data for DOM labels, side panels, and review badges. It reuses `ViewerInteractionController` projection math, can filter to visible overlays, provides selection corner and screen bounds data, and can bind to Store changes so application views refresh without duplicating Store traversal code.
+
 ## Viewer Session
 
 ```js
@@ -218,13 +239,14 @@ session.tools.setTool('measure-distance', {
     unit: 'm'
   }
 });
+const overlays = session.overlays.project({ visibleOnly: true });
 session.savePreset({ id: 'hero', name: 'Hero view' });
 
 const portableSession = session.export();
 await session.import(portableSession, { load: true });
 ```
 
-Viewer sessions assemble the editor controller, interaction controller, tool controller, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
+Viewer sessions assemble the editor controller, interaction controller, tool controller, overlay projector, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
 
 ## Bounds and Framing
 
@@ -362,6 +384,7 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
 import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
+import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
 import { createViewerSession } from '@web3dgs/core/session';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';

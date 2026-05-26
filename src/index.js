@@ -94,6 +94,11 @@ export {
 } from './tool-bindings.js';
 
 export {
+  ViewerOverlayProjector,
+  createViewerOverlayProjector
+} from './overlays.js';
+
+export {
   degreesToRadians,
   eulerDegreesToQuaternion,
   getQuaternionYawDegrees,

@@ -93,6 +93,12 @@ Escape-to-cancel, keyboard tool shortcuts, and teardown semantics to a
 `ViewerToolController`, while leaving visual controls and layout in the host
 application.
 
+`ViewerOverlayProjector` sits beside the tool layer for read-side UI. It turns
+annotation, measurement, and selection stores into screen overlay models with
+visibility flags, anchor points, selection corners, and screen-space bounds. It
+keeps DOM label and review-panel rendering outside the renderer adapters while
+still sharing the same projection math as pointer interactions.
+
 Rotation helpers bridge editor-friendly Euler degrees and renderer-native
 quaternion state. PlayCanvas can keep `splatEuler`, while Spark can keep
 `splatQuaternion`, without forcing host UIs to own conversion math.
@@ -124,9 +130,9 @@ contract and preserves URL-backed asset reload behavior.
 `ViewerSessionController` is the convenience composition layer for applications
 that want the standard editing workspace. It owns the editor controller,
 interaction controller, preset store, selection store, annotation store,
-measurement store, tool controller, optional storage binding, and a portable
-session export. It keeps renderer adapters small while giving app authors a
-higher-level starting point than wiring every Store manually.
+measurement store, tool controller, overlay projector, optional storage binding,
+and a portable session export. It keeps renderer adapters small while giving app
+authors a higher-level starting point than wiring every Store manually.
 
 `ViewerJsonStorage` is the persistence adapter for this state layer. It can
 bind preset, selection, annotation, and measurement stores to browser

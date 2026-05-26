@@ -111,6 +111,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(exported.measurements.measurements[0].id, 'width');
   assert.equal(exported.presets.presets[0].id, 'hero');
   assert.equal(session.getState().history.canUndo, false);
+  assert.equal(session.getState().overlays.length, 2);
   assert.equal(session.getState().tools.activeTool, 'inspect');
   assert.deepEqual(changes, ['save-preset']);
 });
@@ -240,4 +241,20 @@ test('viewer session reports invalid imports clearly', async () => {
   const session = createViewerSession(createViewer());
 
   await assert.rejects(() => session.import(null), /requires a session object/);
+});
+
+test('viewer session disposes overlay listeners', () => {
+  const session = createViewerSession(createViewer());
+  const overlayChanges = [];
+  const sessionChanges = [];
+  session.overlays.addEventListener('change', (event) => overlayChanges.push(event.detail.action));
+  session.addEventListener('change', (event) => sessionChanges.push(event.detail.action));
+
+  session.dispose();
+  session.annotations.addPoint([0, 0, 0], {
+    id: 'disposed-note'
+  });
+
+  assert.deepEqual(overlayChanges, []);
+  assert.deepEqual(sessionChanges, ['dispose']);
 });
