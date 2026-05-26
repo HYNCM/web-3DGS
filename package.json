@@ -1,0 +1,13 @@
+{
+  "name": "web-3dgs-playcanvas-sog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "check": "node --check scripts/serve.mjs && node --check public/app.js"
+  },
+  "dependencies": {
+    "playcanvas": "^2.18.1"
+  }
+}

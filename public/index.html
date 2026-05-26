@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Web 3DGS Workbench</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "playcanvas": "/vendor/playcanvas/playcanvas.mjs"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="stage" aria-label="3D viewport">
+        <canvas id="viewport"></canvas>
+        <div class="hud" aria-live="polite">
+          <span id="loadState">Idle</span>
+          <span id="backendState">Backend pending</span>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Viewer controls">
+        <header class="panel-header">
+          <p class="eyebrow">PlayCanvas + SOG</p>
+          <h1>3DGS Workbench</h1>
+        </header>
+
+        <form id="assetForm" class="control-stack">
+          <label class="field">
+            <span>Asset URL</span>
+            <input id="assetUrl" name="assetUrl" type="text" value="assets/sample.sog" autocomplete="off">
+          </label>
+
+          <div class="button-row">
+            <button type="submit">Load</button>
+            <button id="demoAsset" type="button">Demo asset</button>
+          </div>
+        </form>
+
+        <section class="control-stack" aria-label="Renderer settings">
+          <label class="field">
+            <span>Renderer</span>
+            <select id="rendererSelect">
+              <option value="auto">Auto</option>
+              <option value="compute">Compute</option>
+              <option value="gpu">GPU sort</option>
+              <option value="cpu">CPU sort</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Splat budget</span>
+            <input id="splatBudget" type="range" min="250000" max="12000000" step="250000" value="4000000">
+            <output id="splatBudgetValue" for="splatBudget">4.0M</output>
+          </label>
+
+          <label class="field">
+            <span>Min contribution</span>
+            <input id="minContribution" type="range" min="0" max="0.02" step="0.0005" value="0.002">
+            <output id="minContributionValue" for="minContribution">0.0020</output>
+          </label>
+
+          <label class="toggle">
+            <input id="unifiedToggle" type="checkbox" checked>
+            <span>Unified renderer</span>
+          </label>
+
+          <label class="toggle">
+            <input id="highQualityShToggle" type="checkbox" checked>
+            <span>High quality SH</span>
+          </label>
+        </section>
+
+        <section class="metrics" aria-label="Runtime status">
+          <div>
+            <span>Device</span>
+            <strong id="deviceMetric">-</strong>
+          </div>
+          <div>
+            <span>WebGPU</span>
+            <strong id="webgpuMetric">-</strong>
+          </div>
+          <div>
+            <span>Active asset</span>
+            <strong id="assetMetric">None</strong>
+          </div>
+          <div>
+            <span>Mode</span>
+            <strong id="modeMetric">-</strong>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
