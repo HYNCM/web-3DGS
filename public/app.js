@@ -1,14 +1,11 @@
 import {
-  PLAYCANVAS_SPLAT_EXTENSIONS,
   createViewerEditor,
   createViewerJsonStorage,
   createViewerPresetStore,
   createPlayCanvasGsplatViewer,
-  createPlayCanvasSourceFromFile,
-  createPlayCanvasSourceFromUrl,
+  createSplatLoadPlan,
   formatBytes,
-  formatSplatBudget,
-  isSupportedSplatFile
+  formatSplatBudget
 } from '@web3dgs/core';
 
 const demoAssetUrl = 'assets/sample.sog';
@@ -225,22 +222,44 @@ function updateMetrics(metrics) {
   elements.unifiedToggle.disabled = metrics.streaming;
 }
 
-async function loadPlayCanvasSource(source) {
+function applyLoadPlanOptions(plan) {
+  if (plan.viewerOptions.unified !== undefined) {
+    elements.unifiedToggle.checked = plan.viewerOptions.unified;
+  }
+}
+
+async function loadPlayCanvasPlan(plan) {
+  if (plan.renderer !== 'playcanvas') {
+    setStatus('Open the Spark view for this asset type.', true);
+    return;
+  }
+
   setLoadingControls(true);
-  elements.assetMetric.textContent = source.displayName;
+  applyLoadPlanOptions(plan);
+  elements.assetMetric.textContent = plan.source.displayName;
 
   try {
-    await editor.load(source);
+    await editor.load(plan.source);
     updateActionControls();
 
-    if (source.shareable) {
-      updateAssetQuery(source.url ?? source.file.url);
+    if (plan.shareable && plan.url) {
+      updateAssetQuery(plan.url);
     }
   } catch (error) {
     console.error(error);
     elements.assetMetric.textContent = 'None';
+    setStatus(error?.message ?? 'Load failed', true);
   } finally {
     setLoadingControls(false);
+  }
+}
+
+async function loadPlayCanvasInput(input) {
+  try {
+    await loadPlayCanvasPlan(await createSplatLoadPlan(input, { renderer: 'playcanvas' }));
+  } catch (error) {
+    console.error(error);
+    setStatus(error?.message ?? 'Unsupported asset type.', true);
   }
 }
 
@@ -249,14 +268,8 @@ async function loadLocalFile(file) {
     return;
   }
 
-  if (!isSupportedSplatFile(file, PLAYCANVAS_SPLAT_EXTENSIONS)) {
-    setStatus('Unsupported file type. Use .sog, .ply, or .compressed.ply.', true);
-    elements.fileName.textContent = file.name;
-    return;
-  }
-
   elements.fileName.textContent = `${file.name} · ${formatBytes(file.size)}`;
-  await loadPlayCanvasSource(createPlayCanvasSourceFromFile(file));
+  await loadPlayCanvasInput(file);
 }
 
 async function boot() {
@@ -295,17 +308,17 @@ async function boot() {
 
 elements.assetForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  loadPlayCanvasSource(createPlayCanvasSourceFromUrl(elements.assetUrl.value));
+  loadPlayCanvasInput(elements.assetUrl.value);
 });
 
 elements.demoAsset.addEventListener('click', () => {
   elements.assetUrl.value = demoAssetUrl;
-  loadPlayCanvasSource(createPlayCanvasSourceFromUrl(demoAssetUrl));
+  loadPlayCanvasInput(demoAssetUrl);
 });
 
 elements.streamingDemoAsset.addEventListener('click', () => {
   elements.assetUrl.value = streamingDemoAssetUrl;
-  loadPlayCanvasSource(createPlayCanvasSourceFromUrl(streamingDemoAssetUrl));
+  loadPlayCanvasInput(streamingDemoAssetUrl);
 });
 
 elements.resetView.addEventListener('click', () => {
@@ -438,5 +451,5 @@ elements.splatYaw.addEventListener('input', () => {
 });
 
 if (await boot()) {
-  await loadPlayCanvasSource(createPlayCanvasSourceFromUrl(elements.assetUrl.value));
+  await loadPlayCanvasInput(elements.assetUrl.value);
 }

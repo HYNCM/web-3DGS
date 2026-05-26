@@ -1,16 +1,14 @@
 import {
-  SPARK_SPLAT_EXTENSIONS,
   createViewerEditor,
   createViewerJsonStorage,
   createViewerPresetStore,
-  createSparkSourceFromUrl,
   createSparkGsplatViewer,
+  createSplatLoadPlan,
   eulerDegreesToQuaternion,
   formatBytes,
   formatSplatBudget,
   getQuaternionYawDegrees,
   invertQuaternion,
-  isSupportedSplatFile,
   multiplyQuaternions,
   quaternionToEulerDegrees
 } from '@web3dgs/core';
@@ -206,22 +204,46 @@ function setLoadingControls(isLoading) {
   updateActionControls();
 }
 
-async function loadSparkSource(source) {
+function applyLoadPlanOptions(plan) {
+  if (plan.viewerOptions.lodMode) {
+    elements.lodMode.value = plan.viewerOptions.lodMode;
+  }
+}
+
+async function loadSparkPlan(plan) {
+  if (plan.renderer !== 'spark') {
+    setStatus('Open the PlayCanvas view for this asset type.', true);
+    return;
+  }
+
   setLoadingControls(true);
-  elements.assetMetric.textContent = source.displayName;
+  applyLoadPlanOptions(plan);
+  updateRangeLabels();
+  elements.assetMetric.textContent = plan.source.displayName;
 
   try {
-    await editor.load(source);
+    editor.setOptions(getViewerOptions(), { capture: false });
+    await editor.load(plan.source);
     updateActionControls();
 
-    if (source.shareable) {
-      updateAssetQuery(source.url);
+    if (plan.shareable && plan.url) {
+      updateAssetQuery(plan.url);
     }
   } catch (error) {
     console.error(error);
     elements.assetMetric.textContent = 'None';
+    setStatus(error?.message ?? 'Spark load failed', true);
   } finally {
     setLoadingControls(false);
+  }
+}
+
+async function loadSparkInput(input) {
+  try {
+    await loadSparkPlan(await createSplatLoadPlan(input, { renderer: 'spark' }));
+  } catch (error) {
+    console.error(error);
+    setStatus(error?.message ?? 'Unsupported Spark asset type.', true);
   }
 }
 
@@ -230,23 +252,8 @@ async function loadLocalFile(file) {
     return;
   }
 
-  if (!isSupportedSplatFile(file, SPARK_SPLAT_EXTENSIONS)) {
-    setStatus('Unsupported Spark asset type.', true);
-    elements.fileName.textContent = file.name;
-    return;
-  }
-
   elements.fileName.textContent = `${file.name} · ${formatBytes(file.size)}`;
-
-  try {
-    setLoadingControls(true);
-    await editor.loadFile(file);
-    updateActionControls();
-  } catch (error) {
-    console.error(error);
-  } finally {
-    setLoadingControls(false);
-  }
+  await loadSparkInput(file);
 }
 
 async function boot() {
@@ -284,12 +291,12 @@ async function boot() {
 
 elements.assetForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  loadSparkSource(createSparkSourceFromUrl(elements.assetUrl.value));
+  loadSparkInput(elements.assetUrl.value);
 });
 
 elements.demoAsset.addEventListener('click', () => {
   elements.assetUrl.value = demoAssetUrl;
-  loadSparkSource(createSparkSourceFromUrl(demoAssetUrl));
+  loadSparkInput(demoAssetUrl);
 });
 
 elements.resetView.addEventListener('click', () => {
@@ -428,5 +435,5 @@ elements.splatYaw.addEventListener('input', () => {
 });
 
 if (await boot()) {
-  await loadSparkSource(createSparkSourceFromUrl(elements.assetUrl.value));
+  await loadSparkInput(elements.assetUrl.value);
 }

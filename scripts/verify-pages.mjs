@@ -121,6 +121,10 @@ async function verifyEntrypoints() {
     throw new Error('app.js must expose the shared frame-selection helper.');
   }
 
+  if (!playcanvasAppSource.includes('createSplatLoadPlan')) {
+    throw new Error('app.js must use the shared splat load planner.');
+  }
+
   if (!appSource.includes("from '@web3dgs/core'")) {
     throw new Error('spark-app.js must import from the library entry point.');
   }
@@ -143,6 +147,14 @@ async function verifyEntrypoints() {
 
   if (!appSource.includes('frameSelection')) {
     throw new Error('spark-app.js must expose the shared frame-selection helper.');
+  }
+
+  if (!appSource.includes('createSplatLoadPlan')) {
+    throw new Error('spark-app.js must use the shared splat load planner.');
+  }
+
+  if (!librarySource.includes('createSplatLoadPlan')) {
+    throw new Error('Prepared Web 3DGS library entry is missing the load planner export.');
   }
 
   if (!librarySource.includes("from './playcanvas-viewer.js'")) {
