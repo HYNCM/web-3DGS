@@ -72,7 +72,10 @@ export {
   getPointerRay,
   intersectRayPlane,
   normalizeViewport,
-  projectPointerToPlane
+  projectAnnotationToScreen,
+  projectMeasurementToScreen,
+  projectPointerToPlane,
+  projectWorldToScreen
 } from './interactions.js';
 
 export {

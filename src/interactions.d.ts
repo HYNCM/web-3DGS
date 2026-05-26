@@ -61,6 +61,16 @@ export type PointerRay = {
   y: number;
 };
 
+export type ScreenProjection = {
+  depth: number;
+  inViewport: boolean;
+  ndc: Vector2 | null;
+  visible: boolean;
+  viewport: NormalizedViewport;
+  x: number | null;
+  y: number | null;
+};
+
 export type PlaneOptions = {
   epsilon?: number;
   minT?: number;
@@ -89,6 +99,12 @@ export type InteractionPickOptions = {
   viewport?: ViewportLike;
 };
 
+export type InteractionProjectionOptions = {
+  camera?: CameraLike;
+  up?: Vector3;
+  viewport?: ViewportLike;
+};
+
 export type ViewerLikeWithCamera = {
   canvas?: ViewportLike;
   getCamera(): CameraLike;
@@ -99,6 +115,7 @@ export type AnnotationStoreLike = EventTarget & {
 };
 
 export type MeasurementStoreLike = EventTarget & {
+  get?(id: string): ViewerMeasurement | null;
   measureDistance(points: Vector3[], options?: Omit<ViewerMeasurementInput, 'points' | 'type'>): ViewerMeasurement;
   measurePolyline(points: Vector3[], options?: Omit<ViewerMeasurementInput, 'points' | 'type'>): ViewerMeasurement;
 };
@@ -132,9 +149,27 @@ export type SelectBoundsOptions = InteractionPickOptions & {
   selection?: Omit<ViewerSelectionInput, 'bounds'>;
 };
 
+export type AnnotationProjectionOptions = InteractionProjectionOptions & {
+  measurementStore?: MeasurementStoreLike;
+};
+
+export type AnnotationScreenProjection = {
+  annotation: ViewerAnnotation;
+  measurement: ViewerMeasurement | null;
+  point: Vector3;
+  screen: ScreenProjection;
+};
+
+export type MeasurementScreenProjection = {
+  measurement: ViewerMeasurement;
+  point: Vector3;
+  screen: ScreenProjection;
+};
+
 export declare function normalizeViewport(viewport: ViewportLike): NormalizedViewport;
 export declare function getPointerPosition(pointer: PointerLike, viewport: ViewportLike): PointerPosition;
 export declare function getPointerRay(camera: CameraLike, pointer: PointerLike, viewport: ViewportLike, options?: { up?: Vector3 }): PointerRay;
+export declare function projectWorldToScreen(camera: CameraLike, point: Vector3, viewport: ViewportLike, options?: { up?: Vector3 }): ScreenProjection;
 export declare function intersectRayPlane(ray: Pick<PointerRay, 'direction' | 'origin'>, options?: PlaneOptions): PlaneIntersection | null;
 export declare function projectPointerToPlane(
   camera: CameraLike,
@@ -142,6 +177,18 @@ export declare function projectPointerToPlane(
   viewport: ViewportLike,
   planeOptions?: PointerProjectionOptions
 ): PlaneIntersection | null;
+export declare function projectAnnotationToScreen(
+  camera: CameraLike,
+  annotation: ViewerAnnotation,
+  viewport: ViewportLike,
+  options?: AnnotationProjectionOptions
+): AnnotationScreenProjection | null;
+export declare function projectMeasurementToScreen(
+  camera: CameraLike,
+  measurement: ViewerMeasurement,
+  viewport: ViewportLike,
+  options?: { up?: Vector3 }
+): MeasurementScreenProjection | null;
 
 export declare class ViewerInteractionController extends EventTarget {
   constructor(viewer: ViewerLikeWithCamera, options?: ViewerInteractionControllerOptions);
@@ -156,6 +203,9 @@ export declare class ViewerInteractionController extends EventTarget {
   getPointerRay(pointer: PointerLike, options?: InteractionPickOptions): PointerRay;
   projectPointerToPlane(pointer: PointerLike, options?: InteractionPickOptions): PlaneIntersection | null;
   getPlanePoint(pointer: PointerLike, options?: InteractionPickOptions): Vector3;
+  projectWorldToScreen(point: Vector3, options?: InteractionProjectionOptions): ScreenProjection;
+  projectAnnotationToScreen(annotation: ViewerAnnotation, options?: AnnotationProjectionOptions): AnnotationScreenProjection | null;
+  projectMeasurementToScreen(measurement: ViewerMeasurement, options?: InteractionProjectionOptions): MeasurementScreenProjection | null;
   annotatePoint(pointer: PointerLike, options?: AnnotatePointOptions): ViewerAnnotation;
   measureDistance(startPointer: PointerLike, endPointer: PointerLike, options?: MeasureDistanceOptions): ViewerMeasurement;
   measurePolyline(pointers: PointerLike[], options?: MeasurePolylineOptions): ViewerMeasurement;

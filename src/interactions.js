@@ -86,6 +86,16 @@ function getBasis(camera, up = [0, 1, 0]) {
   };
 }
 
+function getProjection(camera, viewport, up) {
+  const normalizedViewport = normalizeViewport(viewport);
+  return {
+    aspect: normalizedViewport.width / normalizedViewport.height,
+    basis: getBasis(camera, up),
+    fov: Math.min(179, Math.max(1, normalizeNumber(camera?.fov, 58))),
+    viewport: normalizedViewport
+  };
+}
+
 function getCanvasRect(viewport) {
   if (typeof viewport?.getBoundingClientRect === 'function') {
     const rect = viewport.getBoundingClientRect();
@@ -163,25 +173,59 @@ export function getPointerPosition(pointer, viewport) {
 
 export function getPointerRay(camera, pointer, viewport, { up = [0, 1, 0] } = {}) {
   const pointerPosition = getPointerPosition(pointer, viewport);
-  const aspect = pointerPosition.viewport.width / pointerPosition.viewport.height;
-  const fov = Math.min(179, Math.max(1, normalizeNumber(camera?.fov, 58)));
-  const tanHalfFov = Math.tan((fov * Math.PI) / 360);
-  const basis = getBasis(camera, up);
+  const projection = getProjection(camera, pointerPosition.viewport, up);
+  const tanHalfFov = Math.tan((projection.fov * Math.PI) / 360);
   const direction = normalizeDirection(addVector3(
     addVector3(
-      basis.forward,
-      scaleVector3(basis.right, pointerPosition.ndc[0] * tanHalfFov * aspect)
+      projection.basis.forward,
+      scaleVector3(projection.basis.right, pointerPosition.ndc[0] * tanHalfFov * projection.aspect)
     ),
-    scaleVector3(basis.trueUp, pointerPosition.ndc[1] * tanHalfFov)
-  ), basis.forward);
+    scaleVector3(projection.basis.trueUp, pointerPosition.ndc[1] * tanHalfFov)
+  ), projection.basis.forward);
 
   return {
     direction,
     ndc: pointerPosition.ndc,
-    origin: basis.origin,
+    origin: projection.basis.origin,
     viewport: pointerPosition.viewport,
     x: pointerPosition.x,
     y: pointerPosition.y
+  };
+}
+
+export function projectWorldToScreen(camera, point, viewport, { up = [0, 1, 0] } = {}) {
+  const projection = getProjection(camera, viewport, up);
+  const worldPoint = normalizeVector3(point);
+  const cameraSpace = subtractVector3(worldPoint, projection.basis.origin);
+  const depth = dotVector3(cameraSpace, projection.basis.forward);
+
+  if (depth <= 0) {
+    return {
+      depth,
+      inViewport: false,
+      ndc: null,
+      visible: false,
+      viewport: projection.viewport,
+      x: null,
+      y: null
+    };
+  }
+
+  const tanHalfFov = Math.tan((projection.fov * Math.PI) / 360);
+  const ndcX = dotVector3(cameraSpace, projection.basis.right) / (depth * tanHalfFov * projection.aspect);
+  const ndcY = dotVector3(cameraSpace, projection.basis.trueUp) / (depth * tanHalfFov);
+  const x = ((ndcX + 1) * 0.5) * projection.viewport.width;
+  const y = ((1 - ndcY) * 0.5) * projection.viewport.height;
+  const inViewport = ndcX >= -1 && ndcX <= 1 && ndcY >= -1 && ndcY <= 1;
+
+  return {
+    depth,
+    inViewport,
+    ndc: [ndcX, ndcY],
+    visible: true,
+    viewport: projection.viewport,
+    x,
+    y
   };
 }
 
@@ -221,6 +265,79 @@ export function intersectRayPlane(ray, {
 export function projectPointerToPlane(camera, pointer, viewport, planeOptions) {
   const ray = getPointerRay(camera, pointer, viewport, planeOptions);
   return intersectRayPlane(ray, planeOptions);
+}
+
+function getBoundsCenter(bounds) {
+  if (!bounds) {
+    return null;
+  }
+
+  if (bounds.center) {
+    return normalizeVector3(bounds.center);
+  }
+
+  if (bounds.min && bounds.max) {
+    return scaleVector3(addVector3(normalizeVector3(bounds.min), normalizeVector3(bounds.max)), 0.5);
+  }
+
+  return null;
+}
+
+function getMeasurementAnchorPoint(measurement) {
+  if (measurement?.bounds) {
+    return getBoundsCenter(measurement.bounds);
+  }
+
+  if (Array.isArray(measurement?.points) && measurement.points.length > 0) {
+    const points = measurement.points.map((point) => normalizeVector3(point));
+    const sum = points.reduce((total, point) => addVector3(total, point), [0, 0, 0]);
+    return scaleVector3(sum, 1 / points.length);
+  }
+
+  return null;
+}
+
+export function projectMeasurementToScreen(camera, measurement, viewport, options) {
+  const point = getMeasurementAnchorPoint(measurement);
+
+  if (!point) {
+    return null;
+  }
+
+  return {
+    measurement,
+    point,
+    screen: projectWorldToScreen(camera, point, viewport, options)
+  };
+}
+
+export function projectAnnotationToScreen(camera, annotation, viewport, {
+  measurementStore,
+  ...options
+} = {}) {
+  const anchor = annotation?.anchor ?? {};
+  let point = null;
+  let measurement = null;
+
+  if (anchor.point) {
+    point = normalizeVector3(anchor.point);
+  } else if (anchor.bounds) {
+    point = getBoundsCenter(anchor.bounds);
+  } else if (anchor.measurementId) {
+    measurement = measurementStore?.get?.(anchor.measurementId) ?? null;
+    point = getMeasurementAnchorPoint(measurement);
+  }
+
+  if (!point) {
+    return null;
+  }
+
+  return {
+    annotation,
+    measurement,
+    point,
+    screen: projectWorldToScreen(camera, point, viewport, options)
+  };
 }
 
 function assertMethod(target, methodName, label) {
@@ -310,6 +427,36 @@ export class ViewerInteractionController extends EventTarget {
     }
 
     return hit.point;
+  }
+
+  projectWorldToScreen(point, options = {}) {
+    return projectWorldToScreen(
+      this.getCamera(options.camera),
+      point,
+      this.getViewport(options.viewport),
+      { up: options.up }
+    );
+  }
+
+  projectAnnotationToScreen(annotation, options = {}) {
+    return projectAnnotationToScreen(
+      this.getCamera(options.camera),
+      annotation,
+      this.getViewport(options.viewport),
+      {
+        measurementStore: options.measurementStore ?? this.measurementStore,
+        up: options.up
+      }
+    );
+  }
+
+  projectMeasurementToScreen(measurement, options = {}) {
+    return projectMeasurementToScreen(
+      this.getCamera(options.camera),
+      measurement,
+      this.getViewport(options.viewport),
+      { up: options.up }
+    );
   }
 
   annotatePoint(pointer, { annotation = {}, ...options } = {}) {

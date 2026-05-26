@@ -64,7 +64,10 @@ test('package root exposes stable library entry points', async () => {
     'normalizeQuaternion',
     'normalizeVector3',
     'normalizeViewport',
+    'projectAnnotationToScreen',
+    'projectMeasurementToScreen',
     'projectPointerToPlane',
+    'projectWorldToScreen',
     'quaternionToEulerDegrees',
     'rotateEuler',
     'rotateQuaternionByEuler',
@@ -123,7 +126,10 @@ test('subpath exports expose focused API surfaces', async () => {
     'getPointerRay',
     'intersectRayPlane',
     'normalizeViewport',
-    'projectPointerToPlane'
+    'projectAnnotationToScreen',
+    'projectMeasurementToScreen',
+    'projectPointerToPlane',
+    'projectWorldToScreen'
   ]);
 
   assert.deepEqual(Object.keys(bounds).sort(), [

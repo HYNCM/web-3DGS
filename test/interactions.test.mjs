@@ -7,6 +7,9 @@ import {
   getPointerRay,
   intersectRayPlane,
   normalizeViewport,
+  projectAnnotationToScreen,
+  projectMeasurementToScreen,
+  projectWorldToScreen,
   projectPointerToPlane
 } from '../src/interactions.js';
 import { createViewerMeasurementStore } from '../src/measurements.js';
@@ -108,6 +111,51 @@ test('interaction helpers project pointer rays to planes', () => {
   }), null);
 });
 
+test('interaction helpers project world points and store anchors to screen coordinates', () => {
+  const camera = {
+    fov: 90,
+    position: [0, 10, 10],
+    target: [0, 0, 0]
+  };
+  const viewport = {
+    height: 100,
+    width: 200
+  };
+  const annotations = createViewerAnnotationStore();
+  const measurements = createViewerMeasurementStore();
+  const measurement = measurements.measureDistance([[0, 0, 0], [28.2842712474619, 0, 0]], {
+    id: 'width'
+  });
+  const pointAnnotation = annotations.addPoint([0, 0, 0], {
+    id: 'center-note'
+  });
+  const measurementAnnotation = annotations.addMeasurement('width', {
+    id: 'width-note'
+  });
+
+  const center = projectWorldToScreen(camera, [0, 0, 0], viewport);
+  const side = projectMeasurementToScreen(camera, measurement, viewport);
+  const pointOverlay = projectAnnotationToScreen(camera, pointAnnotation, viewport);
+  const measurementOverlay = projectAnnotationToScreen(camera, measurementAnnotation, viewport, {
+    measurementStore: measurements
+  });
+  const hidden = projectWorldToScreen(camera, [0, 20, 20], viewport);
+
+  assert.deepEqual(roundVector([center.x, center.y]), [100, 50]);
+  assert.equal(center.visible, true);
+  assert.equal(center.inViewport, true);
+  assert.deepEqual(roundVector([side.screen.x, side.screen.y]), [150, 50]);
+  assert.deepEqual(roundVector(pointOverlay.point), [0, 0, 0]);
+  assert.deepEqual(roundVector([pointOverlay.screen.x, pointOverlay.screen.y]), [100, 50]);
+  assert.equal(measurementOverlay.measurement.id, 'width');
+  assert.deepEqual(roundVector([measurementOverlay.screen.x, measurementOverlay.screen.y]), [150, 50]);
+  assert.equal(hidden.visible, false);
+  assert.equal(hidden.x, null);
+  assert.equal(projectAnnotationToScreen(camera, annotations.addMeasurement('missing'), viewport, {
+    measurementStore: measurements
+  }), null);
+});
+
 test('viewer interaction controller bridges pointer picks into annotation and measurement stores', () => {
   const annotations = createViewerAnnotationStore();
   const measurements = createViewerMeasurementStore();
@@ -143,6 +191,28 @@ test('viewer interaction controller bridges pointer picks into annotation and me
   assert.deepEqual(roundVector(measurement.points[1]), [28.284271, 0, 0]);
   assert.equal(Number(measurement.value.toFixed(6)), 28.284271);
   assert.deepEqual(changes, ['annotate-point', 'measure-distance']);
+});
+
+test('viewer interaction controller projects store entries for overlays', () => {
+  const annotations = createViewerAnnotationStore();
+  const measurements = createViewerMeasurementStore();
+  const controller = createViewerInteractionController(createViewer(), {
+    annotationStore: annotations,
+    measurementStore: measurements
+  });
+  const measurement = measurements.measureDistance([[0, 0, 0], [28.2842712474619, 0, 0]], {
+    id: 'width'
+  });
+  const annotation = annotations.addMeasurement('width', {
+    id: 'width-note'
+  });
+  const center = controller.projectWorldToScreen([0, 0, 0]);
+  const measurementOverlay = controller.projectMeasurementToScreen(measurement);
+  const annotationOverlay = controller.projectAnnotationToScreen(annotation);
+
+  assert.deepEqual(roundVector([center.x, center.y]), [100, 50]);
+  assert.deepEqual(roundVector([measurementOverlay.screen.x, measurementOverlay.screen.y]), [150, 50]);
+  assert.deepEqual(roundVector([annotationOverlay.screen.x, annotationOverlay.screen.y]), [150, 50]);
 });
 
 test('viewer interaction controller creates polylines and bounds selections from picks', () => {

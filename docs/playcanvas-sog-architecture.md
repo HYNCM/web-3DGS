@@ -74,9 +74,11 @@ undo/redo can restore the model asset as well as its view and edit state.
 `ViewerInteractionController` bridges pointer gestures and portable app data. It
 uses `getCamera()` plus a viewport to build camera rays, projects them onto a
 configurable plane, and writes the resulting picks into annotation, measurement,
-or selection stores. It is a shared interaction baseline rather than a
-renderer-specific GPU picking layer, so apps can replace the hit-test source
-while keeping the same Store APIs.
+or selection stores. It also projects world points, measurements, and
+annotations back to screen coordinates so DOM overlays can share the same
+camera math. It is a shared interaction baseline rather than a renderer-specific
+GPU picking layer, so apps can replace the hit-test source while keeping the
+same Store APIs.
 
 Rotation helpers bridge editor-friendly Euler degrees and renderer-native
 quaternion state. PlayCanvas can keep `splatEuler`, while Spark can keep

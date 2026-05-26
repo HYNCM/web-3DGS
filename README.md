@@ -140,9 +140,14 @@ canvas.addEventListener('click', (event) => {
     }
   });
 });
+
+const overlay = interaction.projectAnnotationToScreen(annotations.getActive());
+if (overlay?.screen.visible) {
+  noteElement.style.transform = `translate(${overlay.screen.x}px, ${overlay.screen.y}px)`;
+}
 ```
 
-The interaction controller converts pointer positions into camera rays, projects them onto a configurable plane, and bridges those picks into annotation, measurement, and selection stores. It gives toolbars a reusable starting point for review notes, ground-plane measurements, and drag-created focus regions while staying independent from PlayCanvas or Spark internals.
+The interaction controller converts pointer positions into camera rays, projects them onto a configurable plane, and bridges those picks into annotation, measurement, and selection stores. It can also project world points, measurements, and annotations back to screen coordinates for DOM labels and review overlays. It gives toolbars a reusable starting point for review notes, ground-plane measurements, and drag-created focus regions while staying independent from PlayCanvas or Spark internals.
 
 ## Bounds and Framing
 

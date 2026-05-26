@@ -233,9 +233,14 @@ const region = interaction.selectBounds(startEvent, endEvent, {
     id: 'picked-region'
   }
 });
+
+const overlay = interaction.projectAnnotationToScreen(note);
+if (overlay?.screen.visible) {
+  label.style.transform = `translate(${overlay.screen.x}px, ${overlay.screen.y}px)`;
+}
 ```
 
-The helper uses `viewer.getCamera()` plus the configured viewport to produce pointer rays, then intersects those rays with a configurable plane. `annotatePoint(...)`, `measureDistance(...)`, `measurePolyline(...)`, and `selectBounds(...)` write into the shared Stores, so UI components can focus on gestures, affordances, and styling instead of duplicating projection and data-normalization logic. For true per-splat or mesh picking, host applications can still provide their own hit point and use the same Store APIs directly.
+The helper uses `viewer.getCamera()` plus the configured viewport to produce pointer rays, then intersects those rays with a configurable plane. `annotatePoint(...)`, `measureDistance(...)`, `measurePolyline(...)`, and `selectBounds(...)` write into the shared Stores, so UI components can focus on gestures, affordances, and styling instead of duplicating projection and data-normalization logic. `projectWorldToScreen(...)`, `projectMeasurementToScreen(...)`, and `projectAnnotationToScreen(...)` provide the reverse path for labels, measurement readouts, and review overlays. For true per-splat or mesh picking, host applications can still provide their own hit point and use the same Store APIs directly.
 
 ## Rotation Helpers
 
