@@ -9,6 +9,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/playcanvas-viewer.js`: PlayCanvas Engine GSplat viewer lifecycle.
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
+- `src/presets.js`: named viewer state presets for saved views and app sessions.
 - `src/index.js`: stable public entry point.
 - `public/*.js`: demo-only UI adapters.
 
@@ -206,6 +207,28 @@ viewer.setCamera(getFrameCamera(worldBounds, {
 
 `getFrameCamera(...)` returns `{ position, target, distance, fov }`, which both bundled viewers can consume through `setCamera(...)`. The editor controller exposes the same behavior through `frameBounds(...)` and `frameSelection(...)`, so toolbars can add fit-to-model or fit-to-selection without renderer-specific math.
 
+## Viewer Presets
+
+Use preset stores when an application needs named saved views, story beats, review checkpoints, or portable editing sessions:
+
+```js
+import { createViewerPresetStore } from '@web3dgs/core/presets';
+
+const presets = createViewerPresetStore();
+
+presets.saveFrom(viewer, {
+  id: 'inspection',
+  name: 'Inspection view'
+});
+
+await presets.applyTo(viewer, 'inspection');
+const serialized = presets.export();
+
+presets.import(serialized, { replace: true });
+```
+
+Each preset stores a cloned viewer state. `applyTo(viewer, id)` delegates to `viewer.applyState(...)` and automatically enables `{ load: true }` when the current state and preset state reference different URL-backed assets. Local file states remain app-local because bundled viewers serialize local sources as `source: null`.
+
 ## Events
 
 `SparkGsplatViewer` extends `EventTarget`.
@@ -240,11 +263,12 @@ import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
+import { createViewerPresetStore } from '@web3dgs/core/presets';
 ```
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, presets, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

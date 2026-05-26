@@ -1,6 +1,7 @@
 import {
   SPARK_SPLAT_EXTENSIONS,
   createViewerEditor,
+  createViewerPresetStore,
   createSparkSourceFromUrl,
   createSparkGsplatViewer,
   formatBytes,
@@ -35,6 +36,8 @@ const elements = {
   renderScaleValue: document.querySelector('#sparkRenderScaleValue'),
   redoState: document.querySelector('#sparkRedoState'),
   resetView: document.querySelector('#sparkResetView'),
+  applyPreset: document.querySelector('#sparkApplyPreset'),
+  savePreset: document.querySelector('#sparkSavePreset'),
   rotateToggle: document.querySelector('#sparkRotateToggle'),
   splatPositionY: document.querySelector('#sparkPositionY'),
   splatPositionYValue: document.querySelector('#sparkPositionYValue'),
@@ -48,6 +51,8 @@ const elements = {
 let viewer = null;
 let editor = null;
 let controlsLoading = false;
+const presets = createViewerPresetStore();
+let activePresetId = null;
 
 const defaultModelBounds = {
   center: [0, -0.35, -1.8],
@@ -92,6 +97,15 @@ function updateRangeLabels() {
 function updateHistoryControls() {
   elements.undoState.disabled = controlsLoading || !editor?.canUndo();
   elements.redoState.disabled = controlsLoading || !editor?.canRedo();
+}
+
+function updatePresetControls() {
+  elements.applyPreset.disabled = controlsLoading || !activePresetId || !presets.has(activePresetId);
+}
+
+function updateActionControls() {
+  updateHistoryControls();
+  updatePresetControls();
 }
 
 function getViewerOptions() {
@@ -164,7 +178,7 @@ function setLoadingControls(isLoading) {
   elements.assetForm.querySelectorAll('button').forEach((button) => {
     button.disabled = isLoading;
   });
-  updateHistoryControls();
+  updateActionControls();
 }
 
 async function loadSparkSource(source) {
@@ -173,7 +187,7 @@ async function loadSparkSource(source) {
 
   try {
     await editor.load(source);
-    updateHistoryControls();
+    updateActionControls();
 
     if (source.shareable) {
       updateAssetQuery(source.url);
@@ -202,7 +216,7 @@ async function loadLocalFile(file) {
   try {
     setLoadingControls(true);
     await editor.loadFile(file);
-    updateHistoryControls();
+    updateActionControls();
   } catch (error) {
     console.error(error);
   } finally {
@@ -230,7 +244,7 @@ async function boot() {
       }
     });
     editor = createViewerEditor(viewer, { historyLimit: 80 });
-    updateHistoryControls();
+    updateActionControls();
     setBackendStatus('Spark 2.0 ready');
     return true;
   } catch (error) {
@@ -257,12 +271,12 @@ elements.resetView.addEventListener('click', () => {
     position: [0, 0.1, 4.2],
     target: [0, -0.15, -1.8]
   });
-  updateHistoryControls();
+  updateActionControls();
 });
 
 elements.frameModel.addEventListener('click', () => {
   editor?.frameSelection(defaultModelBounds);
-  updateHistoryControls();
+  updateActionControls();
 });
 
 elements.copyState.addEventListener('click', async () => {
@@ -280,7 +294,7 @@ elements.applyState.addEventListener('click', async () => {
     const state = await readStateFromClipboard();
     syncControlsFromState(state);
     await editor.applyState(state, { load: true });
-    updateHistoryControls();
+    updateActionControls();
 
     if (state.source?.url) {
       updateAssetQuery(state.source.url);
@@ -293,16 +307,43 @@ elements.applyState.addEventListener('click', async () => {
   }
 });
 
+elements.savePreset.addEventListener('click', () => {
+  const preset = presets.saveFrom(viewer, {
+    id: 'current',
+    name: 'Current Spark view'
+  });
+  activePresetId = preset.id;
+  updatePresetControls();
+  setStatus('Spark preset saved');
+});
+
+elements.applyPreset.addEventListener('click', async () => {
+  if (!activePresetId) {
+    return;
+  }
+
+  try {
+    await presets.applyTo(viewer, activePresetId);
+    editor?.capture('apply-preset');
+    syncControlsFromState(viewer.getState());
+    updateActionControls();
+    setStatus('Spark preset applied');
+  } catch (error) {
+    console.error(error);
+    setStatus('Apply preset failed', true);
+  }
+});
+
 elements.undoState.addEventListener('click', async () => {
   await editor?.undo();
   syncControlsFromState(viewer.getState());
-  updateHistoryControls();
+  updateActionControls();
 });
 
 elements.redoState.addEventListener('click', async () => {
   await editor?.redo();
   syncControlsFromState(viewer.getState());
-  updateHistoryControls();
+  updateActionControls();
 });
 
 elements.assetFile.addEventListener('change', (event) => {
@@ -338,7 +379,7 @@ elements.dropZone.addEventListener('drop', (event) => {
   control.addEventListener('input', () => {
     updateRangeLabels();
     editor?.setOptions(getViewerOptions());
-    updateHistoryControls();
+    updateActionControls();
   });
 });
 
@@ -349,7 +390,7 @@ elements.dropZone.addEventListener('drop', (event) => {
   control.addEventListener('change', async () => {
     editor?.setOptions(getViewerOptions(), { capture: false });
     await editor?.reload({ command: 'reload-options' });
-    updateHistoryControls();
+    updateActionControls();
   });
 });
 

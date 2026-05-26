@@ -40,6 +40,11 @@ export {
 } from './editor.js';
 
 export {
+  ViewerPresetStore,
+  createViewerPresetStore
+} from './presets.js';
+
+export {
   addVector3,
   getBoundsRadius,
   getFrameCamera,

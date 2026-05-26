@@ -76,6 +76,11 @@ current model scale and translation, and produce camera states that both
 bundled viewers can consume. This keeps common fit-to-model and
 fit-to-selection behavior out of individual app UIs.
 
+`ViewerPresetStore` owns named state snapshots for saved views, review
+checkpoints, story beats, or portable app sessions. It stays independent from
+renderers and UI storage, but applies presets through the same `applyState()`
+contract and preserves URL-backed asset reload behavior.
+
 ## Asset pipeline
 
 1. Keep the original training output as the source of truth.

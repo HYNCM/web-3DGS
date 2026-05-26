@@ -1,6 +1,7 @@
 import {
   PLAYCANVAS_SPLAT_EXTENSIONS,
   createViewerEditor,
+  createViewerPresetStore,
   createPlayCanvasGsplatViewer,
   createPlayCanvasSourceFromFile,
   createPlayCanvasSourceFromUrl,
@@ -38,6 +39,8 @@ const elements = {
   minContributionValue: document.querySelector('#minContributionValue'),
   rendererSelect: document.querySelector('#rendererSelect'),
   resetView: document.querySelector('#resetView'),
+  applyPreset: document.querySelector('#applyPreset'),
+  savePreset: document.querySelector('#savePreset'),
   splatBudget: document.querySelector('#splatBudget'),
   splatBudgetValue: document.querySelector('#splatBudgetValue'),
   splatPositionY: document.querySelector('#splatPositionY'),
@@ -56,6 +59,8 @@ const elements = {
 let viewer = null;
 let editor = null;
 let controlsLoading = false;
+const presets = createViewerPresetStore();
+let activePresetId = null;
 
 const defaultModelBounds = {
   center: [0, 0, 0],
@@ -101,6 +106,15 @@ function updateRangeLabels() {
 function updateHistoryControls() {
   elements.undoState.disabled = controlsLoading || !editor?.canUndo();
   elements.redoState.disabled = controlsLoading || !editor?.canRedo();
+}
+
+function updatePresetControls() {
+  elements.applyPreset.disabled = controlsLoading || !activePresetId || !presets.has(activePresetId);
+}
+
+function updateActionControls() {
+  updateHistoryControls();
+  updatePresetControls();
 }
 
 function getViewerOptions() {
@@ -183,7 +197,7 @@ function setLoadingControls(isLoading) {
   elements.assetForm.querySelectorAll('button').forEach((button) => {
     button.disabled = isLoading;
   });
-  updateHistoryControls();
+  updateActionControls();
 }
 
 function updateMetrics(metrics) {
@@ -207,7 +221,7 @@ async function loadPlayCanvasSource(source) {
 
   try {
     await editor.load(source);
-    updateHistoryControls();
+    updateActionControls();
 
     if (source.shareable) {
       updateAssetQuery(source.url ?? source.file.url);
@@ -257,7 +271,7 @@ async function boot() {
       }
     });
     editor = createViewerEditor(viewer, { historyLimit: 80 });
-    updateHistoryControls();
+    updateActionControls();
     return true;
   } catch (error) {
     console.error(error);
@@ -289,12 +303,12 @@ elements.resetView.addEventListener('click', () => {
     target: [0, 0, 0],
     yaw: 0.55
   });
-  updateHistoryControls();
+  updateActionControls();
 });
 
 elements.frameModel.addEventListener('click', () => {
   editor?.frameSelection(defaultModelBounds);
-  updateHistoryControls();
+  updateActionControls();
 });
 
 elements.copyState.addEventListener('click', async () => {
@@ -312,7 +326,7 @@ elements.applyState.addEventListener('click', async () => {
     const state = await readStateFromClipboard();
     syncControlsFromState(state);
     await editor.applyState(state, { load: true });
-    updateHistoryControls();
+    updateActionControls();
 
     if (state.source?.url) {
       updateAssetQuery(state.source.url);
@@ -325,16 +339,43 @@ elements.applyState.addEventListener('click', async () => {
   }
 });
 
+elements.savePreset.addEventListener('click', () => {
+  const preset = presets.saveFrom(viewer, {
+    id: 'current',
+    name: 'Current view'
+  });
+  activePresetId = preset.id;
+  updatePresetControls();
+  setStatus('Preset saved');
+});
+
+elements.applyPreset.addEventListener('click', async () => {
+  if (!activePresetId) {
+    return;
+  }
+
+  try {
+    await presets.applyTo(viewer, activePresetId);
+    editor?.capture('apply-preset');
+    syncControlsFromState(viewer.getState());
+    updateActionControls();
+    setStatus('Preset applied');
+  } catch (error) {
+    console.error(error);
+    setStatus('Apply preset failed', true);
+  }
+});
+
 elements.undoState.addEventListener('click', async () => {
   await editor?.undo();
   syncControlsFromState(viewer.getState());
-  updateHistoryControls();
+  updateActionControls();
 });
 
 elements.redoState.addEventListener('click', async () => {
   await editor?.redo();
   syncControlsFromState(viewer.getState());
-  updateHistoryControls();
+  updateActionControls();
 });
 
 elements.assetFile.addEventListener('change', (event) => {
@@ -374,7 +415,7 @@ elements.dropZone.addEventListener('drop', (event) => {
   control.addEventListener('input', () => {
     updateRangeLabels();
     editor?.setOptions(getViewerOptions());
-    updateHistoryControls();
+    updateActionControls();
   });
 });
 

@@ -13,6 +13,7 @@ test('package root exposes stable library entry points', async () => {
     'SPARK_SPLAT_EXTENSIONS',
     'SparkGsplatViewer',
     'ViewerEditorController',
+    'ViewerPresetStore',
     'ViewerStateHistory',
     'addVector3',
     'createPlayCanvasGsplatViewer',
@@ -22,6 +23,7 @@ test('package root exposes stable library entry points', async () => {
     'createSparkSourceFromFile',
     'createSparkSourceFromUrl',
     'createViewerEditor',
+    'createViewerPresetStore',
     'createViewerStateHistory',
     'formatBytes',
     'formatCount',
@@ -50,6 +52,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const stateHistory = await import('@web3dgs/core/state-history');
   const editor = await import('@web3dgs/core/editor');
   const bounds = await import('@web3dgs/core/bounds');
+  const presets = await import('@web3dgs/core/presets');
   const assets = await import('@web3dgs/core/assets');
 
   assert.deepEqual(Object.keys(playcanvas).sort(), [
@@ -87,6 +90,11 @@ test('subpath exports expose focused API surfaces', async () => {
     'subtractVector3'
   ]);
 
+  assert.deepEqual(Object.keys(presets).sort(), [
+    'ViewerPresetStore',
+    'createViewerPresetStore'
+  ]);
+
   assert.equal('SparkGsplatViewer' in playcanvas, false);
   assert.equal('PlayCanvasGsplatViewer' in assets, false);
   assert.equal('SparkGsplatViewer' in assets, false);
@@ -107,6 +115,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof bounds.getFrameCamera, 'function');
+  assert.equal(typeof presets.createViewerPresetStore, 'function');
 });
 
 test('PlayCanvas viewer tracks transform state before renderer boot', async () => {

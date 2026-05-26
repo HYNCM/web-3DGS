@@ -130,6 +130,20 @@ viewer.setCamera(getFrameCamera(bounds, { padding: 1.2 }));
 
 Bounds helpers normalize min/max or center/size inputs, apply simple transform scale/translation, and derive camera states that frame a model or selection. `createViewerEditor()` exposes the same logic through `frameBounds()` and `frameSelection()`.
 
+## Viewer Presets
+
+```js
+import { createViewerPresetStore } from '@web3dgs/core/presets';
+
+const presets = createViewerPresetStore();
+
+presets.saveFrom(viewer, { id: 'hero', name: 'Hero view' });
+await presets.applyTo(viewer, 'hero');
+const exported = presets.export();
+```
+
+Preset stores keep named, cloned viewer states for saved camera views, demo beats, before/after edits, and shareable app sessions. Applying a preset automatically reloads URL-backed assets when the target preset points at a different model URL.
+
 The viewer can also load user-selected local files without uploading them:
 
 ```js
@@ -165,6 +179,7 @@ import { isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
+import { createViewerPresetStore } from '@web3dgs/core/presets';
 ```
 
 ## GitHub Pages Hosting
