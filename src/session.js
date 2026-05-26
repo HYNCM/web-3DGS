@@ -209,6 +209,12 @@ export class ViewerSessionController extends EventTarget {
     return result;
   }
 
+  async load(input, options) {
+    const plan = await this.editor.loadInput(input, options);
+    this.emitChange('load', { plan });
+    return plan;
+  }
+
   emitChange(action, detail = {}) {
     this.dispatchEvent(createDetailEvent('change', {
       action,

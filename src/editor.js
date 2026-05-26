@@ -1,4 +1,5 @@
 import { createViewerStateHistory } from './state-history.js';
+import { createSplatLoadPlan } from './assets.js';
 import {
   addVector3,
   getFrameCamera,
@@ -104,6 +105,31 @@ export class ViewerEditorController extends EventTarget {
   load(source, { capture = true, command = 'load' } = {}) {
     assertMethod(this.viewer, 'load');
     return this.run(command, (viewer) => viewer.load(source), { capture });
+  }
+
+  loadPlan(plan, { capture = true, command = 'load-plan' } = {}) {
+    if (!plan?.source) {
+      throw new Error('ViewerEditorController.loadPlan requires a splat load plan.');
+    }
+
+    assertMethod(this.viewer, 'load');
+
+    return this.run(command, async (viewer) => {
+      if (plan.viewerOptions && Object.keys(plan.viewerOptions).length > 0) {
+        assertMethod(viewer, 'setOptions');
+        viewer.setOptions(plan.viewerOptions);
+      }
+
+      await viewer.load(plan.source);
+      return plan;
+    }, { capture });
+  }
+
+  async loadInput(input, { capture = true, command = 'load-input', planner, renderer = 'auto' } = {}) {
+    const createPlan = planner ?? createSplatLoadPlan;
+    const plan = await createPlan(input, { renderer });
+    await this.loadPlan(plan, { capture, command });
+    return plan;
   }
 
   loadUrl(url, { capture = true, command = 'load-url' } = {}) {

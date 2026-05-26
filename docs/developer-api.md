@@ -211,7 +211,9 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 
 const editor = createViewerEditor(viewer, { historyLimit: 80 });
 
-await editor.loadUrl('/assets/model.sog');
+await editor.loadInput('/assets/model.sog', {
+  renderer: 'playcanvas'
+});
 editor.translate([0, 0.1, 0]);
 editor.rotateEuler([0, 15, 0]);
 editor.setScale([1.2, 1.2, 1.2]);
@@ -223,7 +225,7 @@ await editor.undo();
 await editor.redo();
 ```
 
-The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `loadInput(...)` accepts a URL or `File`, calls the shared load planner, applies recommended viewer options, loads the planned source, returns the plan, and captures the load in history. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
 
 ## Interaction Controller
 
@@ -634,18 +636,15 @@ import {
   isSupportedSplatFile
 } from '@web3dgs/core';
 
-const plan = await createSplatLoadPlan('/assets/city.rad');
-const profile = plan.profile;
+const plan = await editor.loadInput('/assets/city.rad', {
+  renderer: 'spark'
+});
+const profile = getSplatAssetProfile('/assets/city.rad');
 const renderer = getRecommendedRenderer('/assets/city.rad');
-
-if (renderer === 'spark') {
-  sparkViewer.setOptions(plan.viewerOptions);
-  await sparkViewer.load(plan.source);
-}
 ```
 
 The extension arrays are ordered with compound extensions first, so `.compressed.ply` is recognized before `.ply`.
-`getSplatAssetProfile(...)` classifies `lod-meta.json` as PlayCanvas streaming, `.rad` as Spark paged streaming, shared splat extensions as single-file assets, and unsupported inputs as `unknown`. `getRecommendedRenderer(...)` gives host applications a conservative default runtime, while `isStreamingSplatAsset(...)` lets upload flows and inspectors distinguish URL-backed streaming scenes from local single-file inspection. `createSplatLoadPlan(...)` accepts a URL or `File`, validates the requested renderer, creates the correct source object, returns recommended viewer options such as `{ unified: true }` or `{ lodMode: 'paged' }`, and rejects local streaming manifests or local `.rad` files that must be served over HTTP.
+`getSplatAssetProfile(...)` classifies `lod-meta.json` as PlayCanvas streaming, `.rad` as Spark paged streaming, shared splat extensions as single-file assets, and unsupported inputs as `unknown`. `getRecommendedRenderer(...)` gives host applications a conservative default runtime, while `isStreamingSplatAsset(...)` lets upload flows and inspectors distinguish URL-backed streaming scenes from local single-file inspection. `createSplatLoadPlan(...)` accepts a URL or `File`, validates the requested renderer, creates the correct source object, returns recommended viewer options such as `{ unified: true }` or `{ lodMode: 'paged' }`, and rejects local streaming manifests or local `.rad` files that must be served over HTTP. Prefer `editor.loadInput(...)` or `session.load(...)` in application UI code when the plan should be executed and captured in history.
 
 ## Subpath Exports
 

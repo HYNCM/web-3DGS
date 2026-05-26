@@ -276,6 +276,73 @@ test('viewer editor wraps load helpers as history-aware commands', async () => {
   assert.equal(viewer.getState().version, 2);
 });
 
+test('viewer editor applies splat load plans and planned inputs', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const plan = {
+    inputType: 'url',
+    profile: {
+      kind: 'spark-paged'
+    },
+    renderer: 'spark',
+    requestedRenderer: 'auto',
+    shareable: true,
+    source: {
+      displayName: 'City',
+      kind: 'paged',
+      url: 'assets/city.rad'
+    },
+    streaming: true,
+    url: 'assets/city.rad',
+    viewerOptions: {
+      lodMode: 'paged'
+    },
+    warnings: []
+  };
+
+  const result = await editor.loadPlan(plan);
+
+  assert.equal(result, plan);
+  assert.deepEqual(viewer.loadedSources, [plan.source]);
+  assert.equal(viewer.getState().options.lodMode, 'paged');
+  assert.equal(editor.getHistoryState().length, 2);
+
+  const plannedInput = {
+    ...plan,
+    source: {
+      displayName: 'Sample',
+      kind: 'single',
+      url: 'assets/sample.sog'
+    },
+    viewerOptions: {
+      lodMode: 'generated'
+    }
+  };
+
+  const returnedPlan = await editor.loadInput('assets/sample.sog', {
+    planner: async (input, options) => {
+      assert.equal(input, 'assets/sample.sog');
+      assert.deepEqual(options, { renderer: 'spark' });
+      return plannedInput;
+    },
+    renderer: 'spark'
+  });
+
+  assert.equal(returnedPlan, plannedInput);
+  assert.deepEqual(viewer.loadedSources, [plan.source, plannedInput.source]);
+  assert.equal(viewer.getState().options.lodMode, 'generated');
+  assert.equal(editor.getHistoryState().length, 3);
+});
+
+test('viewer editor reports invalid load plans clearly', () => {
+  const editor = createViewerEditor(createViewer());
+
+  assert.throws(
+    () => editor.loadPlan(null),
+    /loadPlan requires a splat load plan/
+  );
+});
+
 test('viewer editor throws helpful errors for incomplete viewer adapters', () => {
   assert.throws(
     () => createViewerEditor({ getState() {} }),

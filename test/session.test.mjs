@@ -27,6 +27,7 @@ function createViewer(initialState = {
 }) {
   let state = cloneValue(initialState);
   const applied = [];
+  const loadedSources = [];
 
   return {
     applied,
@@ -39,6 +40,12 @@ function createViewer(initialState = {
           width: 200
         };
       }
+    },
+    loadedSources,
+    async load(source) {
+      loadedSources.push(cloneValue(source));
+      state.source = cloneValue(source);
+      return source;
     },
     applyState(nextState, options) {
       applied.push({ options, state: cloneValue(nextState) });
@@ -234,6 +241,50 @@ test('viewer session applies presets through the viewer and captures history', a
   assert.equal(viewer.applied.length, 1);
   assert.equal(viewer.applied[0].options.load, false);
   assert.deepEqual(viewer.getCamera().position, [0, 10, 10]);
+  assert.equal(session.getState().history.canUndo, true);
+});
+
+test('viewer session loads planned inputs through the editor', async () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+  const changes = [];
+  const plan = {
+    inputType: 'url',
+    profile: {
+      kind: 'spark-paged'
+    },
+    renderer: 'spark',
+    requestedRenderer: 'spark',
+    shareable: true,
+    source: {
+      displayName: 'City',
+      kind: 'paged',
+      url: 'assets/city.rad'
+    },
+    streaming: true,
+    url: 'assets/city.rad',
+    viewerOptions: {
+      lodMode: 'paged'
+    },
+    warnings: []
+  };
+
+  session.addEventListener('change', (event) => changes.push(event.detail));
+
+  const result = await session.load('assets/city.rad', {
+    planner: async (input, options) => {
+      assert.equal(input, 'assets/city.rad');
+      assert.deepEqual(options, { renderer: 'spark' });
+      return plan;
+    },
+    renderer: 'spark'
+  });
+
+  assert.equal(result, plan);
+  assert.deepEqual(viewer.loadedSources, [plan.source]);
+  assert.equal(viewer.getState().options.lodMode, 'paged');
+  assert.deepEqual(changes.map((change) => change.action), ['load']);
+  assert.equal(changes[0].plan, plan);
   assert.equal(session.getState().history.canUndo, true);
 });
 

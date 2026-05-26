@@ -121,8 +121,8 @@ async function verifyEntrypoints() {
     throw new Error('app.js must expose the shared frame-selection helper.');
   }
 
-  if (!playcanvasAppSource.includes('createSplatLoadPlan')) {
-    throw new Error('app.js must use the shared splat load planner.');
+  if (!playcanvasAppSource.includes('editor.loadInput')) {
+    throw new Error('app.js must use the shared editor load input helper.');
   }
 
   if (!appSource.includes("from '@web3dgs/core'")) {
@@ -149,8 +149,8 @@ async function verifyEntrypoints() {
     throw new Error('spark-app.js must expose the shared frame-selection helper.');
   }
 
-  if (!appSource.includes('createSplatLoadPlan')) {
-    throw new Error('spark-app.js must use the shared splat load planner.');
+  if (!appSource.includes('editor.loadInput')) {
+    throw new Error('spark-app.js must use the shared editor load input helper.');
   }
 
   if (!librarySource.includes('createSplatLoadPlan')) {

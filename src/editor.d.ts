@@ -9,6 +9,7 @@ import type {
   ViewerStateHistorySnapshot
 } from './state-history.js';
 import type { Quaternion } from './rotation.js';
+import type { SplatLoadPlan, SplatRenderer } from './assets.js';
 
 export type ScaleInput = number | Vector3;
 export type RotationInput = {
@@ -48,6 +49,11 @@ export type ViewerEditorCommandOptions = {
   command?: string;
 };
 
+export type ViewerEditorLoadInputOptions = ViewerEditorCommandOptions & {
+  planner?: (input: string | File, options?: { renderer?: SplatRenderer | 'auto' }) => Promise<SplatLoadPlan>;
+  renderer?: SplatRenderer | 'auto';
+};
+
 export type ViewerEditorFrameOptions = ViewerEditorCommandOptions & {
   camera?: FrameCameraOptions;
 };
@@ -69,6 +75,8 @@ export declare class ViewerEditorController<TState = unknown> extends EventTarge
   ): TResult;
   setOptions(options: Record<string, unknown>, commandOptions?: ViewerEditorCommandOptions): unknown;
   load(source: unknown, commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;
+  loadPlan(plan: SplatLoadPlan, commandOptions?: ViewerEditorCommandOptions): Promise<SplatLoadPlan>;
+  loadInput(input: string | File, options?: ViewerEditorLoadInputOptions): Promise<SplatLoadPlan>;
   loadUrl(url: string, commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;
   loadFile(file: File, commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;
   reload(commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;

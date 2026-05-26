@@ -8,6 +8,7 @@ import type { ViewerSelectionExport, ViewerSelectionStore, ViewerSelectionStoreS
 import type { ViewerJsonStorage, ViewerJsonStorageOptions } from './storage.js';
 import type { ViewerStateHistorySnapshot } from './state-history.js';
 import type { ViewerToolController, ViewerToolControllerOptions, ViewerToolState } from './tools.js';
+import type { SplatLoadPlan, SplatRenderer } from './assets.js';
 
 export type ViewerSessionStorageKeys = {
   annotations?: string;
@@ -82,6 +83,12 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   import(data: ViewerSessionExport<TState>, options?: ViewerSessionImportOptions): Promise<ViewerSessionSnapshot<TState>>;
   savePreset(options?: { id?: string; name?: string }): ViewerPreset<TState>;
   applyPreset(id: string, options?: { load?: boolean }): Promise<unknown>;
+  load(input: string | File, options?: {
+    capture?: boolean;
+    command?: string;
+    planner?: (input: string | File, options?: { renderer?: SplatRenderer | 'auto' }) => Promise<SplatLoadPlan>;
+    renderer?: SplatRenderer | 'auto';
+  }): Promise<SplatLoadPlan>;
 }
 
 export declare function createViewerSession<TState = unknown>(

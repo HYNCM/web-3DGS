@@ -88,21 +88,21 @@ import {
   getSplatAssetProfile,
   isStreamingSplatAsset
 } from '@web3dgs/core/assets';
+import { createViewerEditor } from '@web3dgs/core/editor';
 
-const plan = await createSplatLoadPlan('/assets/city.rad');
-const profile = plan.profile;
+const editor = createViewerEditor(sparkViewer);
+const plan = await editor.loadInput('/assets/city.rad', {
+  renderer: 'spark'
+});
 
-if (plan.renderer === 'spark') {
-  sparkViewer.setOptions(plan.viewerOptions);
-  await sparkViewer.load(plan.source);
-}
+console.log(plan.profile.spark.lodMode); // paged
 
-console.log(profile.spark.lodMode); // paged
+const profile = getSplatAssetProfile('/assets/city.rad');
 console.log(isStreamingSplatAsset('/assets/city.rad')); // true
 console.log(getRecommendedRenderer('/assets/city.rad')); // spark
 ```
 
-Asset profiles classify source URLs as PlayCanvas octree streaming (`lod-meta.json`), Spark paged streaming (`.rad`), single-file splats, or unknown inputs. `createSplatLoadPlan(...)` builds on that profile and returns the recommended renderer, source object, viewer options, streaming flag, and user-facing warnings for URL or `File` inputs. Local file loading remains for single-file assets; Spark `.rad` and PlayCanvas `lod-meta.json` scenes should be served over HTTP so referenced chunks and range requests can resolve.
+Asset profiles classify source URLs as PlayCanvas octree streaming (`lod-meta.json`), Spark paged streaming (`.rad`), single-file splats, or unknown inputs. `createSplatLoadPlan(...)` builds on that profile and returns the recommended renderer, source object, viewer options, streaming flag, and user-facing warnings for URL or `File` inputs. `editor.loadInput(...)` runs that plan, applies recommended viewer options, loads the source, and captures the change in history. Local file loading remains for single-file assets; Spark `.rad` and PlayCanvas `lod-meta.json` scenes should be served over HTTP so referenced chunks and range requests can resolve.
 
 ## Viewer State History
 
@@ -128,7 +128,7 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 
 const editor = createViewerEditor(viewer, { historyLimit: 80 });
 
-await editor.loadUrl('/assets/model.sog');
+await editor.loadInput('/assets/model.sog', { renderer: 'playcanvas' });
 editor.translate([0, 0.2, 0]);
 editor.rotateEuler([0, 15, 0]);
 editor.scaleBy(1.1);
@@ -139,7 +139,7 @@ await editor.undo();
 await editor.redo();
 ```
 
-The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
+The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. `loadInput(...)` accepts a URL or `File`, uses the shared load planner, applies recommended viewer options, and records the result in history. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
 
 ## Shareable State
 

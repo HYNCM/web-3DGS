@@ -3,7 +3,6 @@ import {
   createViewerJsonStorage,
   createViewerPresetStore,
   createPlayCanvasGsplatViewer,
-  createSplatLoadPlan,
   formatBytes,
   formatSplatBudget
 } from '@web3dgs/core';
@@ -228,18 +227,13 @@ function applyLoadPlanOptions(plan) {
   }
 }
 
-async function loadPlayCanvasPlan(plan) {
-  if (plan.renderer !== 'playcanvas') {
-    setStatus('Open the Spark view for this asset type.', true);
-    return;
-  }
-
+async function loadPlayCanvasInput(input) {
   setLoadingControls(true);
-  applyLoadPlanOptions(plan);
-  elements.assetMetric.textContent = plan.source.displayName;
 
   try {
-    await editor.load(plan.source);
+    const plan = await editor.loadInput(input, { renderer: 'playcanvas' });
+    applyLoadPlanOptions(plan);
+    elements.assetMetric.textContent = plan.source.displayName;
     updateActionControls();
 
     if (plan.shareable && plan.url) {
@@ -251,15 +245,6 @@ async function loadPlayCanvasPlan(plan) {
     setStatus(error?.message ?? 'Load failed', true);
   } finally {
     setLoadingControls(false);
-  }
-}
-
-async function loadPlayCanvasInput(input) {
-  try {
-    await loadPlayCanvasPlan(await createSplatLoadPlan(input, { renderer: 'playcanvas' }));
-  } catch (error) {
-    console.error(error);
-    setStatus(error?.message ?? 'Unsupported asset type.', true);
   }
 }
 

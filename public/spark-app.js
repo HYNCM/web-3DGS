@@ -3,7 +3,6 @@ import {
   createViewerJsonStorage,
   createViewerPresetStore,
   createSparkGsplatViewer,
-  createSplatLoadPlan,
   eulerDegreesToQuaternion,
   formatBytes,
   formatSplatBudget,
@@ -210,20 +209,14 @@ function applyLoadPlanOptions(plan) {
   }
 }
 
-async function loadSparkPlan(plan) {
-  if (plan.renderer !== 'spark') {
-    setStatus('Open the PlayCanvas view for this asset type.', true);
-    return;
-  }
-
+async function loadSparkInput(input) {
   setLoadingControls(true);
-  applyLoadPlanOptions(plan);
-  updateRangeLabels();
-  elements.assetMetric.textContent = plan.source.displayName;
 
   try {
-    editor.setOptions(getViewerOptions(), { capture: false });
-    await editor.load(plan.source);
+    const plan = await editor.loadInput(input, { renderer: 'spark' });
+    applyLoadPlanOptions(plan);
+    updateRangeLabels();
+    elements.assetMetric.textContent = plan.source.displayName;
     updateActionControls();
 
     if (plan.shareable && plan.url) {
@@ -235,15 +228,6 @@ async function loadSparkPlan(plan) {
     setStatus(error?.message ?? 'Spark load failed', true);
   } finally {
     setLoadingControls(false);
-  }
-}
-
-async function loadSparkInput(input) {
-  try {
-    await loadSparkPlan(await createSplatLoadPlan(input, { renderer: 'spark' }));
-  } catch (error) {
-    console.error(error);
-    setStatus(error?.message ?? 'Unsupported Spark asset type.', true);
   }
 }
 

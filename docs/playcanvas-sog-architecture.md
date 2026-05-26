@@ -198,6 +198,12 @@ paths enabled by default. This keeps renderer selection and unsupported local
 streaming cases in the library instead of duplicating them in every demo or host
 application.
 
+`ViewerEditorController.loadInput()` and `ViewerSessionController.load()` execute
+those plans for application UI code. They apply planned viewer options before
+loading the source and keep the operation inside the shared history/session
+surface, so demos and host applications do not need to hand-roll the planner
+execution step.
+
 ## Render path
 
 Preferred runtime path:
