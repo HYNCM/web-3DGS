@@ -130,6 +130,31 @@ function isStreamingResource(resource) {
   return !!resource?.octree;
 }
 
+function getSerializableSource(source) {
+  const url = source?.url ?? source?.file?.url;
+
+  if (!source?.shareable || !url) {
+    return null;
+  }
+
+  return {
+    displayName: source.displayName,
+    kind: source.kind,
+    name: source.name,
+    url
+  };
+}
+
+function assertStateRenderer(state, renderer) {
+  if (!state || typeof state !== 'object') {
+    throw new Error('Viewer state must be an object.');
+  }
+
+  if (state.renderer && state.renderer !== renderer) {
+    throw new Error(`Cannot apply ${state.renderer} state to ${renderer} viewer.`);
+  }
+}
+
 function getOrbitPosition(orbit) {
   const cosPitch = Math.cos(orbit.pitch);
 
@@ -425,6 +450,49 @@ export class PlayCanvasGsplatViewer extends EventTarget {
       target: [this.orbit.target.x, this.orbit.target.y, this.orbit.target.z],
       yaw: this.orbit.yaw
     };
+  }
+
+  getState() {
+    return {
+      camera: this.getCamera(),
+      options: {
+        colorizeLod: this.options.colorizeLod,
+        highQualitySH: this.options.highQualitySH,
+        lodBaseDistance: this.options.lodBaseDistance,
+        lodMultiplier: this.options.lodMultiplier,
+        minContribution: this.options.minContribution,
+        rendererMode: this.options.rendererMode,
+        splatBudget: this.options.splatBudget,
+        unified: this.options.unified
+      },
+      renderer: 'playcanvas',
+      source: getSerializableSource(this.currentSource),
+      transform: this.getTransform(),
+      version: 1
+    };
+  }
+
+  async applyState(state, { load = false } = {}) {
+    assertStateRenderer(state, 'playcanvas');
+
+    if (state.options) {
+      this.setOptions(state.options);
+    }
+
+    if (state.transform) {
+      this.setTransform(state.transform);
+    }
+
+    if (state.camera) {
+      this.setCamera(state.camera);
+    }
+
+    if (load && state.source?.url) {
+      return this.loadUrl(state.source.url);
+    }
+
+    this.updateMetrics();
+    return null;
   }
 
   applyOptions() {

@@ -46,6 +46,19 @@ The Spark runtime uses a related contract:
 
 This is intentionally separate from the UI so the same contract can later drive an embedded viewer, a comparison tool, or automated screenshots.
 
+## Viewer state contract
+
+Both runtime adapters expose serializable viewer state:
+
+- `version`: state schema version.
+- `renderer`: `playcanvas` or `spark`, used to reject the wrong runtime target.
+- `source`: shareable URL asset metadata, or `null` for local files.
+- `options`: renderer-specific quality, LOD, and budget settings.
+- `transform`: model position, rotation, and scale.
+- `camera`: active view state.
+
+Use `getState()` to capture presets, share links, editor history entries, or screenshot fixtures. Use `applyState(state, { load: true })` when the state should reload its shareable URL asset.
+
 ## Asset pipeline
 
 1. Keep the original training output as the source of truth.

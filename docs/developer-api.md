@@ -67,6 +67,19 @@ viewer.setCamera({
 console.log(viewer.getCamera());
 ```
 
+Viewer state is serializable JSON. It captures shareable asset URL metadata, renderer options, model transform, and camera state:
+
+```js
+const state = viewer.getState();
+localStorage.setItem('playcanvas-view-state', JSON.stringify(state));
+
+await viewer.applyState(JSON.parse(localStorage.getItem('playcanvas-view-state')), {
+  load: true
+});
+```
+
+`applyState(..., { load: true })` reloads `state.source.url` when the state came from a shareable URL asset. Local `File` sources intentionally serialize as `source: null`.
+
 ## Spark Viewer
 
 Create a viewer with a canvas and then load a URL or local file:
@@ -116,6 +129,13 @@ viewer.setCamera({
   target: [0, -0.15, -1.8],
   fov: 58
 });
+```
+
+Spark exposes the same state pattern:
+
+```js
+const state = viewer.getState();
+await viewer.applyState(state, { load: true });
 ```
 
 ## Events

@@ -17,6 +17,8 @@ const elements = {
   assetUrl: document.querySelector('#assetUrl'),
   backendState: document.querySelector('#backendState'),
   colorizeLodToggle: document.querySelector('#colorizeLodToggle'),
+  applyState: document.querySelector('#applyState'),
+  copyState: document.querySelector('#copyState'),
   demoAsset: document.querySelector('#demoAsset'),
   deviceMetric: document.querySelector('#deviceMetric'),
   dropZone: document.querySelector('#dropZone'),
@@ -100,6 +102,62 @@ function getViewerOptions() {
     splatScale: [scale, scale, scale],
     unified: elements.unifiedToggle.checked
   };
+}
+
+function syncControlsFromState(state) {
+  const options = state.options ?? {};
+  const transform = state.transform ?? {};
+
+  if (state.source?.url) {
+    elements.assetUrl.value = state.source.url;
+  }
+
+  if (options.rendererMode) {
+    elements.rendererSelect.value = options.rendererMode;
+  }
+
+  if (options.splatBudget !== undefined) {
+    elements.splatBudget.value = `${options.splatBudget}`;
+  }
+
+  if (options.minContribution !== undefined) {
+    elements.minContribution.value = `${options.minContribution}`;
+  }
+
+  if (options.lodBaseDistance !== undefined) {
+    elements.lodBaseDistance.value = `${options.lodBaseDistance}`;
+  }
+
+  if (options.lodMultiplier !== undefined) {
+    elements.lodMultiplier.value = `${options.lodMultiplier}`;
+  }
+
+  if (options.unified !== undefined) {
+    elements.unifiedToggle.checked = options.unified;
+  }
+
+  if (options.highQualitySH !== undefined) {
+    elements.highQualityShToggle.checked = options.highQualitySH;
+  }
+
+  if (options.colorizeLod !== undefined) {
+    elements.colorizeLodToggle.checked = options.colorizeLod;
+  }
+
+  if (transform.position?.[1] !== undefined) {
+    elements.splatPositionY.value = `${transform.position[1]}`;
+  }
+
+  if (transform.scale?.[0] !== undefined) {
+    elements.splatScale.value = `${transform.scale[0]}`;
+  }
+
+  updateRangeLabels();
+}
+
+async function readStateFromClipboard() {
+  const text = await navigator.clipboard.readText();
+  return JSON.parse(text);
 }
 
 function setLoadingControls(isLoading) {
@@ -210,6 +268,33 @@ elements.resetView.addEventListener('click', () => {
     target: [0, 0, 0],
     yaw: 0.55
   });
+});
+
+elements.copyState.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(viewer.getState(), null, 2));
+    setStatus('Viewer state copied');
+  } catch (error) {
+    console.error(error);
+    setStatus('Copy state failed', true);
+  }
+});
+
+elements.applyState.addEventListener('click', async () => {
+  try {
+    const state = await readStateFromClipboard();
+    syncControlsFromState(state);
+    await viewer.applyState(state, { load: true });
+
+    if (state.source?.url) {
+      updateAssetQuery(state.source.url);
+    }
+
+    setStatus('Viewer state applied');
+  } catch (error) {
+    console.error(error);
+    setStatus('Apply state failed', true);
+  }
 });
 
 elements.assetFile.addEventListener('change', (event) => {

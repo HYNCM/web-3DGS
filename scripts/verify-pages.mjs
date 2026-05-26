@@ -86,8 +86,16 @@ async function verifyEntrypoints() {
     throw new Error('app.js must import from the library entry point.');
   }
 
+  if (!playcanvasAppSource.includes('viewer.getState()') || !playcanvasAppSource.includes('viewer.applyState')) {
+    throw new Error('app.js must expose viewer state through the library API.');
+  }
+
   if (!appSource.includes("from '@web3dgs/core'")) {
     throw new Error('spark-app.js must import from the library entry point.');
+  }
+
+  if (!appSource.includes('viewer.getState()') || !appSource.includes('viewer.applyState')) {
+    throw new Error('spark-app.js must expose viewer state through the library API.');
   }
 
   if (!librarySource.includes("from './playcanvas-viewer.js'")) {

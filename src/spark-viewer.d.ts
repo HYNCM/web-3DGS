@@ -33,6 +33,26 @@ export type SparkCameraState = {
   target?: [number, number, number];
 };
 
+export type SparkViewerState = {
+  camera: Required<SparkCameraState>;
+  options: {
+    autoRotate: boolean;
+    extSplats: boolean;
+    lodMode: SparkLodMode;
+    lodScale: number;
+    renderScale: number;
+    splatBudget: number;
+  };
+  renderer: 'spark';
+  source: {
+    displayName: string;
+    name: string;
+    url: string;
+  } | null;
+  transform: Required<SparkTransform>;
+  version: 1;
+};
+
 export type SparkViewerOptions = {
   autoRotate?: boolean;
   background?: number;
@@ -64,6 +84,8 @@ export declare class SparkGsplatViewer extends EventTarget {
   getTransform(): Required<SparkTransform>;
   setCamera(camera?: SparkCameraState): this;
   getCamera(): Required<SparkCameraState>;
+  getState(): SparkViewerState;
+  applyState(state: Partial<SparkViewerState>, options?: { load?: boolean }): Promise<unknown>;
   applyOptions(): void;
   resize(): void;
   clear(): void;

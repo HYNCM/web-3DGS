@@ -14,9 +14,11 @@ const elements = {
   assetForm: document.querySelector('#sparkAssetForm'),
   assetMetric: document.querySelector('#sparkAssetMetric'),
   assetUrl: document.querySelector('#sparkAssetUrl'),
+  applyState: document.querySelector('#sparkApplyState'),
   backendState: document.querySelector('#sparkBackendState'),
   budget: document.querySelector('#sparkBudget'),
   budgetValue: document.querySelector('#sparkBudgetValue'),
+  copyState: document.querySelector('#sparkCopyState'),
   demoAsset: document.querySelector('#sparkDemoAsset'),
   dropZone: document.querySelector('#sparkDropZone'),
   extSplatsToggle: document.querySelector('#sparkExtSplatsToggle'),
@@ -89,6 +91,54 @@ function getViewerOptions() {
     splatPosition: [0, Number(elements.splatPositionY.value), -1.8],
     splatScale: [scale, scale, scale]
   };
+}
+
+function syncControlsFromState(state) {
+  const options = state.options ?? {};
+  const transform = state.transform ?? {};
+
+  if (state.source?.url) {
+    elements.assetUrl.value = state.source.url;
+  }
+
+  if (options.lodMode) {
+    elements.lodMode.value = options.lodMode;
+  }
+
+  if (options.splatBudget !== undefined) {
+    elements.budget.value = `${options.splatBudget}`;
+  }
+
+  if (options.lodScale !== undefined) {
+    elements.lodScale.value = `${options.lodScale}`;
+  }
+
+  if (options.renderScale !== undefined) {
+    elements.renderScale.value = `${options.renderScale}`;
+  }
+
+  if (options.extSplats !== undefined) {
+    elements.extSplatsToggle.checked = options.extSplats;
+  }
+
+  if (options.autoRotate !== undefined) {
+    elements.rotateToggle.checked = options.autoRotate;
+  }
+
+  if (transform.position?.[1] !== undefined) {
+    elements.splatPositionY.value = `${transform.position[1]}`;
+  }
+
+  if (transform.scale?.[0] !== undefined) {
+    elements.splatScale.value = `${transform.scale[0]}`;
+  }
+
+  updateRangeLabels();
+}
+
+async function readStateFromClipboard() {
+  const text = await navigator.clipboard.readText();
+  return JSON.parse(text);
 }
 
 function setLoadingControls(isLoading) {
@@ -185,6 +235,33 @@ elements.resetView.addEventListener('click', () => {
     position: [0, 0.1, 4.2],
     target: [0, -0.15, -1.8]
   });
+});
+
+elements.copyState.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(viewer.getState(), null, 2));
+    setStatus('Spark state copied');
+  } catch (error) {
+    console.error(error);
+    setStatus('Copy state failed', true);
+  }
+});
+
+elements.applyState.addEventListener('click', async () => {
+  try {
+    const state = await readStateFromClipboard();
+    syncControlsFromState(state);
+    await viewer.applyState(state, { load: true });
+
+    if (state.source?.url) {
+      updateAssetQuery(state.source.url);
+    }
+
+    setStatus('Spark state applied');
+  } catch (error) {
+    console.error(error);
+    setStatus('Apply state failed', true);
+  }
 });
 
 elements.assetFile.addEventListener('change', (event) => {

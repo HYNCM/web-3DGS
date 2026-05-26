@@ -46,10 +46,12 @@ viewer.setTransform({
   scale: [1.2, 1.2, 1.2]
 });
 viewer.setCamera({ distance: 4.4, target: [0, 0, 0], yaw: 0.55, pitch: -0.24 });
+const state = viewer.getState();
+await viewer.applyState(state);
 ```
 
 PlayCanvas mode is the primary path for browser-ready `.sog` scenes and PlayCanvas GSplat octree manifests named `lod-meta.json`. Use `loadFile(file)` for local `.sog`, `.ply`, or `.compressed.ply` inspection without uploading the file.
-Use `setTransform({ position, euler, scale })` and `setCamera(...)` for lightweight runtime editing of the loaded splat entity and active view.
+Use `setTransform({ position, euler, scale })`, `setCamera(...)`, and `getState()/applyState(...)` for lightweight runtime editing, presets, and shareable view state.
 
 ## Spark Viewer API
 
@@ -70,10 +72,12 @@ viewer.setTransform({
   scale: [1.1, 1.1, 1.1]
 });
 viewer.setCamera({ position: [0, 0.1, 4.2], target: [0, -0.15, -1.8], fov: 58 });
+const state = viewer.getState();
+await viewer.applyState(state);
 ```
 
 Spark mode accepts `.ply`, `.compressed.ply`, `.sog`, `.splat`, `.spz`, `.ksplat`, and `.rad`. Use hosted `.rad` assets with `lodMode: 'paged'` for Spark 2.0's chunked streaming path, or `lodMode: 'generated'` for on-load LOD generation from a single splat asset.
-The Spark viewer also supports `setTransform({ position, quaternion, scale })` and `setCamera({ position, target, fov })` for runtime model and view edits.
+The Spark viewer also supports `setTransform({ position, quaternion, scale })`, `setCamera({ position, target, fov })`, and serializable state snapshots for runtime model and view edits.
 
 The viewer can also load user-selected local files without uploading them:
 

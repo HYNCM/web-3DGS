@@ -48,6 +48,29 @@ export type PlayCanvasCameraState = {
   yaw?: number;
 };
 
+export type PlayCanvasViewerState = {
+  camera: Required<PlayCanvasCameraState>;
+  options: {
+    colorizeLod: boolean;
+    highQualitySH: boolean;
+    lodBaseDistance: number;
+    lodMultiplier: number;
+    minContribution: number;
+    rendererMode: PlayCanvasRendererMode;
+    splatBudget: number;
+    unified: boolean;
+  };
+  renderer: 'playcanvas';
+  source: {
+    displayName: string;
+    kind: PlayCanvasSourceKind;
+    name: string;
+    url: string;
+  } | null;
+  transform: Required<PlayCanvasTransform>;
+  version: 1;
+};
+
 export type PlayCanvasViewerOptions = {
   background?: [number, number, number];
   camera?: {
@@ -88,6 +111,8 @@ export declare class PlayCanvasGsplatViewer extends EventTarget {
   getTransform(): Required<PlayCanvasTransform>;
   setCamera(camera?: PlayCanvasCameraState): this;
   getCamera(): Required<PlayCanvasCameraState>;
+  getState(): PlayCanvasViewerState;
+  applyState(state: Partial<PlayCanvasViewerState>, options?: { load?: boolean }): Promise<unknown>;
   applyOptions(): void;
   resize(): void;
   clear(): void;

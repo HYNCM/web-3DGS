@@ -56,10 +56,14 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.getTransform, 'function');
   assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.setCamera, 'function');
   assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.getCamera, 'function');
+  assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.getState, 'function');
+  assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.applyState, 'function');
   assert.equal(typeof spark.SparkGsplatViewer.prototype.setTransform, 'function');
   assert.equal(typeof spark.SparkGsplatViewer.prototype.getTransform, 'function');
   assert.equal(typeof spark.SparkGsplatViewer.prototype.setCamera, 'function');
   assert.equal(typeof spark.SparkGsplatViewer.prototype.getCamera, 'function');
+  assert.equal(typeof spark.SparkGsplatViewer.prototype.getState, 'function');
+  assert.equal(typeof spark.SparkGsplatViewer.prototype.applyState, 'function');
 });
 
 test('PlayCanvas viewer tracks transform state before renderer boot', async () => {
@@ -181,4 +185,146 @@ test('Spark viewer tracks camera state before renderer boot', async () => {
     position: [-2, 1, 4],
     target: [0, 0, 0]
   });
+});
+
+test('PlayCanvas viewer serializes and restores shareable state', async () => {
+  const { PlayCanvasGsplatViewer } = await import('@web3dgs/core/playcanvas');
+  const viewer = new PlayCanvasGsplatViewer({
+    canvas: {},
+    colorizeLod: true,
+    rendererMode: 'gpu',
+    splatBudget: 3000000,
+    splatPosition: [0, 1, 0],
+    splatScale: [1.5, 1.5, 1.5]
+  });
+
+  viewer.currentSource = {
+    displayName: '/assets/scene/lod-meta.json',
+    file: { filename: 'lod-meta.json', url: '/assets/scene/lod-meta.json' },
+    kind: 'streaming',
+    name: 'lod-meta.json',
+    shareable: true,
+    url: '/assets/scene/lod-meta.json'
+  };
+  viewer.setCamera({ distance: 2, target: [0, 0, 0], yaw: 0, pitch: 0 });
+
+  assert.deepEqual(viewer.getState(), {
+    camera: {
+      distance: 2,
+      farClip: 1000,
+      fov: 58,
+      nearClip: 0.01,
+      pitch: 0,
+      position: [0, 0, 2],
+      target: [0, 0, 0],
+      yaw: 0
+    },
+    options: {
+      colorizeLod: true,
+      highQualitySH: true,
+      lodBaseDistance: 5,
+      lodMultiplier: 3,
+      minContribution: 0.002,
+      rendererMode: 'gpu',
+      splatBudget: 3000000,
+      unified: true
+    },
+    renderer: 'playcanvas',
+    source: {
+      displayName: '/assets/scene/lod-meta.json',
+      kind: 'streaming',
+      name: 'lod-meta.json',
+      url: '/assets/scene/lod-meta.json'
+    },
+    transform: {
+      euler: [0, 0, 180],
+      position: [0, 1, 0],
+      scale: [1.5, 1.5, 1.5]
+    },
+    version: 1
+  });
+
+  await viewer.applyState({
+    camera: { distance: 4, target: [1, 1, 1], yaw: 0, pitch: 0 },
+    options: { colorizeLod: false, rendererMode: 'cpu', splatBudget: 1000000 },
+    renderer: 'playcanvas',
+    transform: { position: [2, 0, 0], scale: [0.5, 0.5, 0.5] }
+  });
+
+  assert.equal(viewer.getState().options.rendererMode, 'cpu');
+  assert.deepEqual(viewer.getTransform().position, [2, 0, 0]);
+  assert.deepEqual(viewer.getCamera().position, [1, 1, 5]);
+});
+
+test('Spark viewer serializes and restores shareable state', async () => {
+  const { SparkGsplatViewer } = await import('@web3dgs/core/spark');
+  const viewer = new SparkGsplatViewer({
+    autoRotate: true,
+    canvas: {},
+    lodMode: 'paged',
+    splatBudget: 1200000,
+    splatPosition: [0, 1, -2],
+    splatScale: [1.25, 1.25, 1.25]
+  });
+
+  viewer.currentSource = {
+    displayName: '/assets/city.rad',
+    name: 'city.rad',
+    shareable: true,
+    url: '/assets/city.rad'
+  };
+
+  assert.deepEqual(viewer.getState(), {
+    camera: {
+      fov: 58,
+      position: [0, 0.1, 4.2],
+      target: [0, -0.15, -1.8]
+    },
+    options: {
+      autoRotate: true,
+      extSplats: false,
+      lodMode: 'paged',
+      lodScale: 1,
+      renderScale: 1,
+      splatBudget: 1200000
+    },
+    renderer: 'spark',
+    source: {
+      displayName: '/assets/city.rad',
+      name: 'city.rad',
+      url: '/assets/city.rad'
+    },
+    transform: {
+      position: [0, 1, -2],
+      quaternion: [1, 0, 0, 0],
+      scale: [1.25, 1.25, 1.25]
+    },
+    version: 1
+  });
+
+  await viewer.applyState({
+    camera: { fov: 45, position: [1, 2, 3], target: [0, 0, 0] },
+    options: { autoRotate: false, lodMode: 'off' },
+    renderer: 'spark',
+    transform: { position: [2, 0, -1], scale: [0.5, 0.5, 0.5] }
+  });
+
+  assert.equal(viewer.getState().options.autoRotate, false);
+  assert.equal(viewer.getState().options.lodMode, 'off');
+  assert.deepEqual(viewer.getTransform().scale, [0.5, 0.5, 0.5]);
+  assert.deepEqual(viewer.getCamera(), {
+    fov: 45,
+    position: [1, 2, 3],
+    target: [0, 0, 0]
+  });
+});
+
+test('viewer state rejects the wrong renderer target', async () => {
+  const { PlayCanvasGsplatViewer } = await import('@web3dgs/core/playcanvas');
+  const viewer = new PlayCanvasGsplatViewer({ canvas: {} });
+
+  await assert.rejects(
+    () => viewer.applyState({ renderer: 'spark' }),
+    /Cannot apply spark state to playcanvas viewer/
+  );
 });

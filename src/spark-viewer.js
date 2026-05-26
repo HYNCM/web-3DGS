@@ -69,6 +69,28 @@ function normalizeCameraOptions(camera = {}, fallback = defaultSparkOptions.came
   };
 }
 
+function getSerializableSource(source) {
+  if (!source?.shareable || !source.url) {
+    return null;
+  }
+
+  return {
+    displayName: source.displayName,
+    name: source.name,
+    url: source.url
+  };
+}
+
+function assertStateRenderer(state, renderer) {
+  if (!state || typeof state !== 'object') {
+    throw new Error('Viewer state must be an object.');
+  }
+
+  if (state.renderer && state.renderer !== renderer) {
+    throw new Error(`Cannot apply ${state.renderer} state to ${renderer} viewer.`);
+  }
+}
+
 function getEffectiveLodMode(source, requestedMode) {
   if (requestedMode !== 'auto') {
     return requestedMode;
@@ -307,6 +329,47 @@ export class SparkGsplatViewer extends EventTarget {
       position: [...this.options.camera.position],
       target: [...this.options.camera.target]
     };
+  }
+
+  getState() {
+    return {
+      camera: this.getCamera(),
+      options: {
+        autoRotate: this.options.autoRotate,
+        extSplats: this.options.extSplats,
+        lodMode: this.options.lodMode,
+        lodScale: this.options.lodScale,
+        renderScale: this.options.renderScale,
+        splatBudget: this.options.splatBudget
+      },
+      renderer: 'spark',
+      source: getSerializableSource(this.currentSource),
+      transform: this.getTransform(),
+      version: 1
+    };
+  }
+
+  async applyState(state, { load = false } = {}) {
+    assertStateRenderer(state, 'spark');
+
+    if (state.options) {
+      this.setOptions(state.options);
+    }
+
+    if (state.transform) {
+      this.setTransform(state.transform);
+    }
+
+    if (state.camera) {
+      this.setCamera(state.camera);
+    }
+
+    if (load && state.source?.url) {
+      return this.loadUrl(state.source.url);
+    }
+
+    this.updateMetrics();
+    return null;
   }
 
   applyOptions({ applyCamera = false } = {}) {
