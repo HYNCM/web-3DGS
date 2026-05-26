@@ -51,6 +51,19 @@ export {
 } from './storage.js';
 
 export {
+  degreesToRadians,
+  eulerDegreesToQuaternion,
+  getQuaternionYawDegrees,
+  invertQuaternion,
+  multiplyQuaternions,
+  normalizeEuler,
+  normalizeQuaternion,
+  quaternionToEulerDegrees,
+  rotateEuler,
+  rotateQuaternionByEuler
+} from './rotation.js';
+
+export {
   addVector3,
   getBoundsRadius,
   getFrameCamera,

@@ -48,6 +48,8 @@ const elements = {
   splatPositionYValue: document.querySelector('#splatPositionYValue'),
   splatScale: document.querySelector('#splatScale'),
   splatScaleValue: document.querySelector('#splatScaleValue'),
+  splatYaw: document.querySelector('#splatYaw'),
+  splatYawValue: document.querySelector('#splatYawValue'),
   streamMetric: document.querySelector('#streamMetric'),
   streamingDemoAsset: document.querySelector('#streamingDemoAsset'),
   redoState: document.querySelector('#redoState'),
@@ -103,6 +105,7 @@ function updateRangeLabels() {
   elements.lodMultiplierValue.textContent = Number(elements.lodMultiplier.value).toFixed(1);
   elements.splatPositionYValue.textContent = Number(elements.splatPositionY.value).toFixed(2);
   elements.splatScaleValue.textContent = Number(elements.splatScale.value).toFixed(2);
+  elements.splatYawValue.textContent = `${Math.round(Number(elements.splatYaw.value))} deg`;
 }
 
 function updateHistoryControls() {
@@ -130,6 +133,7 @@ function getViewerOptions() {
     minContribution: Number(elements.minContribution.value),
     rendererMode: elements.rendererSelect.value,
     splatBudget: Number.parseInt(elements.splatBudget.value, 10),
+    splatEuler: [0, Number(elements.splatYaw.value), 180],
     splatPosition: [0, Number(elements.splatPositionY.value), 0],
     splatScale: [scale, scale, scale],
     unified: elements.unifiedToggle.checked
@@ -178,6 +182,10 @@ function syncControlsFromState(state) {
 
   if (transform.position?.[1] !== undefined) {
     elements.splatPositionY.value = `${transform.position[1]}`;
+  }
+
+  if (transform.euler?.[1] !== undefined) {
+    elements.splatYaw.value = `${transform.euler[1]}`;
   }
 
   if (transform.scale?.[0] !== undefined) {
@@ -421,6 +429,12 @@ elements.dropZone.addEventListener('drop', (event) => {
     editor?.setOptions(getViewerOptions());
     updateActionControls();
   });
+});
+
+elements.splatYaw.addEventListener('input', () => {
+  updateRangeLabels();
+  editor?.setRotation({ euler: [0, Number(elements.splatYaw.value), 180] });
+  updateActionControls();
 });
 
 if (await boot()) {

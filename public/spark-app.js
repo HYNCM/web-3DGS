@@ -5,12 +5,18 @@ import {
   createViewerPresetStore,
   createSparkSourceFromUrl,
   createSparkGsplatViewer,
+  eulerDegreesToQuaternion,
   formatBytes,
   formatSplatBudget,
-  isSupportedSplatFile
+  getQuaternionYawDegrees,
+  invertQuaternion,
+  isSupportedSplatFile,
+  multiplyQuaternions,
+  quaternionToEulerDegrees
 } from '@web3dgs/core';
 
 const demoAssetUrl = 'assets/sample.sog';
+const baseSplatQuaternion = [1, 0, 0, 0];
 
 const elements = {
   assetFile: document.querySelector('#sparkAssetFile'),
@@ -45,6 +51,8 @@ const elements = {
   splatScale: document.querySelector('#sparkSplatScale'),
   splatScaleValue: document.querySelector('#sparkSplatScaleValue'),
   splatMetric: document.querySelector('#sparkSplatMetric'),
+  splatYaw: document.querySelector('#sparkYaw'),
+  splatYawValue: document.querySelector('#sparkYawValue'),
   undoState: document.querySelector('#sparkUndoState'),
   viewport: document.querySelector('#sparkViewport')
 };
@@ -94,6 +102,7 @@ function updateRangeLabels() {
   elements.renderScaleValue.textContent = Number(elements.renderScale.value).toFixed(1);
   elements.splatPositionYValue.textContent = Number(elements.splatPositionY.value).toFixed(2);
   elements.splatScaleValue.textContent = Number(elements.splatScale.value).toFixed(2);
+  elements.splatYawValue.textContent = `${Math.round(Number(elements.splatYaw.value))} deg`;
 }
 
 function updateHistoryControls() {
@@ -121,8 +130,18 @@ function getViewerOptions() {
     renderScale: Number(elements.renderScale.value),
     splatBudget: Number.parseInt(elements.budget.value, 10),
     splatPosition: [0, Number(elements.splatPositionY.value), -1.8],
+    splatQuaternion: getSplatQuaternion(Number(elements.splatYaw.value)),
     splatScale: [scale, scale, scale]
   };
+}
+
+function getSplatQuaternion(yaw) {
+  return multiplyQuaternions(baseSplatQuaternion, eulerDegreesToQuaternion([0, yaw, 0]));
+}
+
+function getSplatYaw(quaternion) {
+  const userRotation = multiplyQuaternions(invertQuaternion(baseSplatQuaternion), quaternion);
+  return getQuaternionYawDegrees(userRotation);
 }
 
 function syncControlsFromState(state) {
@@ -159,6 +178,10 @@ function syncControlsFromState(state) {
 
   if (transform.position?.[1] !== undefined) {
     elements.splatPositionY.value = `${transform.position[1]}`;
+  }
+
+  if (transform.quaternion) {
+    elements.splatYaw.value = `${Math.round(getSplatYaw(transform.quaternion))}`;
   }
 
   if (transform.scale?.[0] !== undefined) {
@@ -385,6 +408,12 @@ elements.dropZone.addEventListener('drop', (event) => {
     editor?.setOptions(getViewerOptions());
     updateActionControls();
   });
+});
+
+elements.splatYaw.addEventListener('input', () => {
+  updateRangeLabels();
+  editor?.setRotation({ quaternion: getSplatQuaternion(Number(elements.splatYaw.value)) });
+  updateActionControls();
 });
 
 [

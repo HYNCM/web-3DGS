@@ -28,6 +28,8 @@ test('package root exposes stable library entry points', async () => {
     'createViewerJsonStorage',
     'createViewerPresetStore',
     'createViewerStateHistory',
+    'degreesToRadians',
+    'eulerDegreesToQuaternion',
     'formatBytes',
     'formatCount',
     'formatSplatBudget',
@@ -35,14 +37,22 @@ test('package root exposes stable library entry points', async () => {
     'getBoundsRadius',
     'getFileExtension',
     'getFrameCamera',
+    'getQuaternionYawDegrees',
     'getTransformedBounds',
     'getVectorLength',
+    'invertQuaternion',
     'isPlayCanvasStreamingManifest',
     'isRadAsset',
     'isSupportedSplatFile',
+    'multiplyQuaternions',
     'multiplyVector3',
     'normalizeBounds',
+    'normalizeEuler',
+    'normalizeQuaternion',
     'normalizeVector3',
+    'quaternionToEulerDegrees',
+    'rotateEuler',
+    'rotateQuaternionByEuler',
     'sanitizeAssetUrl',
     'scaleVector3',
     'subtractVector3'
@@ -56,6 +66,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const editor = await import('@web3dgs/core/editor');
   const bounds = await import('@web3dgs/core/bounds');
   const presets = await import('@web3dgs/core/presets');
+  const rotation = await import('@web3dgs/core/rotation');
   const storage = await import('@web3dgs/core/storage');
   const assets = await import('@web3dgs/core/assets');
 
@@ -94,6 +105,19 @@ test('subpath exports expose focused API surfaces', async () => {
     'subtractVector3'
   ]);
 
+  assert.deepEqual(Object.keys(rotation).sort(), [
+    'degreesToRadians',
+    'eulerDegreesToQuaternion',
+    'getQuaternionYawDegrees',
+    'invertQuaternion',
+    'multiplyQuaternions',
+    'normalizeEuler',
+    'normalizeQuaternion',
+    'quaternionToEulerDegrees',
+    'rotateEuler',
+    'rotateQuaternionByEuler'
+  ]);
+
   assert.deepEqual(Object.keys(presets).sort(), [
     'ViewerPresetStore',
     'createViewerPresetStore'
@@ -125,6 +149,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof bounds.getFrameCamera, 'function');
+  assert.equal(typeof rotation.eulerDegreesToQuaternion, 'function');
   assert.equal(typeof presets.createViewerPresetStore, 'function');
   assert.equal(typeof storage.createViewerJsonStorage, 'function');
 });

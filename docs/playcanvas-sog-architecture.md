@@ -65,11 +65,15 @@ editors without coupling history policy to either renderer adapter.
 
 `ViewerEditorController` sits one level higher. It turns the shared state,
 transform, camera, and options APIs into reusable editor commands such as
-load, translate, scale, frame selection, move camera, apply state, undo, and
-redo. Demo pages use it as a thin adapter, while production applications can
+load, translate, scale, rotate, frame selection, move camera, apply state,
+undo, and redo. Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so
 undo/redo can restore the model asset as well as its view and edit state.
+
+Rotation helpers bridge editor-friendly Euler degrees and renderer-native
+quaternion state. PlayCanvas can keep `splatEuler`, while Spark can keep
+`splatQuaternion`, without forcing host UIs to own conversion math.
 
 Bounds helpers stay renderer-agnostic: they normalize local bounds, apply the
 current model scale and translation, and produce camera states that both

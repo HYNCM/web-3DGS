@@ -8,8 +8,13 @@ import type {
   ViewerStateHistory,
   ViewerStateHistorySnapshot
 } from './state-history.js';
+import type { Quaternion } from './rotation.js';
 
 export type ScaleInput = number | Vector3;
+export type RotationInput = {
+  euler?: Vector3;
+  quaternion?: Quaternion;
+};
 
 export type ViewerLikeWithEditing<TState = unknown> = ViewerLikeWithState<TState> & {
   getCamera(): {
@@ -71,6 +76,8 @@ export declare class ViewerEditorController<TState = unknown> extends EventTarge
   translate(delta: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
   setScale(scale: ScaleInput, commandOptions?: ViewerEditorCommandOptions): unknown;
   scaleBy(factor: ScaleInput, commandOptions?: ViewerEditorCommandOptions): unknown;
+  setRotation(rotation: RotationInput, commandOptions?: ViewerEditorCommandOptions): unknown;
+  rotateEuler(deltaEuler: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
   setCamera(camera: Record<string, unknown>, commandOptions?: ViewerEditorCommandOptions): unknown;
   moveCamera(delta: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
   lookAt(target: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;

@@ -172,6 +172,7 @@ const editor = createViewerEditor(viewer, { historyLimit: 80 });
 
 await editor.loadUrl('/assets/model.sog');
 editor.translate([0, 0.1, 0]);
+editor.rotateEuler([0, 15, 0]);
 editor.setScale([1.2, 1.2, 1.2]);
 editor.moveCamera([0, 0, -0.5]);
 editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
@@ -181,7 +182,23 @@ await editor.undo();
 await editor.redo();
 ```
 
-The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+
+## Rotation Helpers
+
+Use shared rotation helpers when host tools need to bridge editor Euler controls and renderer quaternion state:
+
+```js
+import {
+  eulerDegreesToQuaternion,
+  quaternionToEulerDegrees,
+  rotateQuaternionByEuler
+} from '@web3dgs/core/rotation';
+
+const quaternion = eulerDegreesToQuaternion([0, 45, 0]);
+const nextQuaternion = rotateQuaternionByEuler(quaternion, [0, 15, 0]);
+console.log(quaternionToEulerDegrees(nextQuaternion));
+```
 
 ## Bounds and Framing
 
@@ -272,6 +289,7 @@ import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
+import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
 import { createViewerJsonStorage } from '@web3dgs/core/storage';
 ```

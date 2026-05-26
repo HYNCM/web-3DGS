@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createViewerEditor } from '../src/editor.js';
+import { quaternionToEulerDegrees } from '../src/rotation.js';
 
-function createViewer() {
+function createViewer({
+  transform = {
+    euler: [0, 0, 0],
+    position: [0, 0, 0],
+    scale: [1, 1, 1]
+  }
+} = {}) {
   const state = {
     camera: {
       fov: 58,
@@ -13,10 +20,7 @@ function createViewer() {
       splatBudget: 1000
     },
     renderer: 'test',
-    transform: {
-      position: [0, 0, 0],
-      scale: [1, 1, 1]
-    },
+    transform: structuredClone(transform),
     version: 1
   };
 
@@ -93,6 +97,7 @@ test('viewer editor captures initial state and emits command changes', () => {
   editor.setOptions({ splatBudget: 2000 });
 
   assert.deepEqual(viewer.getTransform(), {
+    euler: [0, 0, 0],
     position: [1, 2, 3],
     scale: [2, 2, 2]
   });
@@ -109,6 +114,39 @@ test('viewer editor captures initial state and emits command changes', () => {
     length: 4,
     limit: 4
   });
+});
+
+test('viewer editor rotates Euler transform state', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+
+  editor.setRotation({ euler: [0, 45, 0] });
+  editor.rotateEuler([0, 15, 0]);
+
+  assert.deepEqual(viewer.getTransform(), {
+    euler: [0, 60, 0],
+    position: [0, 0, 0],
+    scale: [1, 1, 1]
+  });
+  assert.equal(editor.getHistoryState().length, 3);
+});
+
+test('viewer editor rotates quaternion transform state', () => {
+  const viewer = createViewer({
+    transform: {
+      position: [0, 0, 0],
+      quaternion: [0, 0, 0, 1],
+      scale: [1, 1, 1]
+    }
+  });
+  const editor = createViewerEditor(viewer);
+
+  editor.setRotation({ euler: [0, 45, 0] });
+  editor.rotateEuler([0, 45, 0]);
+
+  const transform = viewer.getTransform();
+  assert.deepEqual(Object.keys(transform).sort(), ['position', 'quaternion', 'scale']);
+  assert.deepEqual(quaternionToEulerDegrees(transform.quaternion).map(Math.round), [0, 90, 0]);
 });
 
 test('viewer editor moves camera and can suppress capture for transient edits', () => {

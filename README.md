@@ -105,6 +105,7 @@ const editor = createViewerEditor(viewer, { historyLimit: 80 });
 
 await editor.loadUrl('/assets/model.sog');
 editor.translate([0, 0.2, 0]);
+editor.rotateEuler([0, 15, 0]);
 editor.scaleBy(1.1);
 editor.moveCamera([0, 0, -0.5]);
 editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
@@ -184,6 +185,7 @@ import { isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
+import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
 import { createViewerJsonStorage } from '@web3dgs/core/storage';
 ```

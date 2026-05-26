@@ -6,3 +6,4 @@ export * from './editor.js';
 export * from './bounds.js';
 export * from './presets.js';
 export * from './storage.js';
+export * from './rotation.js';

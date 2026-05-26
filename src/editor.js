@@ -5,6 +5,14 @@ import {
   multiplyVector3,
   normalizeVector3
 } from './bounds.js';
+import {
+  eulerDegreesToQuaternion,
+  normalizeEuler,
+  normalizeQuaternion,
+  rotateEuler as rotateEulerValues,
+  rotateQuaternionByEuler,
+  quaternionToEulerDegrees
+} from './rotation.js';
 
 function createDetailEvent(type, detail) {
   if (typeof CustomEvent === 'function') {
@@ -153,6 +161,57 @@ export class ViewerEditorController extends EventTarget {
     return this.setTransform({ scale: multiplyVector3(scale, multiplier) }, {
       ...commandOptions,
       command: commandOptions?.command ?? 'scale-by'
+    });
+  }
+
+  setRotation(rotation, commandOptions) {
+    assertMethod(this.viewer, 'getTransform');
+
+    const current = this.viewer.getTransform();
+    const transform = {};
+
+    if (rotation?.euler !== undefined) {
+      if (current.quaternion && rotation.quaternion === undefined) {
+        transform.quaternion = eulerDegreesToQuaternion(rotation.euler);
+      } else {
+        transform.euler = normalizeEuler(rotation.euler);
+      }
+    }
+
+    if (rotation?.quaternion !== undefined) {
+      if (current.euler && rotation.euler === undefined) {
+        transform.euler = quaternionToEulerDegrees(rotation.quaternion);
+      } else {
+        transform.quaternion = normalizeQuaternion(rotation.quaternion);
+      }
+    }
+
+    return this.setTransform(transform, {
+      ...commandOptions,
+      command: commandOptions?.command ?? 'set-rotation'
+    });
+  }
+
+  rotateEuler(deltaEuler, commandOptions) {
+    assertMethod(this.viewer, 'getTransform');
+
+    const transform = this.viewer.getTransform();
+    const delta = normalizeEuler(deltaEuler);
+
+    if (transform.quaternion) {
+      return this.setRotation({
+        quaternion: rotateQuaternionByEuler(transform.quaternion, delta)
+      }, {
+        ...commandOptions,
+        command: commandOptions?.command ?? 'rotate-euler'
+      });
+    }
+
+    return this.setRotation({
+      euler: rotateEulerValues(transform.euler, delta)
+    }, {
+      ...commandOptions,
+      command: commandOptions?.command ?? 'rotate-euler'
     });
   }
 
