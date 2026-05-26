@@ -1,10 +1,22 @@
-# Web 3DGS PlayCanvas/SOG Prototype
+# Web 3DGS Core
 
-This workspace is a first runnable slice for a Web 3D Gaussian Splatting stack based on PlayCanvas Engine, SuperSplat, and SOG/SOGS assets.
+Composable browser viewers and utilities for building fast, approachable 3D Gaussian Splatting applications. The project keeps two runtime paths available:
 
-## Run
+- PlayCanvas + SOG/SOGS for browser delivery and GSplat octree streaming.
+- Spark 2.0 + Three.js for broad splat format support, generated LOD, and `.rad` paged streaming.
+
+The repository includes runnable demos under `public/`, but the reusable entry point is `src/index.js`.
+
+## Install
 
 ```bash
+npm install @web3dgs/core
+```
+
+For local development in this repository:
+
+```bash
+npm install
 npm start
 ```
 
@@ -14,21 +26,62 @@ The server prints the local URL, normally:
 http://127.0.0.1:5173
 ```
 
-The viewer loads the bundled sample by default. It also accepts PlayCanvas
-`lod-meta.json` GSplat octree manifests, so large 3DGS scenes can stream SOG/SOGS
-chunks as the camera and splat budget change. Visitors can choose a local `.sog`,
-`.ply`, or `.compressed.ply` file in the browser; the file is not uploaded to any
-server.
+Open the PlayCanvas viewer at `/` and the Spark viewer at `/spark.html`.
 
-## GitHub Pages hosting
+## Spark Viewer API
 
-This project is ready to publish as a static GitHub Pages site. The app runs
-entirely from `public/`, with PlayCanvas copied into `public/vendor/` during the
-Pages build.
+```js
+import { createSparkGsplatViewer } from '@web3dgs/core';
+
+const viewer = await createSparkGsplatViewer({
+  canvas: document.querySelector('canvas'),
+  lodMode: 'auto',
+  splatBudget: 2500000,
+  onStatus: ({ message }) => console.log(message),
+  onMetrics: (metrics) => console.table(metrics)
+});
+
+await viewer.loadUrl('/assets/model.sog');
+```
+
+Spark mode accepts `.ply`, `.compressed.ply`, `.sog`, `.splat`, `.spz`, `.ksplat`, and `.rad`. Use hosted `.rad` assets with `lodMode: 'paged'` for Spark 2.0's chunked streaming path, or `lodMode: 'generated'` for on-load LOD generation from a single splat asset.
+
+The viewer can also load user-selected local files without uploading them:
+
+```js
+input.addEventListener('change', async (event) => {
+  await viewer.loadFile(event.target.files[0]);
+});
+```
+
+Local file loading is intended for single-file assets. Chunked `.rad` scenes with external chunk filenames should be served over HTTP so Spark can request ranges and relative chunk URLs.
+
+## Exports
+
+```js
+import {
+  SparkGsplatViewer,
+  createSparkGsplatViewer,
+  createSparkSourceFromFile,
+  createSparkSourceFromUrl,
+  SPARK_SPLAT_EXTENSIONS,
+  PLAYCANVAS_SPLAT_EXTENSIONS
+} from '@web3dgs/core';
+```
+
+Subpath exports are available for smaller imports:
+
+```js
+import { createSparkGsplatViewer } from '@web3dgs/core/spark';
+import { isSupportedSplatFile } from '@web3dgs/core/assets';
+```
+
+## GitHub Pages Hosting
+
+This project is ready to publish as a static GitHub Pages site. The app runs entirely from `public/`, with PlayCanvas, Three.js, Spark, and the browser-loaded Web 3DGS Core source copied into `public/vendor/` during the Pages build.
 
 1. Push this repository to GitHub.
-2. In the GitHub repository, open **Settings -> Pages** and set **Source** to
-   **GitHub Actions**.
+2. In the GitHub repository, open **Settings -> Pages** and set **Source** to **GitHub Actions**.
 3. Push to `main`, or run the **Deploy GitHub Pages** workflow manually.
 4. Share the Pages URL that GitHub shows after deployment.
 
@@ -38,7 +91,7 @@ For a local copy of the same static output, run:
 npm run prepare:pages
 ```
 
-## Asset layout
+## Asset Layout
 
 Put browser-ready assets under `public/assets/`.
 
@@ -54,37 +107,26 @@ assets/sample.sog
 assets/my-scene/lod-meta.json
 ```
 
-The viewer also accepts a query parameter:
+Remote `asset` URLs must allow browser CORS access. Local file loading avoids that requirement because the selected model stays on the visitor's machine. The local development server advertises byte ranges and serves `.sog`, `.sogs`, `.ply`, `.compressed.ply`, `.rad`, `.splat`, `.spz`, `.ksplat`, JSON metadata, and WebP texture payloads.
 
-```text
-http://127.0.0.1:5173/?asset=assets/sample.sog
-http://127.0.0.1:5173/?asset=assets/my-scene/lod-meta.json
-```
+## Design Goals
 
-Remote `asset` URLs must allow browser CORS access. Local file loading avoids
-that requirement because the selected model stays on the visitor's machine.
-The local development server advertises byte ranges and serves `.sog`, `.sogs`,
-`.ply`, `.compressed.ply`, JSON metadata, and WebP texture payloads.
+1. Keep the public API small and composable.
+2. Prefer browser-ready formats over raw training outputs.
+3. Support both high-performance PlayCanvas delivery and Spark/Three.js composition.
+4. Make large-scene LOD and streaming first-class concepts.
+5. Keep demos thin so production applications can reuse the same library layer.
 
-The bundled `assets/sample-stream/lod-meta.json` points at the default sample as
-a minimal compatibility check for the octree path. A production streaming asset
-should use multiple chunk files and LOD levels generated by the conversion
-pipeline.
+See `docs/playcanvas-sog-architecture.md` for implementation notes.
 
-## Pipeline choice
+## Contributing
 
-The chosen direction is:
-
-1. PlayCanvas Engine for the runtime renderer.
-2. SOG/SOGS as the browser delivery format.
-3. SuperSplat for inspection, cleaning, conversion, and packaging.
-4. WebGPU compute path when available, with WebGL2 fallback.
-5. LOD streaming for large scenes instead of sending raw PLY to the browser.
-
-See `docs/playcanvas-sog-architecture.md` for the implementation notes.
+See `CONTRIBUTING.md` for the local workflow, validation commands, and project boundaries.
 
 ## Checks
 
 ```bash
 npm run check
+npm run prepare:pages
+npm run pack:dry
 ```

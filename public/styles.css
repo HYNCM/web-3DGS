@@ -111,6 +111,31 @@ select {
   border-bottom: 1px solid var(--line);
 }
 
+.view-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.view-links a {
+  min-height: 2rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.view-links a[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--accent) 64%, var(--line));
+  background: rgba(155, 214, 122, 0.14);
+  color: var(--text);
+}
+
 .eyebrow {
   margin: 0 0 0.35rem;
   color: var(--accent);

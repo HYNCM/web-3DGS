@@ -6,7 +6,29 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const root = resolve(__dirname, '..', 'public');
-const vendorRoot = resolve(__dirname, '..', 'node_modules', 'playcanvas', 'build');
+const sourceRoot = resolve(__dirname, '..', 'src');
+const vendorRoots = [
+  {
+    prefix: '/vendor/playcanvas/',
+    root: resolve(__dirname, '..', 'node_modules', 'playcanvas', 'build')
+  },
+  {
+    prefix: '/vendor/three/addons/',
+    root: resolve(__dirname, '..', 'node_modules', 'three', 'examples', 'jsm')
+  },
+  {
+    prefix: '/vendor/three/',
+    root: resolve(__dirname, '..', 'node_modules', 'three', 'build')
+  },
+  {
+    prefix: '/vendor/spark/',
+    root: resolve(__dirname, '..', 'node_modules', '@sparkjsdev', 'spark', 'dist')
+  },
+  {
+    prefix: '/vendor/web3dgs/',
+    root: sourceRoot
+  }
+];
 const preferredPort = Number.parseInt(process.env.PORT ?? '5173', 10);
 const host = process.env.HOST ?? '127.0.0.1';
 
@@ -14,6 +36,7 @@ const mimeTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
   ['.mjs', 'text/javascript; charset=utf-8'],
+  ['.map', 'application/json; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
   ['.json', 'application/json; charset=utf-8'],
   ['.wasm', 'application/wasm'],
@@ -23,10 +46,18 @@ const mimeTypes = new Map([
   ['.jpeg', 'image/jpeg'],
   ['.svg', 'image/svg+xml; charset=utf-8'],
   ['.ply', 'application/octet-stream'],
+  ['.rad', 'application/octet-stream'],
+  ['.splat', 'application/octet-stream'],
+  ['.spz', 'application/octet-stream'],
+  ['.ksplat', 'application/octet-stream'],
   ['.sog', 'application/octet-stream'],
   ['.sogs', 'application/octet-stream'],
   ['.compressed.ply', 'application/octet-stream']
 ]);
+
+function isPathInsideRoot(absolutePath, rootPath) {
+  return absolutePath === rootPath || absolutePath.startsWith(`${rootPath}/`);
+}
 
 function parseByteRange(rangeHeader, size) {
   if (!rangeHeader) {
@@ -71,21 +102,36 @@ function parseByteRange(rangeHeader, size) {
 function resolvePublicPath(urlPath) {
   const decoded = decodeURIComponent(urlPath.split('?')[0]);
 
-  if (decoded.startsWith('/vendor/playcanvas/')) {
-    const vendorPath = decoded.slice('/vendor/playcanvas/'.length);
-    const absoluteVendorPath = normalize(join(vendorRoot, vendorPath));
+  for (const vendorRoot of vendorRoots) {
+    if (!decoded.startsWith(vendorRoot.prefix)) {
+      continue;
+    }
 
-    if (!absoluteVendorPath.startsWith(vendorRoot)) {
+    const vendorPath = decoded.slice(vendorRoot.prefix.length);
+    const absoluteVendorPath = normalize(join(vendorRoot.root, vendorPath));
+
+    if (!isPathInsideRoot(absoluteVendorPath, vendorRoot.root)) {
       return null;
     }
 
     return absoluteVendorPath;
   }
 
+  if (decoded.startsWith('/src/')) {
+    const sourcePath = decoded.slice('/src/'.length);
+    const absoluteSourcePath = normalize(join(sourceRoot, sourcePath));
+
+    if (!isPathInsideRoot(absoluteSourcePath, sourceRoot)) {
+      return null;
+    }
+
+    return absoluteSourcePath;
+  }
+
   const cleanPath = decoded === '/' ? '/index.html' : decoded;
   const absolutePath = normalize(join(root, cleanPath));
 
-  if (!absolutePath.startsWith(root)) {
+  if (!isPathInsideRoot(absolutePath, root)) {
     return null;
   }
 
@@ -192,4 +238,4 @@ if (!server) {
   throw new Error(`No available port found from ${preferredPort} to ${preferredPort + 19}.`);
 }
 
-console.log(`Web 3DGS prototype running at http://${host}:${port}`);
+console.log(`Web 3DGS Core running at http://${host}:${port}`);

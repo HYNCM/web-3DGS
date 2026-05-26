@@ -1,0 +1,217 @@
+import {
+  SPARK_SPLAT_EXTENSIONS,
+  createSparkSourceFromUrl,
+  createSparkGsplatViewer,
+  formatBytes,
+  formatSplatBudget,
+  isSupportedSplatFile
+} from '@web3dgs/core';
+
+const demoAssetUrl = 'assets/sample.sog';
+
+const elements = {
+  assetFile: document.querySelector('#sparkAssetFile'),
+  assetForm: document.querySelector('#sparkAssetForm'),
+  assetMetric: document.querySelector('#sparkAssetMetric'),
+  assetUrl: document.querySelector('#sparkAssetUrl'),
+  backendState: document.querySelector('#sparkBackendState'),
+  budget: document.querySelector('#sparkBudget'),
+  budgetValue: document.querySelector('#sparkBudgetValue'),
+  demoAsset: document.querySelector('#sparkDemoAsset'),
+  dropZone: document.querySelector('#sparkDropZone'),
+  extSplatsToggle: document.querySelector('#sparkExtSplatsToggle'),
+  fileName: document.querySelector('#sparkFileName'),
+  loadState: document.querySelector('#sparkLoadState'),
+  lodMetric: document.querySelector('#sparkLodMetric'),
+  lodMode: document.querySelector('#sparkLodMode'),
+  lodScale: document.querySelector('#sparkLodScale'),
+  lodScaleValue: document.querySelector('#sparkLodScaleValue'),
+  rendererMetric: document.querySelector('#sparkRendererMetric'),
+  renderScale: document.querySelector('#sparkRenderScale'),
+  renderScaleValue: document.querySelector('#sparkRenderScaleValue'),
+  rotateToggle: document.querySelector('#sparkRotateToggle'),
+  splatMetric: document.querySelector('#sparkSplatMetric'),
+  viewport: document.querySelector('#sparkViewport')
+};
+
+let viewer = null;
+
+function setStatus(message, isError = false) {
+  elements.loadState.textContent = message;
+  elements.loadState.classList.toggle('is-error', isError);
+}
+
+function setBackendStatus(message, isError = false) {
+  elements.backendState.textContent = message;
+  elements.backendState.classList.toggle('is-error', isError);
+}
+
+function getAssetUrlFromLocation() {
+  const params = new URLSearchParams(window.location.search);
+  return (params.get('asset') ?? elements.assetUrl.value).trim();
+}
+
+function updateAssetQuery(url) {
+  const nextUrl = new URL(window.location.href);
+
+  if (url === demoAssetUrl) {
+    nextUrl.searchParams.delete('asset');
+  } else {
+    nextUrl.searchParams.set('asset', url);
+  }
+
+  window.history.replaceState(null, '', nextUrl);
+}
+
+function updateRangeLabels() {
+  elements.budgetValue.textContent = formatSplatBudget(elements.budget.value);
+  elements.lodScaleValue.textContent = Number(elements.lodScale.value).toFixed(2);
+  elements.renderScaleValue.textContent = Number(elements.renderScale.value).toFixed(1);
+}
+
+function getViewerOptions() {
+  return {
+    autoRotate: elements.rotateToggle.checked,
+    extSplats: elements.extSplatsToggle.checked,
+    lodMode: elements.lodMode.value,
+    lodScale: Number(elements.lodScale.value),
+    renderScale: Number(elements.renderScale.value),
+    splatBudget: Number.parseInt(elements.budget.value, 10)
+  };
+}
+
+function setLoadingControls(isLoading) {
+  elements.assetUrl.disabled = isLoading;
+  elements.assetFile.disabled = isLoading;
+  elements.assetForm.querySelectorAll('button').forEach((button) => {
+    button.disabled = isLoading;
+  });
+}
+
+async function loadSparkSource(source) {
+  setLoadingControls(true);
+  elements.assetMetric.textContent = source.displayName;
+
+  try {
+    await viewer.load(source);
+
+    if (source.shareable) {
+      updateAssetQuery(source.url);
+    }
+  } catch (error) {
+    console.error(error);
+    elements.assetMetric.textContent = 'None';
+  } finally {
+    setLoadingControls(false);
+  }
+}
+
+async function loadLocalFile(file) {
+  if (!file) {
+    return;
+  }
+
+  if (!isSupportedSplatFile(file, SPARK_SPLAT_EXTENSIONS)) {
+    setStatus('Unsupported Spark asset type.', true);
+    elements.fileName.textContent = file.name;
+    return;
+  }
+
+  elements.fileName.textContent = `${file.name} · ${formatBytes(file.size)}`;
+
+  try {
+    setLoadingControls(true);
+    await viewer.loadFile(file);
+  } catch (error) {
+    console.error(error);
+  } finally {
+    setLoadingControls(false);
+  }
+}
+
+async function boot() {
+  updateRangeLabels();
+  elements.assetUrl.value = getAssetUrlFromLocation();
+
+  try {
+    setBackendStatus('Starting Spark renderer');
+    viewer = await createSparkGsplatViewer({
+      canvas: elements.viewport,
+      ...getViewerOptions(),
+      onMetrics: (metrics) => {
+        elements.rendererMetric.textContent = metrics.renderer;
+        elements.assetMetric.textContent = metrics.asset;
+        elements.splatMetric.textContent = metrics.splats;
+        elements.lodMetric.textContent = metrics.lod;
+      },
+      onStatus: ({ message, phase }) => {
+        setStatus(message, phase === 'error');
+      }
+    });
+    setBackendStatus('Spark 2.0 ready');
+    return true;
+  } catch (error) {
+    console.error(error);
+    setBackendStatus(error?.message ? `Spark failed: ${error.message}` : 'Spark failed', true);
+    setStatus('Spark renderer unavailable', true);
+    return false;
+  }
+}
+
+elements.assetForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  loadSparkSource(createSparkSourceFromUrl(elements.assetUrl.value));
+});
+
+elements.demoAsset.addEventListener('click', () => {
+  elements.assetUrl.value = demoAssetUrl;
+  loadSparkSource(createSparkSourceFromUrl(demoAssetUrl));
+});
+
+elements.assetFile.addEventListener('change', (event) => {
+  loadLocalFile(event.target.files?.[0]);
+});
+
+['dragenter', 'dragover'].forEach((eventName) => {
+  elements.dropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    elements.dropZone.classList.add('is-dragging');
+  });
+});
+
+['dragleave', 'drop'].forEach((eventName) => {
+  elements.dropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    elements.dropZone.classList.remove('is-dragging');
+  });
+});
+
+elements.dropZone.addEventListener('drop', (event) => {
+  loadLocalFile(event.dataTransfer?.files?.[0]);
+});
+
+[
+  elements.budget,
+  elements.lodScale,
+  elements.renderScale,
+  elements.rotateToggle
+].forEach((control) => {
+  control.addEventListener('input', () => {
+    updateRangeLabels();
+    viewer?.setOptions(getViewerOptions());
+  });
+});
+
+[
+  elements.lodMode,
+  elements.extSplatsToggle
+].forEach((control) => {
+  control.addEventListener('change', async () => {
+    viewer?.setOptions(getViewerOptions());
+    await viewer?.reload();
+  });
+});
+
+if (await boot()) {
+  await loadSparkSource(createSparkSourceFromUrl(elements.assetUrl.value));
+}

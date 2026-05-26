@@ -1,0 +1,61 @@
+export type SparkLodMode = 'auto' | 'generated' | 'paged' | 'off';
+
+export type SparkSource = {
+  displayName: string;
+  fileBytes?: Uint8Array;
+  name: string;
+  shareable?: boolean;
+  url?: string;
+};
+
+export type SparkViewerMetrics = {
+  asset: string;
+  lod: string;
+  renderer: string;
+  splats: string;
+};
+
+export type SparkViewerStatus = {
+  error?: unknown;
+  message: string;
+  phase: 'ready' | 'loading' | 'loaded' | 'error';
+};
+
+export type SparkViewerOptions = {
+  autoRotate?: boolean;
+  background?: number;
+  camera?: {
+    fov?: number;
+    position?: [number, number, number];
+    target?: [number, number, number];
+  };
+  canvas: HTMLCanvasElement;
+  extSplats?: boolean;
+  lodMode?: SparkLodMode;
+  lodScale?: number;
+  onMetrics?: (metrics: SparkViewerMetrics) => void;
+  onStatus?: (status: SparkViewerStatus) => void;
+  renderScale?: number;
+  splatBudget?: number;
+  splatPosition?: [number, number, number];
+  splatQuaternion?: [number, number, number, number];
+};
+
+export declare const SPARK_LOD_MODES: SparkLodMode[];
+
+export declare class SparkGsplatViewer extends EventTarget {
+  constructor(options: SparkViewerOptions);
+  boot(): Promise<this>;
+  loadUrl(url: string): Promise<unknown>;
+  loadFile(file: File): Promise<unknown>;
+  load(source: SparkSource): Promise<unknown>;
+  reload(): Promise<unknown>;
+  setOptions(options?: Partial<Omit<SparkViewerOptions, 'canvas' | 'onMetrics' | 'onStatus'>>): this;
+  applyOptions(): void;
+  resize(): void;
+  clear(): void;
+  dispose(): void;
+  getMetrics(): SparkViewerMetrics;
+}
+
+export declare function createSparkGsplatViewer(options: SparkViewerOptions): Promise<SparkGsplatViewer>;

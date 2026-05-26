@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Web 3DGS Spark Workbench</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.js",
+          "three/addons/": "./vendor/three/addons/",
+          "@sparkjsdev/spark": "./vendor/spark/spark.module.js",
+          "@web3dgs/core": "./vendor/web3dgs/index.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="shell spark-shell">
+      <section class="stage" aria-label="Spark 3D viewport">
+        <canvas id="sparkViewport"></canvas>
+        <div class="hud" aria-live="polite">
+          <span id="sparkLoadState">Idle</span>
+          <span id="sparkBackendState">Spark pending</span>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Spark controls">
+        <header class="panel-header">
+          <p class="eyebrow">Spark 2.0 + Three.js</p>
+          <h1>3DGS Spark</h1>
+          <nav class="view-links" aria-label="Runtime views">
+            <a href="./index.html">PlayCanvas</a>
+            <a href="./spark.html" aria-current="page">Spark</a>
+          </nav>
+        </header>
+
+        <form id="sparkAssetForm" class="control-stack">
+          <label class="field">
+            <span>Splat URL</span>
+            <input id="sparkAssetUrl" name="sparkAssetUrl" type="text" value="assets/sample.sog" autocomplete="off">
+          </label>
+
+          <div class="button-row">
+            <button type="submit">Load</button>
+            <button id="sparkDemoAsset" type="button">Demo asset</button>
+          </div>
+        </form>
+
+        <section class="control-stack" aria-label="Spark local model loader">
+          <label id="sparkDropZone" class="drop-zone" for="sparkAssetFile">
+            <span>Local model</span>
+            <strong>Choose Spark asset</strong>
+            <em id="sparkFileName">No local file selected</em>
+            <input id="sparkAssetFile" type="file" accept=".sog,.ply,.compressed.ply,.splat,.spz,.ksplat,.rad">
+          </label>
+        </section>
+
+        <section class="control-stack" aria-label="Spark renderer settings">
+          <label class="field">
+            <span>LOD mode</span>
+            <select id="sparkLodMode">
+              <option value="auto">Auto</option>
+              <option value="generated">Generated LOD</option>
+              <option value="paged">Paged RAD</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Splat budget</span>
+            <input id="sparkBudget" type="range" min="250000" max="5000000" step="250000" value="2500000">
+            <output id="sparkBudgetValue" for="sparkBudget">2.5M</output>
+          </label>
+
+          <label class="field">
+            <span>LOD scale</span>
+            <input id="sparkLodScale" type="range" min="0.25" max="3" step="0.05" value="1">
+            <output id="sparkLodScaleValue" for="sparkLodScale">1.00</output>
+          </label>
+
+          <label class="field">
+            <span>Render scale</span>
+            <input id="sparkRenderScale" type="range" min="0.5" max="4" step="0.1" value="1">
+            <output id="sparkRenderScaleValue" for="sparkRenderScale">1.0</output>
+          </label>
+
+          <label class="toggle">
+            <input id="sparkExtSplatsToggle" type="checkbox">
+            <span>Extended splats</span>
+          </label>
+
+          <label class="toggle">
+            <input id="sparkRotateToggle" type="checkbox">
+            <span>Auto rotate</span>
+          </label>
+        </section>
+
+        <section class="metrics" aria-label="Spark runtime status">
+          <div>
+            <span>Renderer</span>
+            <strong id="sparkRendererMetric">-</strong>
+          </div>
+          <div>
+            <span>Active asset</span>
+            <strong id="sparkAssetMetric">None</strong>
+          </div>
+          <div>
+            <span>Splats</span>
+            <strong id="sparkSplatMetric">-</strong>
+          </div>
+          <div>
+            <span>LOD</span>
+            <strong id="sparkLodMetric">-</strong>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./spark-app.js"></script>
+  </body>
+</html>

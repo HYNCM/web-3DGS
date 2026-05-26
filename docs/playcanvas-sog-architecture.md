@@ -4,6 +4,10 @@
 
 Use PlayCanvas Engine plus SOG/SOGS as the main Web 3DGS route. Keep the project interface narrow enough that a future WebGPU-only renderer or Three.js/Spark adapter can be swapped in behind the same asset and viewer contract.
 
+Spark 2.0 is now included as that Three.js adapter path. It is exposed in a
+separate runtime page so PlayCanvas/SOG behavior stays stable while Spark-specific
+capabilities can be exercised directly.
+
 ## Runtime boundary
 
 The runtime should accept only browser-ready assets:
@@ -25,6 +29,16 @@ The first implementation exposes a minimal viewer contract:
 - `minContribution`: contribution threshold for renderer-side culling.
 - `unified`: enable PlayCanvas unified GSplat renderer for LOD/streaming assets.
 - `highQualitySH`: use higher-quality spherical harmonics when supported.
+
+The Spark runtime uses a related contract:
+
+- `assetUrl`: URL to `.ply`, `.compressed.ply`, `.sog`, `.splat`, `.spz`, `.ksplat`, or `.rad`.
+- `localFile`: optional local splat file in the same formats.
+- `lodMode`: automatic, generated LOD, paged RAD, or off.
+- `splatBudget`: Spark renderer `lodSplatCount`.
+- `lodScale`: Spark renderer and mesh LOD scale.
+- `renderScale`: Spark renderer `lodRenderScale`.
+- `extSplats`: use Spark extended splat encoding where appropriate.
 
 This is intentionally separate from the UI so the same contract can later drive an embedded viewer, a comparison tool, or automated screenshots.
 
@@ -51,6 +65,22 @@ GSplat octree parser. The manifest should contain:
 Chunk URLs are resolved relative to the manifest. The viewer auto-enables the
 unified renderer for this path, exposes LOD base distance and multiplier controls,
 and keeps the local file picker limited to single-file inspection.
+
+## Spark 2.0 contract
+
+Spark 2.0 runs through Three.js and `@sparkjsdev/spark`:
+
+- `SparkRenderer` is attached to the Three.js scene and drives splat sorting,
+  LOD updates, and paged chunk fetching.
+- `SplatMesh({ url, lod: true })` loads a single splat asset and generates LOD.
+- `SplatMesh({ url, paged: true })` loads a hosted prebuilt `.rad` asset with
+  paged streaming, range requests, and relative chunk fetching.
+- `lodSplatCount`, `lodSplatScale`, `lodRenderScale`, and `pagedExtSplats` map
+  directly to Spark renderer settings.
+
+Use Spark mode when the source asset is already in Spark-supported formats or
+when Three.js scene composition and Spark's dynamic splat APIs are more important
+than the PlayCanvas SOG octree path.
 
 ## Render path
 
