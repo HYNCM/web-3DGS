@@ -115,6 +115,10 @@ export class ViewerJsonStorage {
   bindAnnotationStore(store, key = 'annotations') {
     return this.bindStore(store, key);
   }
+
+  bindAssetCatalog(store, key = 'assets') {
+    return this.bindStore(store, key);
+  }
 }
 
 export function createViewerJsonStorage(options) {

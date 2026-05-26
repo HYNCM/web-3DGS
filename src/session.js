@@ -1,4 +1,5 @@
 import { createViewerAnnotationStore } from './annotations.js';
+import { createViewerAssetCatalog } from './catalog.js';
 import { createViewerEditor } from './editor.js';
 import { createViewerInteractionController } from './interactions.js';
 import { createViewerMeasurementStore } from './measurements.js';
@@ -52,6 +53,7 @@ function shouldLoadState(currentState, nextState, explicitLoad) {
 export class ViewerSessionController extends EventTarget {
   constructor(viewer, {
     annotationStore,
+    assetCatalog,
     editor,
     editorOptions,
     interaction,
@@ -71,6 +73,7 @@ export class ViewerSessionController extends EventTarget {
     super();
     this.viewer = viewer;
     this.annotations = annotationStore ?? createViewerAnnotationStore();
+    this.assets = assetCatalog ?? createViewerAssetCatalog();
     this.measurements = measurementStore ?? createViewerMeasurementStore();
     this.presets = presetStore ?? createViewerPresetStore();
     this.selections = selectionStore ?? createViewerSelectionStore();
@@ -87,6 +90,7 @@ export class ViewerSessionController extends EventTarget {
     this.storage = storage ?? (storageOptions ? createViewerJsonStorage(storageOptions) : null);
     this.storageKeys = {
       annotations: 'annotations',
+      assets: 'assets',
       measurements: 'measurements',
       presets: 'presets',
       selections: 'selections',
@@ -109,6 +113,7 @@ export class ViewerSessionController extends EventTarget {
     const activeDisposers = [];
 
     bindIfAvailable(this.storage, this.presets, this.storageKeys.presets, activeDisposers);
+    bindIfAvailable(this.storage, this.assets, this.storageKeys.assets, activeDisposers);
     bindIfAvailable(this.storage, this.selections, this.storageKeys.selections, activeDisposers);
     bindIfAvailable(this.storage, this.annotations, this.storageKeys.annotations, activeDisposers);
     bindIfAvailable(this.storage, this.measurements, this.storageKeys.measurements, activeDisposers);
@@ -134,6 +139,7 @@ export class ViewerSessionController extends EventTarget {
   getState() {
     return {
       annotations: this.annotations.getState(),
+      assets: this.assets.getState(),
       history: this.editor.getHistoryState(),
       measurements: this.measurements.getState(),
       overlays: this.overlays.getState(),
@@ -147,6 +153,7 @@ export class ViewerSessionController extends EventTarget {
   export() {
     return {
       annotations: this.annotations.export(),
+      assets: this.assets.export(),
       measurements: this.measurements.export(),
       presets: this.presets.export(),
       selections: this.selections.export(),
@@ -162,6 +169,10 @@ export class ViewerSessionController extends EventTarget {
 
     if (data.presets) {
       this.presets.import(data.presets, { replace });
+    }
+
+    if (data.assets) {
+      this.assets.import(data.assets, { replace });
     }
 
     if (data.selections) {
@@ -212,6 +223,16 @@ export class ViewerSessionController extends EventTarget {
   async load(input, options) {
     const plan = await this.editor.loadInput(input, options);
     this.emitChange('load', { plan });
+    return plan;
+  }
+
+  async loadAsset(id = this.assets.activeId, options) {
+    if (id !== this.assets.activeId) {
+      this.assets.setActive(id);
+    }
+
+    const plan = await this.assets.loadActive(this.editor, options);
+    this.emitChange('load-asset', { id, plan });
     return plan;
   }
 

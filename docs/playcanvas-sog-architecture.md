@@ -204,6 +204,12 @@ loading the source and keep the operation inside the shared history/session
 surface, so demos and host applications do not need to hand-roll the planner
 execution step.
 
+`ViewerAssetCatalog` is the persistent URL-backed library layer above profiles.
+It stores curated assets with derived profiles, recommended renderers, tags, and
+active asset state, then loads the active entry through the same editor/session
+planning path. This keeps model pickers and recent-capture lists portable across
+host applications instead of baking asset selection into demo UI code.
+
 `createViewerRuntime()` is the startup-level convenience wrapper over the same
 contracts. It accepts a canvas plus optional input, resolves the renderer from
 the load plan, merges renderer-specific options with planned streaming defaults,

@@ -14,6 +14,7 @@ test('package root exposes stable library entry points', async () => {
     'SparkGsplatViewer',
     'VIEWER_SHARE_PARAM',
     'ViewerAnnotationStore',
+    'ViewerAssetCatalog',
     'ViewerEditorController',
     'ViewerInteractionController',
     'ViewerJsonStorage',
@@ -37,6 +38,7 @@ test('package root exposes stable library entry points', async () => {
     'createSparkSourceFromUrl',
     'createSplatLoadPlan',
     'createViewerAnnotationStore',
+    'createViewerAssetCatalog',
     'createViewerEditor',
     'createViewerInteractionController',
     'createViewerJsonStorage',
@@ -105,6 +107,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const stateHistory = await import('@web3dgs/core/state-history');
   const editor = await import('@web3dgs/core/editor');
   const annotations = await import('@web3dgs/core/annotations');
+  const catalog = await import('@web3dgs/core/catalog');
   const interactions = await import('@web3dgs/core/interactions');
   const bounds = await import('@web3dgs/core/bounds');
   const measurements = await import('@web3dgs/core/measurements');
@@ -145,6 +148,11 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(annotations).sort(), [
     'ViewerAnnotationStore',
     'createViewerAnnotationStore'
+  ]);
+
+  assert.deepEqual(Object.keys(catalog).sort(), [
+    'ViewerAssetCatalog',
+    'createViewerAssetCatalog'
   ]);
 
   assert.deepEqual(Object.keys(interactions).sort(), [
@@ -267,6 +275,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
+  assert.equal(typeof catalog.createViewerAssetCatalog, 'function');
   assert.equal(typeof interactions.createViewerInteractionController, 'function');
   assert.equal(typeof bounds.getFrameCamera, 'function');
   assert.equal(typeof measurements.createViewerMeasurementStore, 'function');

@@ -104,6 +104,25 @@ console.log(getRecommendedRenderer('/assets/city.rad')); // spark
 
 Asset profiles classify source URLs as PlayCanvas octree streaming (`lod-meta.json`), Spark paged streaming (`.rad`), single-file splats, or unknown inputs. `createSplatLoadPlan(...)` builds on that profile and returns the recommended renderer, source object, viewer options, streaming flag, and user-facing warnings for URL or `File` inputs. `editor.loadInput(...)` runs that plan, applies recommended viewer options, loads the source, and captures the change in history. Local file loading remains for single-file assets; Spark `.rad` and PlayCanvas `lod-meta.json` scenes should be served over HTTP so referenced chunks and range requests can resolve.
 
+## Asset Catalog
+
+```js
+import { createViewerAssetCatalog } from '@web3dgs/core/catalog';
+
+const assets = createViewerAssetCatalog({
+  assets: [
+    { id: 'sample', name: 'Sample', tags: ['demo'], url: '/assets/sample.sog' },
+    { id: 'city', name: 'City RAD', tags: ['streaming'], url: '/assets/city.rad' }
+  ],
+  activeId: 'city'
+});
+
+console.table(assets.list({ renderer: 'spark' }));
+await assets.loadActive(session);
+```
+
+`ViewerAssetCatalog` stores reusable URL-backed 3DGS assets with derived profiles, recommended renderers, tags, metadata, active selection, import/export, and storage-friendly snapshots. It can create load plans directly or load the active asset through a `ViewerSessionController` or `ViewerEditorController`, so an application can keep model libraries, recent captures, and demo scene pickers outside UI-specific code.
+
 ## Viewer State History
 
 ```js
@@ -294,7 +313,7 @@ const portableSession = session.export();
 await session.import(portableSession, { load: true });
 ```
 
-Viewer sessions assemble the editor controller, interaction controller, tool controller, overlay projector, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
+Viewer sessions assemble the editor controller, interaction controller, tool controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
 
 ## Viewer Runtime
 
@@ -445,6 +464,7 @@ import {
   createSparkSourceFromFile,
   createSparkSourceFromUrl,
   createSplatLoadPlan,
+  createViewerAssetCatalog,
   createViewerRuntime,
   getSplatAssetProfile,
   SPARK_SPLAT_EXTENSIONS,
@@ -458,6 +478,7 @@ Subpath exports are available for smaller imports:
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createSplatLoadPlan, getSplatAssetProfile, isSupportedSplatFile } from '@web3dgs/core/assets';
+import { createViewerAssetCatalog } from '@web3dgs/core/catalog';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';

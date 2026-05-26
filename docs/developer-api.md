@@ -9,6 +9,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/playcanvas-viewer.js`: PlayCanvas Engine GSplat viewer lifecycle.
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/annotations.js`: renderer-agnostic point, bounds, and measurement annotations.
+- `src/catalog.js`: URL-backed asset catalog with profiles, recommended renderers, active asset state, and load helpers.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/interactions.js`: pointer-to-ray, plane projection, and Store bridge helpers for tool UIs.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
@@ -427,7 +428,33 @@ await session.import(exported, {
 });
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, `ViewerOverlayProjector`, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerToolController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+
+## Asset Catalog
+
+Use the asset catalog when an application needs a reusable model library, recent-capture list, or curated scene picker:
+
+```js
+import { createViewerAssetCatalog } from '@web3dgs/core/catalog';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const assets = createViewerAssetCatalog({
+  assets: [
+    { id: 'sample', name: 'Sample SOG', tags: ['demo'], url: '/assets/sample.sog' },
+    { id: 'city', name: 'City RAD', tags: ['streaming'], url: '/assets/city.rad' }
+  ],
+  activeId: 'city'
+});
+
+const storage = createViewerJsonStorage({ prefix: 'my-3dgs-app:' });
+storage.bindAssetCatalog(assets);
+
+const sparkAssets = assets.list({ renderer: 'spark' });
+const plan = await assets.createLoadPlan('city');
+await assets.loadActive(session, { capture: true });
+```
+
+`ViewerAssetCatalog` normalizes entries into `{ id, name, url, profile, renderer, tags, metadata }`, derives profile data with `getSplatAssetProfile(...)`, and recommends PlayCanvas or Spark using the same rules as the load planner. It emits `change` events, supports `import()` / `export()`, persists through `ViewerJsonStorage`, and integrates with sessions through `session.assets` and `session.loadAsset(...)`.
 
 ## Viewer Runtime
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createViewerAnnotationStore } from '../src/annotations.js';
+import { createViewerAssetCatalog } from '../src/catalog.js';
 import { createViewerMeasurementStore } from '../src/measurements.js';
 import { createViewerPresetStore } from '../src/presets.js';
 import { createViewerSelectionStore } from '../src/selections.js';
@@ -155,6 +156,33 @@ test('viewer json storage binds annotation stores and persists active notes', ()
   dispose();
   store.clear();
   assert.equal(JSON.parse(memory.getItem('web3dgs:annotations')).activeId, 'note');
+});
+
+test('viewer json storage binds asset catalogs and persists active assets', () => {
+  const memory = createMemoryStorage();
+  const storage = createViewerJsonStorage({
+    prefix: 'web3dgs:',
+    storage: memory
+  });
+  const catalog = createViewerAssetCatalog();
+  const dispose = storage.bindAssetCatalog(catalog);
+
+  catalog.set({
+    id: 'city',
+    url: '/assets/city.rad'
+  });
+
+  const saved = JSON.parse(memory.getItem('web3dgs:assets'));
+  assert.equal(saved.activeId, 'city');
+  assert.equal(saved.assets[0].profile.kind, 'spark-paged');
+
+  const nextCatalog = createViewerAssetCatalog();
+  storage.bindStore(nextCatalog, 'assets');
+  assert.equal(nextCatalog.getActive().id, 'city');
+
+  dispose();
+  catalog.clear();
+  assert.equal(JSON.parse(memory.getItem('web3dgs:assets')).activeId, 'city');
 });
 
 test('viewer json storage requires an adapter outside browser storage', () => {

@@ -104,6 +104,10 @@ test('viewer session creates editor, interaction, and portable stores', () => {
       id: 'width'
     }
   });
+  const asset = session.assets.set({
+    id: 'city',
+    url: '/assets/city.rad'
+  });
   const preset = session.savePreset({
     id: 'hero',
     name: 'Hero'
@@ -112,9 +116,11 @@ test('viewer session creates editor, interaction, and portable stores', () => {
 
   assert.equal(annotation.id, 'center-note');
   assert.equal(measurement.id, 'width');
+  assert.equal(asset.profile.kind, 'spark-paged');
   assert.equal(preset.id, 'hero');
   assert.equal(exported.version, 1);
   assert.equal(exported.annotations.activeId, 'center-note');
+  assert.equal(exported.assets.activeId, 'city');
   assert.equal(exported.measurements.measurements[0].id, 'width');
   assert.equal(exported.presets.presets[0].id, 'hero');
   assert.equal(session.getState().history.canUndo, false);
@@ -144,6 +150,10 @@ test('viewer session imports full workspace state and applies viewer snapshot', 
     },
     id: 'selection'
   });
+  source.assets.set({
+    id: 'city',
+    url: '/assets/city.rad'
+  });
   source.savePreset({
     id: 'hero'
   });
@@ -171,6 +181,7 @@ test('viewer session imports full workspace state and applies viewer snapshot', 
   assert.equal(target.annotations.getState().activeId, 'note');
   assert.equal(target.measurements.get('distance').id, 'distance');
   assert.equal(target.selections.getState().activeId, 'selection');
+  assert.equal(target.assets.getActive().id, 'city');
   assert.equal(target.presets.has('hero'), true);
   assert.equal(targetViewer.applied.length, 1);
   assert.equal(targetViewer.applied[0].options.load, true);
@@ -187,6 +198,7 @@ test('viewer session binds storage and can dispose persistence listeners', () =>
     storage,
     storageKeys: {
       annotations: 'notes',
+      assets: 'library',
       measurements: 'measures'
     }
   });
@@ -201,19 +213,26 @@ test('viewer session binds storage and can dispose persistence listeners', () =>
       id: 'distance'
     }
   });
+  session.assets.set({
+    id: 'city',
+    url: '/assets/city.rad'
+  });
 
   assert.equal(JSON.parse(memory.getItem('session:notes')).activeId, 'note');
+  assert.equal(JSON.parse(memory.getItem('session:library')).activeId, 'city');
   assert.equal(JSON.parse(memory.getItem('session:measures')).measurements[0].id, 'distance');
 
   const restored = createViewerSession(createViewer(), {
     storage,
     storageKeys: {
       annotations: 'notes',
+      assets: 'library',
       measurements: 'measures'
     }
   });
 
   assert.equal(restored.annotations.getState().activeId, 'note');
+  assert.equal(restored.assets.getActive().id, 'city');
   assert.equal(restored.measurements.get('distance').id, 'distance');
 
   const dispose = restored.bindStorage(storage, {
@@ -286,6 +305,53 @@ test('viewer session loads planned inputs through the editor', async () => {
   assert.deepEqual(changes.map((change) => change.action), ['load']);
   assert.equal(changes[0].plan, plan);
   assert.equal(session.getState().history.canUndo, true);
+});
+
+test('viewer session loads active catalog assets', async () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+  const changes = [];
+  const plan = {
+    inputType: 'url',
+    profile: {
+      kind: 'single-file'
+    },
+    renderer: 'playcanvas',
+    requestedRenderer: 'playcanvas',
+    shareable: true,
+    source: {
+      displayName: 'Sample',
+      url: 'assets/sample.sog'
+    },
+    streaming: false,
+    url: 'assets/sample.sog',
+    viewerOptions: {
+      unified: true
+    },
+    warnings: []
+  };
+
+  session.assets.set({
+    id: 'sample',
+    renderer: 'playcanvas',
+    url: 'assets/sample.sog'
+  });
+  session.addEventListener('change', (event) => changes.push(event.detail));
+
+  const result = await session.loadAsset('sample', {
+    planner: async (input, options) => {
+      assert.equal(input, 'assets/sample.sog');
+      assert.deepEqual(options, { renderer: 'playcanvas' });
+      return plan;
+    }
+  });
+
+  assert.equal(result, plan);
+  assert.deepEqual(viewer.loadedSources, [plan.source]);
+  assert.equal(viewer.getState().options.unified, true);
+  assert.deepEqual(changes.map((change) => change.action), ['load-asset']);
+  assert.equal(changes[0].id, 'sample');
+  assert.equal(changes[0].plan, plan);
 });
 
 test('viewer session reports invalid imports clearly', async () => {

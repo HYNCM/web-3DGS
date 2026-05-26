@@ -10,6 +10,7 @@ export * from './share.js';
 export * from './selections.js';
 export * from './measurements.js';
 export * from './annotations.js';
+export * from './catalog.js';
 export * from './interactions.js';
 export * from './session.js';
 export * from './runtime.js';

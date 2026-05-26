@@ -82,6 +82,11 @@ export {
 } from './annotations.js';
 
 export {
+  ViewerAssetCatalog,
+  createViewerAssetCatalog
+} from './catalog.js';
+
+export {
   ViewerInteractionController,
   createViewerInteractionController,
   getPointerPosition,

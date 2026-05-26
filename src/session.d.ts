@@ -1,4 +1,5 @@
 import type { ViewerAnnotationExport, ViewerAnnotationStore, ViewerAnnotationStoreSnapshot } from './annotations.js';
+import type { ViewerAssetCatalog, ViewerAssetCatalogExport, ViewerAssetCatalogSnapshot } from './catalog.js';
 import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
 import type { ViewerInteractionController, ViewerInteractionControllerOptions, ViewportLike } from './interactions.js';
 import type { ViewerMeasurementExport, ViewerMeasurementStore, ViewerMeasurementStoreSnapshot } from './measurements.js';
@@ -12,6 +13,7 @@ import type { SplatLoadPlan, SplatRenderer } from './assets.js';
 
 export type ViewerSessionStorageKeys = {
   annotations?: string;
+  assets?: string;
   measurements?: string;
   presets?: string;
   selections?: string;
@@ -19,6 +21,7 @@ export type ViewerSessionStorageKeys = {
 
 export type ViewerSessionControllerOptions<TState = unknown> = {
   annotationStore?: ViewerAnnotationStore;
+  assetCatalog?: ViewerAssetCatalog;
   editor?: ViewerEditorController<TState>;
   editorOptions?: ViewerEditorControllerOptions<TState>;
   interaction?: ViewerInteractionController;
@@ -38,6 +41,7 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
 
 export type ViewerSessionSnapshot<TState = unknown> = {
   annotations: ViewerAnnotationStoreSnapshot;
+  assets: ViewerAssetCatalogSnapshot;
   history: ViewerStateHistorySnapshot;
   measurements: ViewerMeasurementStoreSnapshot;
   overlays: ViewerOverlayProjectorState;
@@ -49,6 +53,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
 
 export type ViewerSessionExport<TState = unknown> = {
   annotations: ViewerAnnotationExport;
+  assets: ViewerAssetCatalogExport;
   measurements: ViewerMeasurementExport;
   presets: ViewerPresetExport<TState>;
   selections: ViewerSelectionExport;
@@ -65,6 +70,7 @@ export type ViewerSessionImportOptions = {
 export declare class ViewerSessionController<TState = unknown> extends EventTarget {
   constructor(viewer: ViewerLikeWithEditing<TState>, options?: ViewerSessionControllerOptions<TState>);
   annotations: ViewerAnnotationStore;
+  assets: ViewerAssetCatalog;
   editor: ViewerEditorController<TState>;
   interaction: ViewerInteractionController;
   measurements: ViewerMeasurementStore;
@@ -84,6 +90,12 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   savePreset(options?: { id?: string; name?: string }): ViewerPreset<TState>;
   applyPreset(id: string, options?: { load?: boolean }): Promise<unknown>;
   load(input: string | File, options?: {
+    capture?: boolean;
+    command?: string;
+    planner?: (input: string | File, options?: { renderer?: SplatRenderer | 'auto' }) => Promise<SplatLoadPlan>;
+    renderer?: SplatRenderer | 'auto';
+  }): Promise<SplatLoadPlan>;
+  loadAsset(id?: string | null, options?: {
     capture?: boolean;
     command?: string;
     planner?: (input: string | File, options?: { renderer?: SplatRenderer | 'auto' }) => Promise<SplatLoadPlan>;
