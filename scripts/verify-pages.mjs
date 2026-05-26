@@ -21,6 +21,7 @@ const requiredFiles = [
   'vendor/spark/spark.module.js.map',
   'vendor/web3dgs/index.js',
   'vendor/web3dgs/assets.js',
+  'vendor/web3dgs/playcanvas-viewer.js',
   'vendor/web3dgs/spark-viewer.js'
 ];
 
@@ -69,6 +70,7 @@ async function verifyImportMaps() {
   const sparkImportMap = parseImportMap(sparkHtml, 'spark.html');
 
   assertImport(playcanvasImportMap, 'playcanvas', './vendor/playcanvas/playcanvas.min.mjs', 'index.html');
+  assertImport(playcanvasImportMap, '@web3dgs/core', './vendor/web3dgs/index.js', 'index.html');
   assertImport(sparkImportMap, 'three', './vendor/three/three.module.js', 'spark.html');
   assertImport(sparkImportMap, 'three/addons/', './vendor/three/addons/', 'spark.html');
   assertImport(sparkImportMap, '@sparkjsdev/spark', './vendor/spark/spark.module.js', 'spark.html');
@@ -76,11 +78,20 @@ async function verifyImportMaps() {
 }
 
 async function verifyEntrypoints() {
+  const playcanvasAppSource = await readFile(resolve(publicRoot, 'app.js'), 'utf8');
   const appSource = await readFile(resolve(publicRoot, 'spark-app.js'), 'utf8');
   const librarySource = await readFile(resolve(publicRoot, 'vendor', 'web3dgs', 'index.js'), 'utf8');
 
+  if (!playcanvasAppSource.includes("from '@web3dgs/core'")) {
+    throw new Error('app.js must import from the library entry point.');
+  }
+
   if (!appSource.includes("from '@web3dgs/core'")) {
     throw new Error('spark-app.js must import from the library entry point.');
+  }
+
+  if (!librarySource.includes("from './playcanvas-viewer.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the PlayCanvas re-export.');
   }
 
   if (!librarySource.includes("from './spark-viewer.js'")) {

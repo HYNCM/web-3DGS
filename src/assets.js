@@ -1,4 +1,5 @@
 export const PLAYCANVAS_SPLAT_EXTENSIONS = ['.compressed.ply', '.sog', '.ply'];
+export const PLAYCANVAS_STREAMING_MANIFEST = 'lod-meta.json';
 export const SPARK_SPLAT_EXTENSIONS = ['.compressed.ply', '.sog', '.ply', '.splat', '.spz', '.ksplat', '.rad'];
 
 export function formatBytes(bytes) {
@@ -54,8 +55,43 @@ export function isSupportedSplatFile(file, extensions) {
   return !!file && extensions.includes(getFileExtension(file.name, extensions));
 }
 
+export function isPlayCanvasStreamingManifest(urlOrName) {
+  return getAssetNameFromUrl(urlOrName, '').toLowerCase() === PLAYCANVAS_STREAMING_MANIFEST;
+}
+
 export function isRadAsset(urlOrName) {
   return getFileExtension(urlOrName, SPARK_SPLAT_EXTENSIONS) === '.rad';
+}
+
+export function createPlayCanvasSourceFromFile(file) {
+  return {
+    displayName: `${file.name} (${formatBytes(file.size)})`,
+    file: {
+      contents: new Response(file),
+      filename: file.name,
+      url: file.name
+    },
+    kind: 'local',
+    name: file.name,
+    shareable: false
+  };
+}
+
+export function createPlayCanvasSourceFromUrl(url) {
+  const cleanUrl = sanitizeAssetUrl(url);
+  const name = getAssetNameFromUrl(cleanUrl, 'gsplat');
+
+  return {
+    displayName: cleanUrl,
+    file: {
+      filename: name,
+      url: cleanUrl
+    },
+    kind: isPlayCanvasStreamingManifest(cleanUrl) ? 'streaming' : 'single',
+    name,
+    shareable: true,
+    url: cleanUrl
+  };
 }
 
 export async function createSparkSourceFromFile(file) {

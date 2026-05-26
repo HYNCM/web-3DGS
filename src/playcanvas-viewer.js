@@ -1,0 +1,542 @@
+import {
+  Application,
+  Asset,
+  Color,
+  DEVICETYPE_WEBGL2,
+  DEVICETYPE_WEBGPU,
+  Entity,
+  FILLMODE_NONE,
+  GSPLAT_RENDERER_AUTO,
+  GSPLAT_RENDERER_COMPUTE,
+  GSPLAT_RENDERER_RASTER_CPU_SORT,
+  GSPLAT_RENDERER_RASTER_GPU_SORT,
+  RESOLUTION_AUTO,
+  Vec3,
+  createGraphicsDevice
+} from 'playcanvas';
+import {
+  createPlayCanvasSourceFromFile,
+  createPlayCanvasSourceFromUrl,
+  formatBytes
+} from './assets.js';
+
+export const PLAYCANVAS_RENDERER_MODES = ['auto', 'compute', 'gpu', 'cpu'];
+
+const rendererMap = new Map([
+  ['auto', GSPLAT_RENDERER_AUTO],
+  ['compute', GSPLAT_RENDERER_COMPUTE],
+  ['gpu', GSPLAT_RENDERER_RASTER_GPU_SORT],
+  ['cpu', GSPLAT_RENDERER_RASTER_CPU_SORT]
+]);
+
+const defaultPlayCanvasOptions = {
+  background: [0.04, 0.04, 0.035],
+  camera: {
+    farClip: 1000,
+    fov: 58,
+    nearClip: 0.01
+  },
+  colorizeLod: false,
+  deviceTypes: [DEVICETYPE_WEBGPU, DEVICETYPE_WEBGL2],
+  enableControls: true,
+  highQualitySH: true,
+  lodBaseDistance: 5,
+  lodMultiplier: 3,
+  minContribution: 0.002,
+  rendererMode: 'auto',
+  splatBudget: 4000000,
+  splatEuler: [0, 0, 180],
+  splatPosition: [0, 0, 0],
+  splatScale: [1, 1, 1],
+  unified: true
+};
+
+const defaultOrbit = {
+  distance: 4.4,
+  pitch: -0.24,
+  target: [0, 0, 0],
+  yaw: 0.55
+};
+
+function normalizeVector3(value, fallback) {
+  const source = Array.isArray(value) ? value : fallback;
+
+  return [0, 1, 2].map((index) => {
+    const number = Number(source[index]);
+    return Number.isFinite(number) ? number : fallback[index];
+  });
+}
+
+function mergePlayCanvasOptions(options = {}) {
+  const merged = {
+    ...defaultPlayCanvasOptions,
+    ...options,
+    camera: {
+      ...defaultPlayCanvasOptions.camera,
+      ...(options.camera ?? {})
+    }
+  };
+
+  return {
+    ...merged,
+    background: normalizeVector3(merged.background, defaultPlayCanvasOptions.background),
+    splatEuler: normalizeVector3(merged.splatEuler, defaultPlayCanvasOptions.splatEuler),
+    splatPosition: normalizeVector3(merged.splatPosition, defaultPlayCanvasOptions.splatPosition),
+    splatScale: normalizeVector3(merged.splatScale, defaultPlayCanvasOptions.splatScale)
+  };
+}
+
+function cloneSource(source) {
+  return {
+    displayName: source.displayName,
+    file: source.file,
+    kind: source.kind,
+    name: source.name,
+    shareable: !!source.shareable,
+    url: source.url
+  };
+}
+
+function createDetailEvent(type, detail) {
+  if (typeof CustomEvent === 'function') {
+    return new CustomEvent(type, { detail });
+  }
+
+  const event = new Event(type);
+  event.detail = detail;
+  return event;
+}
+
+function isStreamingResource(resource) {
+  return !!resource?.octree;
+}
+
+function getOrbitState(orbit = {}) {
+  const target = orbit.target ?? defaultOrbit.target;
+
+  return {
+    distance: orbit.distance ?? defaultOrbit.distance,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    mode: 'orbit',
+    pitch: orbit.pitch ?? defaultOrbit.pitch,
+    target: new Vec3(target[0], target[1], target[2]),
+    yaw: orbit.yaw ?? defaultOrbit.yaw
+  };
+}
+
+export class PlayCanvasGsplatViewer extends EventTarget {
+  constructor({
+    canvas,
+    onStatus,
+    onMetrics,
+    orbit,
+    ...options
+  }) {
+    super();
+
+    if (!canvas) {
+      throw new Error('PlayCanvasGsplatViewer requires a canvas.');
+    }
+
+    this.canvas = canvas;
+    this.options = mergePlayCanvasOptions(options);
+    this.onStatus = onStatus;
+    this.onMetrics = onMetrics;
+    this.app = null;
+    this.asset = null;
+    this.camera = null;
+    this.controlCleanups = [];
+    this.currentSource = null;
+    this.loadToken = 0;
+    this.metricsTimer = 0;
+    this.orbit = getOrbitState(orbit);
+    this.resizeObserver = null;
+    this.splat = null;
+  }
+
+  async boot() {
+    this.emitStatus('Starting graphics device', 'loading');
+
+    const graphicsDevice = await createGraphicsDevice(this.canvas, {
+      antialias: false,
+      depth: true,
+      deviceTypes: this.options.deviceTypes,
+      powerPreference: 'high-performance'
+    });
+
+    const app = new Application(this.canvas, { graphicsDevice });
+    this.app = app;
+    app.setCanvasFillMode(FILLMODE_NONE);
+    app.setCanvasResolution(RESOLUTION_AUTO);
+    app.start();
+
+    this.createCamera();
+
+    if (this.options.enableControls) {
+      this.bindOrbitControls();
+    }
+
+    this.applyOptions();
+    this.resize();
+
+    if (typeof ResizeObserver === 'function') {
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(this.canvas.parentElement ?? this.canvas);
+    }
+
+    this.metricsTimer = globalThis.setInterval(() => this.updateMetrics(), 500);
+    this.emitStatus(`Backend ${app.graphicsDevice.deviceType}`, 'ready');
+    this.updateMetrics();
+    return this;
+  }
+
+  async loadUrl(url) {
+    return this.load(createPlayCanvasSourceFromUrl(url));
+  }
+
+  async loadFile(file) {
+    return this.load(createPlayCanvasSourceFromFile(file));
+  }
+
+  async reload() {
+    if (!this.currentSource) {
+      this.applyOptions();
+      return null;
+    }
+
+    return this.load(cloneSource(this.currentSource));
+  }
+
+  async load(source) {
+    if (!this.app) {
+      throw new Error('PlayCanvasGsplatViewer must boot before loading assets.');
+    }
+
+    if (!source?.file?.url) {
+      throw new Error('PlayCanvasGsplatViewer.load requires a source with file.url.');
+    }
+
+    const loadToken = this.loadToken + 1;
+    this.loadToken = loadToken;
+    this.currentSource = cloneSource(source);
+    this.emitStatus(`Loading ${source.displayName}`, 'loading');
+
+    try {
+      this.clear();
+
+      const asset = new Asset(source.name, 'gsplat', source.file);
+      const onProgress = (received, total) => {
+        if (total > 0) {
+          const percent = Math.min(100, Math.round((received / total) * 100));
+          this.emitStatus(`Loading ${source.displayName}: ${percent}%`, 'loading');
+        } else if (received > 0) {
+          this.emitStatus(`Loading ${source.displayName}: ${formatBytes(received)}`, 'loading');
+        }
+      };
+
+      asset.on('progress', onProgress);
+      this.app.assets.add(asset);
+      this.asset = asset;
+
+      await new Promise((resolve, reject) => {
+        asset.once('load', resolve);
+        asset.once('error', reject);
+        this.app.assets.load(asset);
+      });
+
+      asset.off('progress', onProgress);
+
+      if (loadToken !== this.loadToken || this.asset !== asset) {
+        this.unloadAsset(asset);
+        return null;
+      }
+
+      const streaming = source.kind === 'streaming' || isStreamingResource(asset.resource);
+      const splat = new Entity('GSplat');
+      splat.addComponent('gsplat', {
+        asset,
+        highQualitySH: this.options.highQualitySH,
+        lodBaseDistance: this.options.lodBaseDistance,
+        lodMultiplier: this.options.lodMultiplier,
+        unified: streaming || this.options.unified
+      });
+
+      this.app.root.addChild(splat);
+      this.splat = splat;
+      this.applySplatTransform();
+      this.applyOptions();
+      this.emitStatus(streaming ? 'LOD metadata loaded' : 'Asset loaded', 'loaded');
+      this.dispatchEvent(createDetailEvent('load', { asset, source, splat }));
+      return splat;
+    } catch (error) {
+      if (loadToken === this.loadToken) {
+        this.clear();
+        this.currentSource = null;
+      }
+      this.emitStatus(error?.message ? `Load failed: ${error.message}` : 'Load failed', 'error', error);
+      this.dispatchEvent(createDetailEvent('error', { error, source }));
+      throw error;
+    } finally {
+      if (loadToken === this.loadToken) {
+        this.updateMetrics();
+      }
+    }
+  }
+
+  setOptions(options = {}) {
+    this.options = mergePlayCanvasOptions({
+      ...this.options,
+      ...options,
+      camera: {
+        ...this.options.camera,
+        ...(options.camera ?? {})
+      }
+    });
+    this.applyOptions();
+    return this;
+  }
+
+  setTransform(transform = {}) {
+    const options = {};
+
+    if (transform.position !== undefined) {
+      options.splatPosition = transform.position;
+    }
+
+    if (transform.euler !== undefined) {
+      options.splatEuler = transform.euler;
+    }
+
+    if (transform.scale !== undefined) {
+      options.splatScale = transform.scale;
+    }
+
+    return this.setOptions(options);
+  }
+
+  getTransform() {
+    return {
+      euler: [...this.options.splatEuler],
+      position: [...this.options.splatPosition],
+      scale: [...this.options.splatScale]
+    };
+  }
+
+  applyOptions() {
+    this.applySplatTransform();
+
+    if (!this.app?.scene?.gsplat) {
+      this.updateMetrics();
+      return;
+    }
+
+    const params = this.app.scene.gsplat;
+    const streaming = this.isStreaming();
+
+    params.renderer = rendererMap.get(this.options.rendererMode) ?? GSPLAT_RENDERER_AUTO;
+    params.splatBudget = this.options.splatBudget;
+    params.minContribution = this.options.minContribution;
+    params.colorizeLod = this.options.colorizeLod;
+
+    if (this.splat?.gsplat) {
+      this.splat.gsplat.unified = streaming || this.options.unified;
+      this.splat.gsplat.highQualitySH = this.options.highQualitySH;
+      this.splat.gsplat.lodBaseDistance = this.options.lodBaseDistance;
+      this.splat.gsplat.lodMultiplier = this.options.lodMultiplier;
+    }
+
+    this.updateMetrics();
+  }
+
+  applySplatTransform() {
+    if (!this.splat) {
+      return;
+    }
+
+    this.splat.setLocalPosition(...this.options.splatPosition);
+    this.splat.setLocalEulerAngles(...this.options.splatEuler);
+    this.splat.setLocalScale(...this.options.splatScale);
+  }
+
+  createCamera() {
+    const camera = new Entity('Camera');
+    const [r, g, b] = this.options.background;
+
+    camera.addComponent('camera', {
+      clearColor: new Color(r, g, b),
+      farClip: this.options.camera.farClip,
+      fov: this.options.camera.fov,
+      nearClip: this.options.camera.nearClip
+    });
+
+    this.app.root.addChild(camera);
+    this.camera = camera;
+    this.updateCamera();
+  }
+
+  bindOrbitControls() {
+    const onContextMenu = (event) => event.preventDefault();
+    const onPointerDown = (event) => {
+      event.preventDefault();
+      this.orbit.dragging = true;
+      this.orbit.lastX = event.clientX;
+      this.orbit.lastY = event.clientY;
+      this.orbit.mode = event.button === 2 || event.shiftKey ? 'pan' : 'orbit';
+      this.canvas.setPointerCapture?.(event.pointerId);
+    };
+    const onPointerUp = (event) => {
+      this.orbit.dragging = false;
+      this.canvas.releasePointerCapture?.(event.pointerId);
+    };
+    const onPointerMove = (event) => {
+      if (!this.orbit.dragging) {
+        return;
+      }
+
+      event.preventDefault();
+      const dx = event.clientX - this.orbit.lastX;
+      const dy = event.clientY - this.orbit.lastY;
+      this.orbit.lastX = event.clientX;
+      this.orbit.lastY = event.clientY;
+
+      if (this.orbit.mode === 'pan') {
+        const panScale = this.orbit.distance * 0.0014;
+        this.orbit.target.x -= Math.cos(this.orbit.yaw) * dx * panScale;
+        this.orbit.target.z += Math.sin(this.orbit.yaw) * dx * panScale;
+        this.orbit.target.y += dy * panScale;
+      } else {
+        this.orbit.yaw -= dx * 0.006;
+        this.orbit.pitch = Math.max(-1.35, Math.min(1.35, this.orbit.pitch + dy * 0.006));
+      }
+
+      this.updateCamera();
+    };
+    const onWheel = (event) => {
+      event.preventDefault();
+      const scale = event.deltaY > 0 ? 1.12 : 0.89;
+      this.orbit.distance = Math.max(0.15, Math.min(80, this.orbit.distance * scale));
+      this.updateCamera();
+    };
+
+    this.canvas.addEventListener('contextmenu', onContextMenu);
+    this.canvas.addEventListener('pointerdown', onPointerDown);
+    this.canvas.addEventListener('pointerup', onPointerUp);
+    this.canvas.addEventListener('pointercancel', onPointerUp);
+    this.canvas.addEventListener('pointermove', onPointerMove);
+    this.canvas.addEventListener('wheel', onWheel, { passive: false });
+
+    this.controlCleanups.push(
+      () => this.canvas.removeEventListener('contextmenu', onContextMenu),
+      () => this.canvas.removeEventListener('pointerdown', onPointerDown),
+      () => this.canvas.removeEventListener('pointerup', onPointerUp),
+      () => this.canvas.removeEventListener('pointercancel', onPointerUp),
+      () => this.canvas.removeEventListener('pointermove', onPointerMove),
+      () => this.canvas.removeEventListener('wheel', onWheel)
+    );
+  }
+
+  resize() {
+    if (!this.app) {
+      return;
+    }
+
+    const parent = this.canvas.parentElement ?? this.canvas;
+    const width = Math.max(1, Math.floor(parent.clientWidth));
+    const height = Math.max(1, Math.floor(parent.clientHeight));
+    this.app.resizeCanvas(width, height);
+  }
+
+  updateCamera() {
+    if (!this.camera) {
+      return;
+    }
+
+    const { distance, pitch, target, yaw } = this.orbit;
+    const cosPitch = Math.cos(pitch);
+    const x = target.x + Math.sin(yaw) * cosPitch * distance;
+    const y = target.y + Math.sin(pitch) * distance;
+    const z = target.z + Math.cos(yaw) * cosPitch * distance;
+
+    this.camera.setPosition(x, y, z);
+    this.camera.lookAt(target);
+  }
+
+  clear() {
+    if (this.splat) {
+      this.splat.destroy();
+      this.splat = null;
+    }
+
+    if (this.asset) {
+      this.unloadAsset(this.asset);
+      this.asset = null;
+    }
+
+    this.updateMetrics();
+  }
+
+  unloadAsset(asset) {
+    this.app?.assets.remove(asset);
+    asset.unload();
+  }
+
+  isStreaming() {
+    return this.currentSource?.kind === 'streaming' || isStreamingResource(this.asset?.resource);
+  }
+
+  getMetrics() {
+    const octree = this.asset?.resource?.octree;
+    const gsplat = this.app?.scene?.gsplat;
+    const streaming = this.isStreaming();
+    let stream = streaming ? 'LOD metadata' : 'Single asset';
+    let chunks = '-';
+
+    if (octree) {
+      const totalFiles = octree.files.length + (octree.environmentUrl ? 1 : 0);
+      const loadedFiles = octree.fileResources.size + (octree.environmentResource ? 1 : 0);
+      stream = `${octree.lodLevels} LOD / ${octree.nodes.length} nodes`;
+      chunks = `${loadedFiles}/${totalFiles} loaded`;
+    }
+
+    return {
+      asset: this.currentSource?.displayName ?? 'None',
+      chunks,
+      device: this.app?.graphicsDevice?.deviceType ?? 'Unknown',
+      mode: gsplat?.currentRenderer?.name ?? this.options.rendererMode,
+      renderer: 'PlayCanvas GSplat',
+      stream,
+      streaming,
+      webgpu: globalThis.navigator?.gpu ? 'Available' : 'Unavailable'
+    };
+  }
+
+  updateMetrics() {
+    const metrics = this.getMetrics();
+    this.onMetrics?.(metrics);
+    this.dispatchEvent(createDetailEvent('metrics', metrics));
+  }
+
+  emitStatus(message, phase, error) {
+    const detail = { error, message, phase };
+    this.onStatus?.(detail);
+    this.dispatchEvent(createDetailEvent('status', detail));
+  }
+
+  dispose() {
+    globalThis.clearInterval(this.metricsTimer);
+    this.resizeObserver?.disconnect();
+    this.controlCleanups.splice(0).forEach((cleanup) => cleanup());
+    this.clear();
+    this.camera?.destroy();
+    this.camera = null;
+    this.app?.destroy?.();
+    this.app = null;
+  }
+}
+
+export async function createPlayCanvasGsplatViewer(options) {
+  const viewer = new PlayCanvasGsplatViewer(options);
+  return viewer.boot();
+}

@@ -20,13 +20,14 @@ Raw `.ply` or training outputs stay outside the published delivery path. They ar
 
 ## Viewer contract
 
-The first implementation exposes a minimal viewer contract:
+The PlayCanvas library adapter exposes a minimal viewer contract:
 
 - `assetUrl`: URL to `.sog`, `.ply`, or `lod-meta.json`.
 - `localFile`: optional user-selected `.sog`, `.ply`, or `.compressed.ply` file.
 - `renderer`: automatic, compute, GPU-sort, or CPU-sort preference.
 - `splatBudget`: upper bound for active splats.
 - `minContribution`: contribution threshold for renderer-side culling.
+- `splatPosition` / `splatEuler` / `splatScale`: model transform controls.
 - `unified`: enable PlayCanvas unified GSplat renderer for LOD/streaming assets.
 - `highQualitySH`: use higher-quality spherical harmonics when supported.
 

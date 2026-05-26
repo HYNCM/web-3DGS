@@ -5,9 +5,53 @@ This project is intended to be a library first and a demo second. Application co
 ## Runtime Layers
 
 - `src/assets.js`: format constants, URL/file helpers, and small display formatters.
+- `src/playcanvas-viewer.js`: PlayCanvas Engine GSplat viewer lifecycle.
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/index.js`: stable public entry point.
 - `public/*.js`: demo-only UI adapters.
+
+## PlayCanvas Viewer
+
+Create a PlayCanvas viewer with a canvas and load a browser-ready SOG or GSplat octree manifest:
+
+```js
+import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
+
+const viewer = await createPlayCanvasGsplatViewer({
+  canvas,
+  rendererMode: 'auto',
+  splatBudget: 4000000,
+  unified: true
+});
+
+await viewer.loadUrl('/assets/sample.sog');
+```
+
+Useful options:
+
+- `rendererMode`: `auto`, `compute`, `gpu`, or `cpu`.
+- `splatBudget`: upper bound for active splats.
+- `minContribution`: renderer-side culling threshold.
+- `splatPosition` / `splatEuler` / `splatScale`: initial model transform.
+- `unified`: enable the PlayCanvas unified GSplat renderer.
+- `highQualitySH`: use high-quality spherical harmonics when supported.
+- `lodBaseDistance` / `lodMultiplier`: tune octree LOD selection.
+- `onStatus`: receive ready, load, and error status messages.
+- `onMetrics`: receive device, renderer, active asset, stream, and chunk status.
+
+`loadUrl(url)` accepts single assets and `lod-meta.json` streaming manifests. `loadFile(file)` is intended for single local `.sog`, `.ply`, or `.compressed.ply` inspection.
+
+Runtime transform edits are available without reloading the asset:
+
+```js
+viewer.setTransform({
+  position: [0, -0.2, 0],
+  euler: [0, 0, 180],
+  scale: [1.2, 1.2, 1.2]
+});
+
+console.log(viewer.getTransform());
+```
 
 ## Spark Viewer
 
@@ -68,6 +112,7 @@ The package exposes smaller import surfaces for application bundles:
 
 ```js
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
+import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 ```
 

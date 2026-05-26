@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   PLAYCANVAS_SPLAT_EXTENSIONS,
+  PLAYCANVAS_STREAMING_MANIFEST,
   SPARK_SPLAT_EXTENSIONS,
+  createPlayCanvasSourceFromFile,
+  createPlayCanvasSourceFromUrl,
   createSparkSourceFromFile,
   createSparkSourceFromUrl,
   formatBytes,
@@ -10,6 +13,7 @@ import {
   formatSplatBudget,
   getAssetNameFromUrl,
   getFileExtension,
+  isPlayCanvasStreamingManifest,
   isRadAsset,
   isSupportedSplatFile,
   sanitizeAssetUrl
@@ -17,6 +21,7 @@ import {
 
 test('extension lists keep compound splat extensions before shorter suffixes', () => {
   assert.equal(PLAYCANVAS_SPLAT_EXTENSIONS[0], '.compressed.ply');
+  assert.equal(PLAYCANVAS_STREAMING_MANIFEST, 'lod-meta.json');
   assert.equal(SPARK_SPLAT_EXTENSIONS[0], '.compressed.ply');
   assert.equal(getFileExtension('capture.compressed.ply', SPARK_SPLAT_EXTENSIONS), '.compressed.ply');
   assert.equal(getFileExtension('capture.PLY', SPARK_SPLAT_EXTENSIONS), '.ply');
@@ -33,6 +38,35 @@ test('asset URL helpers sanitize labels and derive readable names', () => {
     name: 'city.rad',
     shareable: true,
     url: '/assets/city.rad?lod=1'
+  });
+});
+
+test('PlayCanvas source helpers classify single, streaming, and local assets', () => {
+  assert.equal(isPlayCanvasStreamingManifest('/assets/world/lod-meta.json?version=1'), true);
+  assert.equal(isPlayCanvasStreamingManifest('/assets/world/sample.sog'), false);
+
+  assert.deepEqual(createPlayCanvasSourceFromUrl('  /assets/sample.sog  '), {
+    displayName: '/assets/sample.sog',
+    file: {
+      filename: 'sample.sog',
+      url: '/assets/sample.sog'
+    },
+    kind: 'single',
+    name: 'sample.sog',
+    shareable: true,
+    url: '/assets/sample.sog'
+  });
+
+  assert.deepEqual(createPlayCanvasSourceFromUrl('/assets/world/lod-meta.json?version=1'), {
+    displayName: '/assets/world/lod-meta.json?version=1',
+    file: {
+      filename: 'lod-meta.json',
+      url: '/assets/world/lod-meta.json?version=1'
+    },
+    kind: 'streaming',
+    name: 'lod-meta.json',
+    shareable: true,
+    url: '/assets/world/lod-meta.json?version=1'
   });
 });
 
@@ -61,5 +95,20 @@ test('Spark file helpers validate supported assets and preserve local bytes', as
   assert.equal(source.displayName, 'scan.SPZ (4 B)');
   assert.deepEqual([...source.fileBytes], [1, 2, 3, 4]);
   assert.equal(source.name, 'scan.SPZ');
+  assert.equal(source.shareable, false);
+});
+
+test('PlayCanvas file helpers validate supported files and preserve local file handles', () => {
+  const file = new File([new Uint8Array([5, 6])], 'local.sog');
+  const source = createPlayCanvasSourceFromFile(file);
+
+  assert.equal(isSupportedSplatFile(file, PLAYCANVAS_SPLAT_EXTENSIONS), true);
+  assert.equal(isSupportedSplatFile(new File([], 'scene.ksplat'), PLAYCANVAS_SPLAT_EXTENSIONS), false);
+  assert.equal(source.displayName, 'local.sog (2 B)');
+  assert.equal(source.file.filename, 'local.sog');
+  assert.equal(source.file.url, 'local.sog');
+  assert.equal(source.file.contents instanceof Response, true);
+  assert.equal(source.kind, 'local');
+  assert.equal(source.name, 'local.sog');
   assert.equal(source.shareable, false);
 });

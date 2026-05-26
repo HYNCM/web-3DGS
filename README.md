@@ -28,6 +28,28 @@ http://127.0.0.1:5173
 
 Open the PlayCanvas viewer at `/` and the Spark viewer at `/spark.html`.
 
+## PlayCanvas Viewer API
+
+```js
+import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
+
+const viewer = await createPlayCanvasGsplatViewer({
+  canvas: document.querySelector('canvas'),
+  rendererMode: 'auto',
+  splatBudget: 4000000,
+  onMetrics: (metrics) => console.table(metrics)
+});
+
+await viewer.loadUrl('/assets/sample.sog');
+viewer.setTransform({
+  position: [0, -0.2, 0],
+  scale: [1.2, 1.2, 1.2]
+});
+```
+
+PlayCanvas mode is the primary path for browser-ready `.sog` scenes and PlayCanvas GSplat octree manifests named `lod-meta.json`. Use `loadFile(file)` for local `.sog`, `.ply`, or `.compressed.ply` inspection without uploading the file.
+Use `setTransform({ position, euler, scale })` for lightweight runtime editing of the loaded splat entity.
+
 ## Spark Viewer API
 
 ```js
@@ -60,8 +82,11 @@ Local file loading is intended for single-file assets. Chunked `.rad` scenes wit
 
 ```js
 import {
+  PlayCanvasGsplatViewer,
   SparkGsplatViewer,
+  createPlayCanvasGsplatViewer,
   createSparkGsplatViewer,
+  createPlayCanvasSourceFromUrl,
   createSparkSourceFromFile,
   createSparkSourceFromUrl,
   SPARK_SPLAT_EXTENSIONS,
@@ -72,6 +97,7 @@ import {
 Subpath exports are available for smaller imports:
 
 ```js
+import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { isSupportedSplatFile } from '@web3dgs/core/assets';
 ```

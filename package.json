@@ -22,6 +22,10 @@
       "types": "./src/assets.d.ts",
       "import": "./src/assets.js"
     },
+    "./playcanvas": {
+      "types": "./src/playcanvas-viewer.d.ts",
+      "import": "./src/playcanvas-viewer.js"
+    },
     "./spark": {
       "types": "./src/spark-viewer.d.ts",
       "import": "./src/spark-viewer.js"
@@ -45,7 +49,7 @@
     "prepare:pages": "node scripts/prepare-pages.mjs",
     "verify:pages": "node scripts/verify-pages.mjs",
     "start": "node scripts/serve.mjs",
-    "check": "node --check scripts/serve.mjs && node --check scripts/prepare-pages.mjs && node --check scripts/verify-pages.mjs && node --check src/assets.js && node --check src/spark-viewer.js && node --check src/index.js && node --check public/app.js && node --check public/spark-app.js",
+    "check": "node --check scripts/serve.mjs && node --check scripts/prepare-pages.mjs && node --check scripts/verify-pages.mjs && node --check src/assets.js && node --check src/playcanvas-viewer.js && node --check src/spark-viewer.js && node --check src/index.js && node --check public/app.js && node --check public/spark-app.js",
     "test": "node --test test/*.test.mjs",
     "verify": "npm run check && npm test && npm run prepare:pages && npm run verify:pages && npm run pack:dry",
     "pack:dry": "npm pack --dry-run"

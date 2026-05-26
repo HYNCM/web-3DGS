@@ -1,6 +1,9 @@
 export {
   PLAYCANVAS_SPLAT_EXTENSIONS,
+  PLAYCANVAS_STREAMING_MANIFEST,
   SPARK_SPLAT_EXTENSIONS,
+  createPlayCanvasSourceFromFile,
+  createPlayCanvasSourceFromUrl,
   createSparkSourceFromFile,
   createSparkSourceFromUrl,
   formatBytes,
@@ -8,10 +11,17 @@ export {
   formatSplatBudget,
   getAssetNameFromUrl,
   getFileExtension,
+  isPlayCanvasStreamingManifest,
   isRadAsset,
   isSupportedSplatFile,
   sanitizeAssetUrl
 } from './assets.js';
+
+export {
+  PLAYCANVAS_RENDERER_MODES,
+  PlayCanvasGsplatViewer,
+  createPlayCanvasGsplatViewer
+} from './playcanvas-viewer.js';
 
 export {
   SPARK_LOD_MODES,
