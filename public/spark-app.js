@@ -2,6 +2,7 @@ import {
   SPARK_SPLAT_EXTENSIONS,
   createSparkSourceFromUrl,
   createSparkGsplatViewer,
+  createViewerStateHistory,
   formatBytes,
   formatSplatBudget,
   isSupportedSplatFile
@@ -31,6 +32,7 @@ const elements = {
   rendererMetric: document.querySelector('#sparkRendererMetric'),
   renderScale: document.querySelector('#sparkRenderScale'),
   renderScaleValue: document.querySelector('#sparkRenderScaleValue'),
+  redoState: document.querySelector('#sparkRedoState'),
   resetView: document.querySelector('#sparkResetView'),
   rotateToggle: document.querySelector('#sparkRotateToggle'),
   splatPositionY: document.querySelector('#sparkPositionY'),
@@ -38,10 +40,13 @@ const elements = {
   splatScale: document.querySelector('#sparkSplatScale'),
   splatScaleValue: document.querySelector('#sparkSplatScaleValue'),
   splatMetric: document.querySelector('#sparkSplatMetric'),
+  undoState: document.querySelector('#sparkUndoState'),
   viewport: document.querySelector('#sparkViewport')
 };
 
 let viewer = null;
+const history = createViewerStateHistory({ limit: 80 });
+let controlsLoading = false;
 
 function setStatus(message, isError = false) {
   elements.loadState.textContent = message;
@@ -76,6 +81,11 @@ function updateRangeLabels() {
   elements.renderScaleValue.textContent = Number(elements.renderScale.value).toFixed(1);
   elements.splatPositionYValue.textContent = Number(elements.splatPositionY.value).toFixed(2);
   elements.splatScaleValue.textContent = Number(elements.splatScale.value).toFixed(2);
+}
+
+function updateHistoryControls() {
+  elements.undoState.disabled = controlsLoading || !history.canUndo();
+  elements.redoState.disabled = controlsLoading || !history.canRedo();
 }
 
 function getViewerOptions() {
@@ -142,11 +152,13 @@ async function readStateFromClipboard() {
 }
 
 function setLoadingControls(isLoading) {
+  controlsLoading = isLoading;
   elements.assetUrl.disabled = isLoading;
   elements.assetFile.disabled = isLoading;
   elements.assetForm.querySelectorAll('button').forEach((button) => {
     button.disabled = isLoading;
   });
+  updateHistoryControls();
 }
 
 async function loadSparkSource(source) {
@@ -155,6 +167,8 @@ async function loadSparkSource(source) {
 
   try {
     await viewer.load(source);
+    history.captureFrom(viewer);
+    updateHistoryControls();
 
     if (source.shareable) {
       updateAssetQuery(source.url);
@@ -183,6 +197,8 @@ async function loadLocalFile(file) {
   try {
     setLoadingControls(true);
     await viewer.loadFile(file);
+    history.captureFrom(viewer);
+    updateHistoryControls();
   } catch (error) {
     console.error(error);
   } finally {
@@ -209,6 +225,8 @@ async function boot() {
         setStatus(message, phase === 'error');
       }
     });
+    history.captureFrom(viewer);
+    updateHistoryControls();
     setBackendStatus('Spark 2.0 ready');
     return true;
   } catch (error) {
@@ -235,6 +253,8 @@ elements.resetView.addEventListener('click', () => {
     position: [0, 0.1, 4.2],
     target: [0, -0.15, -1.8]
   });
+  history.captureFrom(viewer);
+  updateHistoryControls();
 });
 
 elements.copyState.addEventListener('click', async () => {
@@ -252,6 +272,8 @@ elements.applyState.addEventListener('click', async () => {
     const state = await readStateFromClipboard();
     syncControlsFromState(state);
     await viewer.applyState(state, { load: true });
+    history.captureFrom(viewer);
+    updateHistoryControls();
 
     if (state.source?.url) {
       updateAssetQuery(state.source.url);
@@ -262,6 +284,18 @@ elements.applyState.addEventListener('click', async () => {
     console.error(error);
     setStatus('Apply state failed', true);
   }
+});
+
+elements.undoState.addEventListener('click', async () => {
+  await history.undo(viewer);
+  syncControlsFromState(viewer.getState());
+  updateHistoryControls();
+});
+
+elements.redoState.addEventListener('click', async () => {
+  await history.redo(viewer);
+  syncControlsFromState(viewer.getState());
+  updateHistoryControls();
 });
 
 elements.assetFile.addEventListener('change', (event) => {
@@ -297,6 +331,8 @@ elements.dropZone.addEventListener('drop', (event) => {
   control.addEventListener('input', () => {
     updateRangeLabels();
     viewer?.setOptions(getViewerOptions());
+    history.captureFrom(viewer);
+    updateHistoryControls();
   });
 });
 
@@ -307,6 +343,8 @@ elements.dropZone.addEventListener('drop', (event) => {
   control.addEventListener('change', async () => {
     viewer?.setOptions(getViewerOptions());
     await viewer?.reload();
+    history.captureFrom(viewer);
+    updateHistoryControls();
   });
 });
 

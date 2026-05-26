@@ -3,6 +3,7 @@ import {
   createPlayCanvasGsplatViewer,
   createPlayCanvasSourceFromFile,
   createPlayCanvasSourceFromUrl,
+  createViewerStateHistory,
   formatBytes,
   formatSplatBudget,
   isSupportedSplatFile
@@ -44,12 +45,16 @@ const elements = {
   splatScaleValue: document.querySelector('#splatScaleValue'),
   streamMetric: document.querySelector('#streamMetric'),
   streamingDemoAsset: document.querySelector('#streamingDemoAsset'),
+  redoState: document.querySelector('#redoState'),
+  undoState: document.querySelector('#undoState'),
   unifiedToggle: document.querySelector('#unifiedToggle'),
   viewport: document.querySelector('#viewport'),
   webgpuMetric: document.querySelector('#webgpuMetric')
 };
 
 let viewer = null;
+const history = createViewerStateHistory({ limit: 80 });
+let controlsLoading = false;
 
 function setStatus(message, isError = false) {
   elements.loadState.textContent = message;
@@ -85,6 +90,11 @@ function updateRangeLabels() {
   elements.lodMultiplierValue.textContent = Number(elements.lodMultiplier.value).toFixed(1);
   elements.splatPositionYValue.textContent = Number(elements.splatPositionY.value).toFixed(2);
   elements.splatScaleValue.textContent = Number(elements.splatScale.value).toFixed(2);
+}
+
+function updateHistoryControls() {
+  elements.undoState.disabled = controlsLoading || !history.canUndo();
+  elements.redoState.disabled = controlsLoading || !history.canRedo();
 }
 
 function getViewerOptions() {
@@ -161,11 +171,13 @@ async function readStateFromClipboard() {
 }
 
 function setLoadingControls(isLoading) {
+  controlsLoading = isLoading;
   elements.assetUrl.disabled = isLoading;
   elements.assetFile.disabled = isLoading;
   elements.assetForm.querySelectorAll('button').forEach((button) => {
     button.disabled = isLoading;
   });
+  updateHistoryControls();
 }
 
 function updateMetrics(metrics) {
@@ -189,6 +201,8 @@ async function loadPlayCanvasSource(source) {
 
   try {
     await viewer.load(source);
+    history.captureFrom(viewer);
+    updateHistoryControls();
 
     if (source.shareable) {
       updateAssetQuery(source.url ?? source.file.url);
@@ -237,6 +251,8 @@ async function boot() {
         }
       }
     });
+    history.captureFrom(viewer);
+    updateHistoryControls();
     return true;
   } catch (error) {
     console.error(error);
@@ -268,6 +284,8 @@ elements.resetView.addEventListener('click', () => {
     target: [0, 0, 0],
     yaw: 0.55
   });
+  history.captureFrom(viewer);
+  updateHistoryControls();
 });
 
 elements.copyState.addEventListener('click', async () => {
@@ -285,6 +303,8 @@ elements.applyState.addEventListener('click', async () => {
     const state = await readStateFromClipboard();
     syncControlsFromState(state);
     await viewer.applyState(state, { load: true });
+    history.captureFrom(viewer);
+    updateHistoryControls();
 
     if (state.source?.url) {
       updateAssetQuery(state.source.url);
@@ -295,6 +315,18 @@ elements.applyState.addEventListener('click', async () => {
     console.error(error);
     setStatus('Apply state failed', true);
   }
+});
+
+elements.undoState.addEventListener('click', async () => {
+  await history.undo(viewer);
+  syncControlsFromState(viewer.getState());
+  updateHistoryControls();
+});
+
+elements.redoState.addEventListener('click', async () => {
+  await history.redo(viewer);
+  syncControlsFromState(viewer.getState());
+  updateHistoryControls();
 });
 
 elements.assetFile.addEventListener('change', (event) => {
@@ -334,6 +366,8 @@ elements.dropZone.addEventListener('drop', (event) => {
   control.addEventListener('input', () => {
     updateRangeLabels();
     viewer?.setOptions(getViewerOptions());
+    history.captureFrom(viewer);
+    updateHistoryControls();
   });
 });
 

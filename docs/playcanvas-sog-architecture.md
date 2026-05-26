@@ -59,6 +59,10 @@ Both runtime adapters expose serializable viewer state:
 
 Use `getState()` to capture presets, share links, editor history entries, or screenshot fixtures. Use `applyState(state, { load: true })` when the state should reload its shareable URL asset.
 
+`ViewerStateHistory` is intentionally a separate utility layered on top of
+`getState()` / `applyState()`. It owns bounded undo/redo stacks for host
+editors without coupling history policy to either renderer adapter.
+
 ## Asset pipeline
 
 1. Keep the original training output as the source of truth.

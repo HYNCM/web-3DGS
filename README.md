@@ -79,6 +79,23 @@ await viewer.applyState(state);
 Spark mode accepts `.ply`, `.compressed.ply`, `.sog`, `.splat`, `.spz`, `.ksplat`, and `.rad`. Use hosted `.rad` assets with `lodMode: 'paged'` for Spark 2.0's chunked streaming path, or `lodMode: 'generated'` for on-load LOD generation from a single splat asset.
 The Spark viewer also supports `setTransform({ position, quaternion, scale })`, `setCamera({ position, target, fov })`, and serializable state snapshots for runtime model and view edits.
 
+## Viewer State History
+
+```js
+import { createViewerStateHistory } from '@web3dgs/core/state-history';
+
+const history = createViewerStateHistory({ limit: 80 });
+history.captureFrom(viewer);
+
+viewer.setTransform({ position: [0, 0.2, 0] });
+history.captureFrom(viewer);
+
+await history.undo(viewer);
+await history.redo(viewer);
+```
+
+The history helper stores cloned viewer states and applies them through `applyState()`, so it works with both PlayCanvas and Spark viewers.
+
 The viewer can also load user-selected local files without uploading them:
 
 ```js
@@ -111,6 +128,7 @@ Subpath exports are available for smaller imports:
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { isSupportedSplatFile } from '@web3dgs/core/assets';
+import { createViewerStateHistory } from '@web3dgs/core/state-history';
 ```
 
 ## GitHub Pages Hosting

@@ -22,7 +22,8 @@ const requiredFiles = [
   'vendor/web3dgs/index.js',
   'vendor/web3dgs/assets.js',
   'vendor/web3dgs/playcanvas-viewer.js',
-  'vendor/web3dgs/spark-viewer.js'
+  'vendor/web3dgs/spark-viewer.js',
+  'vendor/web3dgs/state-history.js'
 ];
 
 const requiredSparkAssets = [
@@ -90,6 +91,10 @@ async function verifyEntrypoints() {
     throw new Error('app.js must expose viewer state through the library API.');
   }
 
+  if (!playcanvasAppSource.includes('createViewerStateHistory')) {
+    throw new Error('app.js must use the shared viewer state history helper.');
+  }
+
   if (!appSource.includes("from '@web3dgs/core'")) {
     throw new Error('spark-app.js must import from the library entry point.');
   }
@@ -98,12 +103,20 @@ async function verifyEntrypoints() {
     throw new Error('spark-app.js must expose viewer state through the library API.');
   }
 
+  if (!appSource.includes('createViewerStateHistory')) {
+    throw new Error('spark-app.js must use the shared viewer state history helper.');
+  }
+
   if (!librarySource.includes("from './playcanvas-viewer.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the PlayCanvas re-export.');
   }
 
   if (!librarySource.includes("from './spark-viewer.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the Spark re-export.');
+  }
+
+  if (!librarySource.includes("from './state-history.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the state history re-export.');
   }
 }
 

@@ -138,6 +138,25 @@ const state = viewer.getState();
 await viewer.applyState(state, { load: true });
 ```
 
+## Viewer State History
+
+Use the shared history helper when building editor controls, preset panels, or undo/redo stacks:
+
+```js
+import { createViewerStateHistory } from '@web3dgs/core/state-history';
+
+const history = createViewerStateHistory({ limit: 80 });
+
+history.captureFrom(viewer);
+viewer.setCamera({ position: [0, 1, 4], target: [0, 0, 0] });
+history.captureFrom(viewer);
+
+await history.undo(viewer);
+await history.redo(viewer);
+```
+
+`captureFrom(viewer)` calls `viewer.getState()`. `undo(viewer)` and `redo(viewer)` call `viewer.applyState(...)`, so the helper stays renderer-agnostic and can be reused across PlayCanvas and Spark hosts.
+
 ## Events
 
 `SparkGsplatViewer` extends `EventTarget`.
@@ -169,6 +188,7 @@ The package exposes smaller import surfaces for application bundles:
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
+import { createViewerStateHistory } from '@web3dgs/core/state-history';
 ```
 
 ## Demo Contract

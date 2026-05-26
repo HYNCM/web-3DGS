@@ -28,3 +28,8 @@ export {
   SparkGsplatViewer,
   createSparkGsplatViewer
 } from './spark-viewer.js';
+
+export {
+  ViewerStateHistory,
+  createViewerStateHistory
+} from './state-history.js';
