@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createViewerEditor } from '../src/editor.js';
+
+function createViewer() {
+  const state = {
+    camera: {
+      fov: 58,
+      position: [0, 1, 4],
+      target: [0, 0, 0]
+    },
+    options: {
+      splatBudget: 1000
+    },
+    renderer: 'test',
+    transform: {
+      position: [0, 0, 0],
+      scale: [1, 1, 1]
+    },
+    version: 1
+  };
+
+  return {
+    appliedStates: [],
+    loadedFiles: [],
+    loadedSources: [],
+    loadedUrls: [],
+    getCamera() {
+      return structuredClone(state.camera);
+    },
+    getState() {
+      return structuredClone(state);
+    },
+    getTransform() {
+      return structuredClone(state.transform);
+    },
+    setCamera(camera) {
+      state.camera = {
+        ...state.camera,
+        ...structuredClone(camera)
+      };
+      return this;
+    },
+    setOptions(options) {
+      state.options = {
+        ...state.options,
+        ...structuredClone(options)
+      };
+      return this;
+    },
+    setTransform(transform) {
+      state.transform = {
+        ...state.transform,
+        ...structuredClone(transform)
+      };
+      return this;
+    },
+    async load(source) {
+      this.loadedSources.push(structuredClone(source));
+      state.source = structuredClone(source);
+      return source;
+    },
+    async loadFile(file) {
+      this.loadedFiles.push(file);
+      state.source = { name: file.name };
+      return file;
+    },
+    async loadUrl(url) {
+      this.loadedUrls.push(url);
+      state.source = { url };
+      return url;
+    },
+    async reload() {
+      state.version += 1;
+      return state.version;
+    },
+    async applyState(nextState, options) {
+      this.appliedStates.push({ options, state: structuredClone(nextState) });
+      Object.assign(state, structuredClone(nextState));
+      return nextState.version;
+    }
+  };
+}
+
+test('viewer editor captures initial state and emits command changes', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer, { historyLimit: 4 });
+  const changes = [];
+  editor.addEventListener('change', (event) => changes.push(event.detail));
+
+  editor.translate([1, 2, 3]);
+  editor.scaleBy(2);
+  editor.setOptions({ splatBudget: 2000 });
+
+  assert.deepEqual(viewer.getTransform(), {
+    position: [1, 2, 3],
+    scale: [2, 2, 2]
+  });
+  assert.equal(viewer.getState().options.splatBudget, 2000);
+  assert.deepEqual(changes.map((change) => change.command), [
+    'translate',
+    'scale-by',
+    'set-options'
+  ]);
+  assert.deepEqual(editor.getHistoryState(), {
+    canRedo: false,
+    canUndo: true,
+    index: 3,
+    length: 4,
+    limit: 4
+  });
+});
+
+test('viewer editor moves camera and can suppress capture for transient edits', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+
+  editor.moveCamera([1, 0, -1]);
+  assert.deepEqual(viewer.getCamera(), {
+    fov: 58,
+    position: [1, 1, 3],
+    target: [1, 0, -1]
+  });
+
+  editor.lookAt([0, 0.5, 0], { capture: false });
+  assert.deepEqual(viewer.getCamera(), {
+    fov: 58,
+    position: [1, 1, 3],
+    target: [0, 0.5, 0]
+  });
+  assert.equal(editor.getHistoryState().length, 2);
+});
+
+test('viewer editor applies async states and delegates undo and redo to history', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+
+  await editor.applyState({
+    camera: {
+      fov: 60,
+      position: [2, 2, 6],
+      target: [0, 0, 0]
+    },
+    transform: {
+      position: [0, 1, 0],
+      scale: [0.5, 0.5, 0.5]
+    },
+    version: 2
+  }, { load: true });
+
+  assert.equal(viewer.appliedStates[0].options.load, true);
+  assert.equal(editor.canUndo(), true);
+
+  await editor.undo();
+  assert.equal(viewer.getState().version, 1);
+
+  await editor.redo();
+  assert.equal(viewer.getState().version, 2);
+});
+
+test('viewer editor reloads URL assets when undo or redo crosses source state', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+
+  await editor.applyState({
+    source: {
+      url: 'assets/first.sog'
+    },
+    version: 2
+  });
+  await editor.applyState({
+    source: {
+      url: 'assets/second.sog'
+    },
+    version: 3
+  });
+
+  await editor.undo();
+  await editor.redo({ load: false });
+
+  assert.deepEqual(viewer.appliedStates.map((entry) => entry.options?.load), [
+    undefined,
+    undefined,
+    true,
+    false
+  ]);
+});
+
+test('viewer editor wraps load helpers as history-aware commands', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const file = new File(['splat'], 'demo.sog');
+
+  await editor.load({ displayName: 'Demo', url: 'assets/demo.sog' });
+  await editor.loadUrl('assets/next.sog');
+  await editor.loadFile(file);
+  await editor.reload({ command: 'reload-options' });
+
+  assert.deepEqual(viewer.loadedSources, [{ displayName: 'Demo', url: 'assets/demo.sog' }]);
+  assert.deepEqual(viewer.loadedUrls, ['assets/next.sog']);
+  assert.deepEqual(viewer.loadedFiles, [file]);
+  assert.equal(editor.getHistoryState().length, 5);
+  assert.equal(viewer.getState().version, 2);
+});
+
+test('viewer editor throws helpful errors for incomplete viewer adapters', () => {
+  assert.throws(
+    () => createViewerEditor({ getState() {} }),
+    /requires a viewer with applyState/
+  );
+});

@@ -110,9 +110,21 @@ export class ViewerStateHistory extends EventTarget {
     return this.index >= 0 && this.index < this.entries.length - 1;
   }
 
-  getCurrent() {
-    const entry = this.entries[this.index];
+  getEntry(index) {
+    const entry = this.entries[index];
     return entry ? cloneState(entry.state) : null;
+  }
+
+  getUndoState() {
+    return this.canUndo() ? this.getEntry(this.index - 1) : null;
+  }
+
+  getRedoState() {
+    return this.canRedo() ? this.getEntry(this.index + 1) : null;
+  }
+
+  getCurrent() {
+    return this.getEntry(this.index);
   }
 
   getState() {

@@ -7,6 +7,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/assets.js`: format constants, URL/file helpers, and small display formatters.
 - `src/playcanvas-viewer.js`: PlayCanvas Engine GSplat viewer lifecycle.
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
+- `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/index.js`: stable public entry point.
 - `public/*.js`: demo-only UI adapters.
 
@@ -157,6 +158,27 @@ await history.redo(viewer);
 
 `captureFrom(viewer)` calls `viewer.getState()`. `undo(viewer)` and `redo(viewer)` call `viewer.applyState(...)`, so the helper stays renderer-agnostic and can be reused across PlayCanvas and Spark hosts.
 
+## Editor Controller
+
+Use the editor controller when an application needs command-style model and camera edits plus undo/redo in one place:
+
+```js
+import { createViewerEditor } from '@web3dgs/core/editor';
+
+const editor = createViewerEditor(viewer, { historyLimit: 80 });
+
+await editor.loadUrl('/assets/model.sog');
+editor.translate([0, 0.1, 0]);
+editor.setScale([1.2, 1.2, 1.2]);
+editor.moveCamera([0, 0, -0.5]);
+editor.setOptions({ splatBudget: 1500000 });
+
+await editor.undo();
+await editor.redo();
+```
+
+The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+
 ## Events
 
 `SparkGsplatViewer` extends `EventTarget`.
@@ -189,6 +211,7 @@ import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
+import { createViewerEditor } from '@web3dgs/core/editor';
 ```
 
 ## Demo Contract

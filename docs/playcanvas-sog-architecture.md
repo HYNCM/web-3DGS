@@ -63,6 +63,14 @@ Use `getState()` to capture presets, share links, editor history entries, or scr
 `getState()` / `applyState()`. It owns bounded undo/redo stacks for host
 editors without coupling history policy to either renderer adapter.
 
+`ViewerEditorController` sits one level higher. It turns the shared state,
+transform, camera, and options APIs into reusable editor commands such as
+load, translate, scale, move camera, apply state, undo, and redo. Demo pages
+use it as a thin adapter, while production applications can attach the same
+command surface to toolbars, inspectors, shortcuts, or collaborative editing
+flows. URL-backed history entries are load-aware, so undo/redo can restore the
+model asset as well as its view and edit state.
+
 ## Asset pipeline
 
 1. Keep the original training output as the source of truth.

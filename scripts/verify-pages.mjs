@@ -21,6 +21,7 @@ const requiredFiles = [
   'vendor/spark/spark.module.js.map',
   'vendor/web3dgs/index.js',
   'vendor/web3dgs/assets.js',
+  'vendor/web3dgs/editor.js',
   'vendor/web3dgs/playcanvas-viewer.js',
   'vendor/web3dgs/spark-viewer.js',
   'vendor/web3dgs/state-history.js'
@@ -87,24 +88,24 @@ async function verifyEntrypoints() {
     throw new Error('app.js must import from the library entry point.');
   }
 
-  if (!playcanvasAppSource.includes('viewer.getState()') || !playcanvasAppSource.includes('viewer.applyState')) {
+  if (!playcanvasAppSource.includes('viewer.getState()') || !playcanvasAppSource.includes('editor.applyState')) {
     throw new Error('app.js must expose viewer state through the library API.');
   }
 
-  if (!playcanvasAppSource.includes('createViewerStateHistory')) {
-    throw new Error('app.js must use the shared viewer state history helper.');
+  if (!playcanvasAppSource.includes('createViewerEditor')) {
+    throw new Error('app.js must use the shared viewer editor helper.');
   }
 
   if (!appSource.includes("from '@web3dgs/core'")) {
     throw new Error('spark-app.js must import from the library entry point.');
   }
 
-  if (!appSource.includes('viewer.getState()') || !appSource.includes('viewer.applyState')) {
+  if (!appSource.includes('viewer.getState()') || !appSource.includes('editor.applyState')) {
     throw new Error('spark-app.js must expose viewer state through the library API.');
   }
 
-  if (!appSource.includes('createViewerStateHistory')) {
-    throw new Error('spark-app.js must use the shared viewer state history helper.');
+  if (!appSource.includes('createViewerEditor')) {
+    throw new Error('spark-app.js must use the shared viewer editor helper.');
   }
 
   if (!librarySource.includes("from './playcanvas-viewer.js'")) {
@@ -117,6 +118,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './state-history.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the state history re-export.');
+  }
+
+  if (!librarySource.includes("from './editor.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the editor re-export.');
   }
 }
 

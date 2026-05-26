@@ -38,7 +38,12 @@ test('viewer state history undo and redo apply cloned states to viewer adapters'
   history.capture({ id: 'second' });
   history.capture({ id: 'third' });
 
+  assert.deepEqual(history.getEntry(1), { id: 'second' });
+  assert.deepEqual(history.getUndoState(), { id: 'second' });
+  assert.equal(history.getRedoState(), null);
+
   assert.equal(await history.undo(viewer, { load: true }), 'second');
+  assert.deepEqual(history.getRedoState(), { id: 'third' });
   assert.equal(await history.undo(viewer), 'first');
   assert.equal(await history.undo(viewer), null);
   assert.equal(await history.redo(viewer), 'second');

@@ -1,0 +1,256 @@
+import { createViewerStateHistory } from './state-history.js';
+
+function createDetailEvent(type, detail) {
+  if (typeof CustomEvent === 'function') {
+    return new CustomEvent(type, { detail });
+  }
+
+  const event = new Event(type);
+  event.detail = detail;
+  return event;
+}
+
+function assertMethod(viewer, methodName) {
+  if (typeof viewer?.[methodName] !== 'function') {
+    throw new Error(`ViewerEditorController requires a viewer with ${methodName}().`);
+  }
+}
+
+function normalizeVector3(value, fallback = [0, 0, 0]) {
+  const source = Array.isArray(value) ? value : fallback;
+
+  return [0, 1, 2].map((index) => {
+    const number = Number(source[index]);
+    return Number.isFinite(number) ? number : fallback[index];
+  });
+}
+
+function normalizeScale(value, fallback = [1, 1, 1]) {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? [value, value, value] : fallback;
+  }
+
+  return normalizeVector3(value, fallback);
+}
+
+function multiplyVectors(a, b) {
+  return [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+}
+
+function addVectors(a, b) {
+  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+}
+
+function isPromiseLike(value) {
+  return value && typeof value.then === 'function';
+}
+
+function getSourceUrl(state) {
+  return state?.source?.url ?? null;
+}
+
+function shouldLoadHistoryState(currentState, nextState, explicitLoad) {
+  if (explicitLoad !== undefined) {
+    return explicitLoad;
+  }
+
+  const currentUrl = getSourceUrl(currentState);
+  const nextUrl = getSourceUrl(nextState);
+
+  return !!nextUrl && currentUrl !== nextUrl;
+}
+
+export class ViewerEditorController extends EventTarget {
+  constructor(viewer, {
+    captureInitial = true,
+    history,
+    historyLimit = 50
+  } = {}) {
+    super();
+    assertMethod(viewer, 'getState');
+    assertMethod(viewer, 'applyState');
+
+    this.viewer = viewer;
+    this.history = history ?? createViewerStateHistory({ limit: historyLimit });
+
+    if (captureInitial) {
+      this.capture('initial');
+    }
+  }
+
+  capture(label = 'capture') {
+    const state = this.history.captureFrom(this.viewer);
+    this.emitChange(label);
+    return state;
+  }
+
+  run(label, action, { capture = true } = {}) {
+    const finish = (result) => {
+      if (capture) {
+        this.capture(label);
+      } else {
+        this.emitChange(label);
+      }
+
+      return result;
+    };
+
+    const result = action(this.viewer);
+    return isPromiseLike(result) ? result.then(finish) : finish(result);
+  }
+
+  setOptions(options, { capture = true, command = 'set-options' } = {}) {
+    assertMethod(this.viewer, 'setOptions');
+    return this.run(command, (viewer) => viewer.setOptions(options), { capture });
+  }
+
+  load(source, { capture = true, command = 'load' } = {}) {
+    assertMethod(this.viewer, 'load');
+    return this.run(command, (viewer) => viewer.load(source), { capture });
+  }
+
+  loadUrl(url, { capture = true, command = 'load-url' } = {}) {
+    assertMethod(this.viewer, 'loadUrl');
+    return this.run(command, (viewer) => viewer.loadUrl(url), { capture });
+  }
+
+  loadFile(file, { capture = true, command = 'load-file' } = {}) {
+    assertMethod(this.viewer, 'loadFile');
+    return this.run(command, (viewer) => viewer.loadFile(file), { capture });
+  }
+
+  reload({ capture = true, command = 'reload' } = {}) {
+    assertMethod(this.viewer, 'reload');
+    return this.run(command, (viewer) => viewer.reload(), { capture });
+  }
+
+  setTransform(transform, { capture = true, command = 'set-transform' } = {}) {
+    assertMethod(this.viewer, 'setTransform');
+    return this.run(command, (viewer) => viewer.setTransform(transform), { capture });
+  }
+
+  translate(delta, commandOptions) {
+    assertMethod(this.viewer, 'getTransform');
+
+    const transform = this.viewer.getTransform();
+    const position = normalizeVector3(transform.position);
+    const nextPosition = addVectors(position, normalizeVector3(delta));
+
+    return this.setTransform({ position: nextPosition }, {
+      ...commandOptions,
+      command: commandOptions?.command ?? 'translate'
+    });
+  }
+
+  setScale(scale, commandOptions) {
+    assertMethod(this.viewer, 'getTransform');
+
+    const transform = this.viewer.getTransform();
+    const nextScale = normalizeScale(scale, normalizeVector3(transform.scale, [1, 1, 1]));
+
+    return this.setTransform({ scale: nextScale }, {
+      ...commandOptions,
+      command: commandOptions?.command ?? 'set-scale'
+    });
+  }
+
+  scaleBy(factor, commandOptions) {
+    assertMethod(this.viewer, 'getTransform');
+
+    const transform = this.viewer.getTransform();
+    const scale = normalizeVector3(transform.scale, [1, 1, 1]);
+    const multiplier = normalizeScale(factor, [1, 1, 1]);
+
+    return this.setTransform({ scale: multiplyVectors(scale, multiplier) }, {
+      ...commandOptions,
+      command: commandOptions?.command ?? 'scale-by'
+    });
+  }
+
+  setCamera(camera, { capture = true, command = 'set-camera' } = {}) {
+    assertMethod(this.viewer, 'setCamera');
+    return this.run(command, (viewer) => viewer.setCamera(camera), { capture });
+  }
+
+  moveCamera(delta, commandOptions) {
+    assertMethod(this.viewer, 'getCamera');
+
+    const camera = this.viewer.getCamera();
+    const offset = normalizeVector3(delta);
+    const nextCamera = {};
+
+    if (camera.position) {
+      nextCamera.position = addVectors(normalizeVector3(camera.position), offset);
+    }
+
+    if (camera.target) {
+      nextCamera.target = addVectors(normalizeVector3(camera.target), offset);
+    }
+
+    return this.setCamera(nextCamera, {
+      ...commandOptions,
+      command: commandOptions?.command ?? 'move-camera'
+    });
+  }
+
+  lookAt(target, commandOptions) {
+    assertMethod(this.viewer, 'getCamera');
+
+    const camera = this.viewer.getCamera();
+    return this.setCamera({
+      position: camera.position ? normalizeVector3(camera.position) : undefined,
+      target: normalizeVector3(target, camera.target ?? [0, 0, 0])
+    }, {
+      ...commandOptions,
+      command: commandOptions?.command ?? 'look-at'
+    });
+  }
+
+  applyState(state, applyOptions, { capture = true, command = 'apply-state' } = {}) {
+    return this.run(command, (viewer) => viewer.applyState(state, applyOptions), { capture });
+  }
+
+  getHistoryApplyOptions(nextState, options = {}) {
+    return {
+      ...options,
+      load: shouldLoadHistoryState(this.viewer.getState(), nextState, options.load)
+    };
+  }
+
+  async undo(options) {
+    const nextState = this.history.getUndoState();
+    const result = await this.history.undo(this.viewer, this.getHistoryApplyOptions(nextState, options));
+    this.emitChange('undo');
+    return result;
+  }
+
+  async redo(options) {
+    const nextState = this.history.getRedoState();
+    const result = await this.history.redo(this.viewer, this.getHistoryApplyOptions(nextState, options));
+    this.emitChange('redo');
+    return result;
+  }
+
+  canUndo() {
+    return this.history.canUndo();
+  }
+
+  canRedo() {
+    return this.history.canRedo();
+  }
+
+  getHistoryState() {
+    return this.history.getState();
+  }
+
+  emitChange(command) {
+    this.dispatchEvent(createDetailEvent('change', {
+      command,
+      history: this.getHistoryState()
+    }));
+  }
+}
+
+export function createViewerEditor(viewer, options) {
+  return new ViewerEditorController(viewer, options);
+}

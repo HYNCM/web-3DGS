@@ -96,6 +96,24 @@ await history.redo(viewer);
 
 The history helper stores cloned viewer states and applies them through `applyState()`, so it works with both PlayCanvas and Spark viewers.
 
+## Editor Controller
+
+```js
+import { createViewerEditor } from '@web3dgs/core/editor';
+
+const editor = createViewerEditor(viewer, { historyLimit: 80 });
+
+await editor.loadUrl('/assets/model.sog');
+editor.translate([0, 0.2, 0]);
+editor.scaleBy(1.1);
+editor.moveCamera([0, 0, -0.5]);
+
+await editor.undo();
+await editor.redo();
+```
+
+The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
+
 The viewer can also load user-selected local files without uploading them:
 
 ```js
@@ -129,6 +147,7 @@ import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
+import { createViewerEditor } from '@web3dgs/core/editor';
 ```
 
 ## GitHub Pages Hosting
@@ -170,7 +189,8 @@ Remote `asset` URLs must allow browser CORS access. Local file loading avoids th
 2. Prefer browser-ready formats over raw training outputs.
 3. Support both high-performance PlayCanvas delivery and Spark/Three.js composition.
 4. Make large-scene LOD and streaming first-class concepts.
-5. Keep demos thin so production applications can reuse the same library layer.
+5. Provide reusable editing primitives instead of trapping important behavior in demos.
+6. Keep demos thin so production applications can reuse the same library layer.
 
 See `docs/playcanvas-sog-architecture.md` for implementation notes.
 

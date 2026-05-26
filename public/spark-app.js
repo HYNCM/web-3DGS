@@ -1,8 +1,8 @@
 import {
   SPARK_SPLAT_EXTENSIONS,
+  createViewerEditor,
   createSparkSourceFromUrl,
   createSparkGsplatViewer,
-  createViewerStateHistory,
   formatBytes,
   formatSplatBudget,
   isSupportedSplatFile
@@ -45,7 +45,7 @@ const elements = {
 };
 
 let viewer = null;
-const history = createViewerStateHistory({ limit: 80 });
+let editor = null;
 let controlsLoading = false;
 
 function setStatus(message, isError = false) {
@@ -84,8 +84,8 @@ function updateRangeLabels() {
 }
 
 function updateHistoryControls() {
-  elements.undoState.disabled = controlsLoading || !history.canUndo();
-  elements.redoState.disabled = controlsLoading || !history.canRedo();
+  elements.undoState.disabled = controlsLoading || !editor?.canUndo();
+  elements.redoState.disabled = controlsLoading || !editor?.canRedo();
 }
 
 function getViewerOptions() {
@@ -166,8 +166,7 @@ async function loadSparkSource(source) {
   elements.assetMetric.textContent = source.displayName;
 
   try {
-    await viewer.load(source);
-    history.captureFrom(viewer);
+    await editor.load(source);
     updateHistoryControls();
 
     if (source.shareable) {
@@ -196,8 +195,7 @@ async function loadLocalFile(file) {
 
   try {
     setLoadingControls(true);
-    await viewer.loadFile(file);
-    history.captureFrom(viewer);
+    await editor.loadFile(file);
     updateHistoryControls();
   } catch (error) {
     console.error(error);
@@ -225,7 +223,7 @@ async function boot() {
         setStatus(message, phase === 'error');
       }
     });
-    history.captureFrom(viewer);
+    editor = createViewerEditor(viewer, { historyLimit: 80 });
     updateHistoryControls();
     setBackendStatus('Spark 2.0 ready');
     return true;
@@ -248,7 +246,7 @@ elements.demoAsset.addEventListener('click', () => {
 });
 
 elements.resetView.addEventListener('click', () => {
-  viewer?.setCamera({
+  editor?.setCamera({
     fov: 58,
     position: [0, 0.1, 4.2],
     target: [0, -0.15, -1.8]
@@ -271,8 +269,7 @@ elements.applyState.addEventListener('click', async () => {
   try {
     const state = await readStateFromClipboard();
     syncControlsFromState(state);
-    await viewer.applyState(state, { load: true });
-    history.captureFrom(viewer);
+    await editor.applyState(state, { load: true });
     updateHistoryControls();
 
     if (state.source?.url) {
@@ -287,13 +284,13 @@ elements.applyState.addEventListener('click', async () => {
 });
 
 elements.undoState.addEventListener('click', async () => {
-  await history.undo(viewer);
+  await editor?.undo();
   syncControlsFromState(viewer.getState());
   updateHistoryControls();
 });
 
 elements.redoState.addEventListener('click', async () => {
-  await history.redo(viewer);
+  await editor?.redo();
   syncControlsFromState(viewer.getState());
   updateHistoryControls();
 });
@@ -330,8 +327,7 @@ elements.dropZone.addEventListener('drop', (event) => {
 ].forEach((control) => {
   control.addEventListener('input', () => {
     updateRangeLabels();
-    viewer?.setOptions(getViewerOptions());
-    history.captureFrom(viewer);
+    editor?.setOptions(getViewerOptions());
     updateHistoryControls();
   });
 });
@@ -341,9 +337,8 @@ elements.dropZone.addEventListener('drop', (event) => {
   elements.extSplatsToggle
 ].forEach((control) => {
   control.addEventListener('change', async () => {
-    viewer?.setOptions(getViewerOptions());
-    await viewer?.reload();
-    history.captureFrom(viewer);
+    editor?.setOptions(getViewerOptions(), { capture: false });
+    await editor?.reload({ command: 'reload-options' });
     updateHistoryControls();
   });
 });

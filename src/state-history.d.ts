@@ -26,6 +26,9 @@ export declare class ViewerStateHistory<TState = unknown> extends EventTarget {
   clear(): void;
   canUndo(): boolean;
   canRedo(): boolean;
+  getEntry(index: number): TState | null;
+  getUndoState(): TState | null;
+  getRedoState(): TState | null;
   getCurrent(): TState | null;
   getState(): ViewerStateHistorySnapshot;
 }

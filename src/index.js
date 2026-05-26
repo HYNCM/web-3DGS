@@ -33,3 +33,8 @@ export {
   ViewerStateHistory,
   createViewerStateHistory
 } from './state-history.js';
+
+export {
+  ViewerEditorController,
+  createViewerEditor
+} from './editor.js';
