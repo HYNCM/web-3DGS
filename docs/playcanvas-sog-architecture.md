@@ -135,8 +135,8 @@ contract and preserves URL-backed asset reload behavior.
 `ViewerSessionController` is the convenience composition layer for applications
 that want the standard editing workspace. It owns the editor controller,
 interaction controller, preset store, selection store, annotation store,
-measurement store, tool controller, toolbar controller, overlay projector,
-optional storage binding, and a portable session export. It keeps renderer
+measurement store, load state controller, tool controller, toolbar controller,
+overlay projector, optional storage binding, and a portable session export. It keeps renderer
 adapters small while giving app authors a higher-level starting point than
 wiring every Store manually.
 
@@ -146,11 +146,17 @@ toolbar buttons, pending measurement state, accessibility pressed state, and
 canvas shortcut bindings aligned with the same `ViewerToolController`.
 
 `ViewerSessionEventHub` is the read-side event bus for this workspace layer. It
-listens to the session, viewer lifecycle events, editor, interaction, stores,
-tools, toolbar, and overlays, then forwards normalized `{ source, action, state,
+listens to the session, viewer lifecycle events, load state, editor,
+interaction, stores, tools, toolbar, and overlays, then forwards normalized `{ source, action, state,
 snapshot }` records. Host UIs can subscribe once for panels, inspectors, and
 streaming status indicators while still accessing the original event detail when
 they need lower-level data.
+
+`ViewerLoadStateController` is the status model for that read side. It consumes
+viewer `status`, `progress`, `metrics`, `load`, and `error` events and exposes a
+plain `{ phase, message, progress, source, metrics, error }` snapshot. This keeps
+progress bars, stream health badges, and diagnostics panels out of renderer
+adapters while still giving host UIs structured loading data.
 
 `ViewerJsonStorage` is the persistence adapter for this state layer. It can
 bind preset, selection, annotation, and measurement stores to browser

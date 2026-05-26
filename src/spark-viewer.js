@@ -228,7 +228,7 @@ export class SparkGsplatViewer extends EventTarget {
     const loadToken = this.loadToken + 1;
     this.loadToken = loadToken;
     this.currentSource = cloneReloadableSource(source);
-    this.emitStatus(`Loading ${source.displayName}`, 'loading');
+    this.emitStatus(`Loading ${source.displayName}`, 'loading', null, { source });
 
     try {
       this.clear();
@@ -247,14 +247,14 @@ export class SparkGsplatViewer extends EventTarget {
       this.splat = splat;
       this.applySplatTransform();
       this.applyOptions();
-      this.emitStatus('Spark asset loaded', 'loaded');
+      this.emitStatus('Spark asset loaded', 'loaded', null, { source });
       this.dispatchEvent(new CustomEvent('load', { detail: { source, splat } }));
       return splat;
     } catch (error) {
       if (loadToken === this.loadToken) {
         this.clear();
       }
-      this.emitStatus(error?.message ? `Spark load failed: ${error.message}` : 'Spark load failed', 'error', error);
+      this.emitStatus(error?.message ? `Spark load failed: ${error.message}` : 'Spark load failed', 'error', error, { source });
       this.dispatchEvent(new CustomEvent('error', { detail: { error, source } }));
       throw error;
     } finally {
@@ -437,10 +437,27 @@ export class SparkGsplatViewer extends EventTarget {
       lod: lodMode === 'generated' ? true : undefined,
       lodScale: this.options.lodScale,
       onProgress: (event) => {
+        const progress = {
+          loaded: event.loaded,
+          percent: event.total > 0 ? Math.min(100, Math.round((event.loaded / event.total) * 100)) : null,
+          total: event.total
+        };
+        const message = progress.percent !== null
+          ? `Loading ${source.displayName}: ${progress.percent}%`
+          : `Loading ${source.displayName}: ${formatBytes(event.loaded)}`;
+
+        this.dispatchEvent(new CustomEvent('progress', {
+          detail: {
+            message,
+            progress,
+            source
+          }
+        }));
+
         if (event.total > 0) {
-          this.emitStatus(`Loading ${source.displayName}: ${Math.round((event.loaded / event.total) * 100)}%`, 'loading');
+          this.emitStatus(message, 'loading', null, { progress, source });
         } else if (event.loaded > 0) {
-          this.emitStatus(`Loading ${source.displayName}: ${formatBytes(event.loaded)}`, 'loading');
+          this.emitStatus(message, 'loading', null, { progress, source });
         }
       },
       paged: lodMode === 'paged',
@@ -536,10 +553,10 @@ export class SparkGsplatViewer extends EventTarget {
     this.dispatchEvent(new CustomEvent('metrics', { detail: metrics }));
   }
 
-  emitStatus(message, phase, error) {
-    const detail = { error, message, phase };
-    this.onStatus?.(detail);
-    this.dispatchEvent(new CustomEvent('status', { detail }));
+  emitStatus(message, phase, error, detail = {}) {
+    const status = { ...detail, error, message, phase };
+    this.onStatus?.(status);
+    this.dispatchEvent(new CustomEvent('status', { detail: status }));
   }
 }
 

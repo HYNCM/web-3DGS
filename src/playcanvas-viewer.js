@@ -275,18 +275,31 @@ export class PlayCanvasGsplatViewer extends EventTarget {
     const loadToken = this.loadToken + 1;
     this.loadToken = loadToken;
     this.currentSource = cloneSource(source);
-    this.emitStatus(`Loading ${source.displayName}`, 'loading');
+    this.emitStatus(`Loading ${source.displayName}`, 'loading', null, { source });
 
     try {
       this.clear();
 
       const asset = new Asset(source.name, 'gsplat', source.file);
       const onProgress = (received, total) => {
+        const progress = {
+          loaded: received,
+          percent: total > 0 ? Math.min(100, Math.round((received / total) * 100)) : null,
+          total
+        };
+
+        this.dispatchEvent(createDetailEvent('progress', {
+          message: progress.percent !== null
+            ? `Loading ${source.displayName}: ${progress.percent}%`
+            : `Loading ${source.displayName}: ${formatBytes(received)}`,
+          progress,
+          source
+        }));
+
         if (total > 0) {
-          const percent = Math.min(100, Math.round((received / total) * 100));
-          this.emitStatus(`Loading ${source.displayName}: ${percent}%`, 'loading');
+          this.emitStatus(`Loading ${source.displayName}: ${progress.percent}%`, 'loading', null, { progress, source });
         } else if (received > 0) {
-          this.emitStatus(`Loading ${source.displayName}: ${formatBytes(received)}`, 'loading');
+          this.emitStatus(`Loading ${source.displayName}: ${formatBytes(received)}`, 'loading', null, { progress, source });
         }
       };
 
@@ -321,7 +334,7 @@ export class PlayCanvasGsplatViewer extends EventTarget {
       this.splat = splat;
       this.applySplatTransform();
       this.applyOptions();
-      this.emitStatus(streaming ? 'LOD metadata loaded' : 'Asset loaded', 'loaded');
+      this.emitStatus(streaming ? 'LOD metadata loaded' : 'Asset loaded', 'loaded', null, { source });
       this.dispatchEvent(createDetailEvent('load', { asset, source, splat }));
       return splat;
     } catch (error) {
@@ -329,7 +342,7 @@ export class PlayCanvasGsplatViewer extends EventTarget {
         this.clear();
         this.currentSource = null;
       }
-      this.emitStatus(error?.message ? `Load failed: ${error.message}` : 'Load failed', 'error', error);
+      this.emitStatus(error?.message ? `Load failed: ${error.message}` : 'Load failed', 'error', error, { source });
       this.dispatchEvent(createDetailEvent('error', { error, source }));
       throw error;
     } finally {
@@ -697,10 +710,10 @@ export class PlayCanvasGsplatViewer extends EventTarget {
     this.dispatchEvent(createDetailEvent('metrics', metrics));
   }
 
-  emitStatus(message, phase, error) {
-    const detail = { error, message, phase };
-    this.onStatus?.(detail);
-    this.dispatchEvent(createDetailEvent('status', detail));
+  emitStatus(message, phase, error, detail = {}) {
+    const status = { ...detail, error, message, phase };
+    this.onStatus?.(status);
+    this.dispatchEvent(createDetailEvent('status', status));
   }
 
   dispose() {

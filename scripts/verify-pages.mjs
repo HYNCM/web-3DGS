@@ -27,6 +27,7 @@ const requiredFiles = [
   'vendor/web3dgs/editor.js',
   'vendor/web3dgs/events.js',
   'vendor/web3dgs/interactions.js',
+  'vendor/web3dgs/load-state.js',
   'vendor/web3dgs/measurements.js',
   'vendor/web3dgs/overlays.js',
   'vendor/web3dgs/playcanvas-viewer.js',
@@ -219,6 +220,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './events.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the events re-export.');
+  }
+
+  if (!librarySource.includes("from './load-state.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the load state re-export.');
   }
 
   if (!librarySource.includes("from './session.js'")) {

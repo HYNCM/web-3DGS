@@ -28,8 +28,10 @@ function createViewer(initialState = {
   let state = cloneValue(initialState);
   const applied = [];
   const loadedSources = [];
+  const events = new EventTarget();
 
   return {
+    addEventListener: events.addEventListener.bind(events),
     applied,
     canvas: {
       getBoundingClientRect() {
@@ -41,6 +43,7 @@ function createViewer(initialState = {
         };
       }
     },
+    dispatchEvent: events.dispatchEvent.bind(events),
     loadedSources,
     async load(source) {
       loadedSources.push(cloneValue(source));
@@ -84,7 +87,8 @@ function createViewer(initialState = {
         ...cloneValue(transform)
       };
       return this;
-    }
+    },
+    removeEventListener: events.removeEventListener.bind(events)
   };
 }
 
@@ -126,6 +130,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(exported.measurements.measurements[0].id, 'width');
   assert.equal(exported.presets.presets[0].id, 'hero');
   assert.equal(session.getState().history.canUndo, false);
+  assert.equal(session.getState().load.phase, 'idle');
   assert.equal(session.getState().overlays.length, 2);
   assert.equal(session.getState().tools.activeTool, 'inspect');
   assert.deepEqual(changes, ['save-preset']);
@@ -134,6 +139,38 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(hubChanges.includes('measurements:set'), true);
   assert.equal(hubChanges.includes('assets:set'), true);
   assert.equal(hubChanges.includes('session:save-preset'), true);
+});
+
+test('viewer session exposes load state through snapshots and event hub', () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+  const changes = [];
+  session.events.subscribe((detail) => changes.push(detail));
+
+  viewer.dispatchEvent(new CustomEvent('status', {
+    detail: {
+      message: 'Loading sample',
+      phase: 'loading',
+      source: {
+        displayName: 'Sample',
+        name: 'sample.sog',
+        shareable: true,
+        url: '/assets/sample.sog'
+      }
+    }
+  }));
+  viewer.dispatchEvent(new CustomEvent('progress', {
+    detail: {
+      progress: {
+        loaded: 50,
+        total: 100
+      }
+    }
+  }));
+
+  assert.equal(session.getState().load.phase, 'loading');
+  assert.equal(session.getState().load.progress.percent, 50);
+  assert.equal(changes.some((detail) => detail.source === 'loadState' && detail.action === 'progress'), true);
 });
 
 test('viewer session imports full workspace state and applies viewer snapshot', async () => {

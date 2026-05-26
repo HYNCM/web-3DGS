@@ -13,6 +13,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/events.js`: framework-agnostic session event hub for child controllers and viewer lifecycle events.
 - `src/interactions.js`: pointer-to-ray, plane projection, and Store bridge helpers for tool UIs.
+- `src/load-state.js`: load, progress, metrics, and error state controller for viewer status UI.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
 - `src/selections.js`: named bounds selections for focus regions, review areas, and annotations.
@@ -424,6 +425,10 @@ const session = createViewerSession(viewer, {
   viewport: canvas
 });
 
+const unsubscribeLoad = session.loadState.subscribe(({ state }) => {
+  renderLoadStatus(state);
+}, { emitCurrent: true });
+
 const unsubscribe = session.events.subscribe(({ source, action, snapshot }) => {
   renderWorkspace(snapshot);
   console.log(source, action);
@@ -463,9 +468,31 @@ await session.import(exported, {
   load: true
 });
 unsubscribe();
+unsubscribeLoad();
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+
+## Load State
+
+Use the load state controller when an application needs a framework-friendly status object for progress bars, streaming badges, metrics panels, or error toasts:
+
+```js
+import { createViewerLoadStateController } from '@web3dgs/core/load-state';
+
+const loadState = createViewerLoadStateController(viewer);
+
+const unsubscribe = loadState.subscribe(({ state }) => {
+  renderProgress({
+    message: state.message,
+    phase: state.phase,
+    progress: state.progress?.label,
+    source: state.source?.displayName
+  });
+});
+```
+
+`ViewerLoadStateController` listens to viewer `status`, `progress`, `metrics`, `load`, and `error` events. Its snapshot includes `{ phase, message, progress, source, metrics, error, updatedAt }`, with progress normalized to `{ loaded, total, percent, label }`. PlayCanvas and Spark viewers emit structured `progress` details during asset loads, while session workspaces expose the same controller as `session.loadState` and include its state under `session.getState().load`.
 
 ## Session Events
 
@@ -496,7 +523,7 @@ const unsubscribe = events.subscribe(({ source, action, state, snapshot }) => {
 });
 ```
 
-The default `session.events` listens to the session itself, viewer `load/status/metrics/error`, editor, interaction, annotation, asset, measurement, overlay, preset, selection, tool, and toolbar controllers. Each forwarded event carries the original `detail`, a source-specific `state`, and a full session `snapshot`; custom sources can provide their own event types and state reader for streaming loaders or collaboration transports.
+The default `session.events` listens to the session itself, viewer `load/status/metrics/error`, load state, editor, interaction, annotation, asset, measurement, overlay, preset, selection, tool, and toolbar controllers. Each forwarded event carries the original `detail`, a source-specific `state`, and a full session `snapshot`; custom sources can provide their own event types and state reader for streaming loaders or collaboration transports.
 
 ## Asset Catalog
 
@@ -788,6 +815,7 @@ import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
 import { createViewerSessionEventHub } from '@web3dgs/core/events';
+import { createViewerLoadStateController } from '@web3dgs/core/load-state';
 import { createViewerSession } from '@web3dgs/core/session';
 import { createViewerShareUrl } from '@web3dgs/core/share';
 import { getFrameCamera } from '@web3dgs/core/bounds';

@@ -21,6 +21,14 @@ export type SparkViewerStatus = {
   error?: unknown;
   message: string;
   phase: 'ready' | 'loading' | 'loaded' | 'error';
+  progress?: SparkViewerProgress;
+  source?: SparkSource;
+};
+
+export type SparkViewerProgress = {
+  loaded: number;
+  percent: number | null;
+  total: number;
 };
 
 export type SparkTransform = {

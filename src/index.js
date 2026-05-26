@@ -105,6 +105,12 @@ export {
 } from './events.js';
 
 export {
+  ViewerLoadStateController,
+  createViewerLoadProgress,
+  createViewerLoadStateController
+} from './load-state.js';
+
+export {
   ViewerSessionController,
   createViewerSession
 } from './session.js';

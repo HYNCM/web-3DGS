@@ -29,6 +29,14 @@ export type PlayCanvasViewerStatus = {
   error?: unknown;
   message: string;
   phase: 'ready' | 'loading' | 'loaded' | 'error';
+  progress?: PlayCanvasViewerProgress;
+  source?: PlayCanvasSource;
+};
+
+export type PlayCanvasViewerProgress = {
+  loaded: number;
+  percent: number | null;
+  total: number;
 };
 
 export type PlayCanvasTransform = {

@@ -3,6 +3,7 @@ import type { ViewerAssetCatalog, ViewerAssetCatalogExport, ViewerAssetCatalogSn
 import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
 import type { ViewerSessionEventHub, ViewerSessionEventHubOptions } from './events.js';
 import type { ViewerInteractionController, ViewerInteractionControllerOptions, ViewportLike } from './interactions.js';
+import type { ViewerLoadState, ViewerLoadStateController, ViewerLoadStateControllerOptions } from './load-state.js';
 import type { ViewerMeasurementExport, ViewerMeasurementStore, ViewerMeasurementStoreSnapshot } from './measurements.js';
 import type { ViewerOverlayProjector, ViewerOverlayProjectorOptions, ViewerOverlayProjectorState } from './overlays.js';
 import type { ViewerPreset, ViewerPresetExport, ViewerPresetStore, ViewerPresetStoreSnapshot } from './presets.js';
@@ -30,6 +31,8 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
   eventHubOptions?: ViewerSessionEventHubOptions<TState>;
   interaction?: ViewerInteractionController;
   interactionOptions?: Omit<ViewerInteractionControllerOptions, 'annotationStore' | 'measurementStore' | 'selectionStore' | 'viewport'>;
+  loadState?: ViewerLoadStateController | false;
+  loadStateOptions?: ViewerLoadStateControllerOptions;
   measurementStore?: ViewerMeasurementStore;
   overlayOptions?: ViewerOverlayProjectorOptions;
   overlayProjector?: ViewerOverlayProjector;
@@ -49,6 +52,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
   annotations: ViewerAnnotationStoreSnapshot;
   assets: ViewerAssetCatalogSnapshot;
   history: ViewerStateHistorySnapshot;
+  load: ViewerLoadState | null;
   measurements: ViewerMeasurementStoreSnapshot;
   overlays: ViewerOverlayProjectorState;
   presets: ViewerPresetStoreSnapshot;
@@ -81,6 +85,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   editor: ViewerEditorController<TState>;
   events: ViewerSessionEventHub<TState> | null;
   interaction: ViewerInteractionController;
+  loadState: ViewerLoadStateController | null;
   measurements: ViewerMeasurementStore;
   overlays: ViewerOverlayProjector;
   presets: ViewerPresetStore<TState>;
