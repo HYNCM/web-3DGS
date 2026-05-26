@@ -135,5 +135,6 @@ Or run each gate individually:
 npm run check
 npm test
 npm run prepare:pages
+npm run verify:pages
 npm run pack:dry
 ```

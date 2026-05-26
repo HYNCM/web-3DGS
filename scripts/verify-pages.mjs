@@ -1,0 +1,100 @@
+import { access, readFile, stat } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = resolve(__dirname, '..');
+const publicRoot = resolve(root, 'public');
+
+const requiredFiles = [
+  'index.html',
+  'spark.html',
+  'app.js',
+  'spark-app.js',
+  'styles.css',
+  'assets/sample.sog',
+  'vendor/playcanvas/playcanvas.min.mjs',
+  'vendor/three/three.module.js',
+  'vendor/three/three.core.js',
+  'vendor/three/addons/controls/OrbitControls.js',
+  'vendor/spark/spark.module.js',
+  'vendor/spark/spark.module.js.map',
+  'vendor/web3dgs/index.js',
+  'vendor/web3dgs/assets.js',
+  'vendor/web3dgs/spark-viewer.js'
+];
+
+const requiredSparkAssets = [
+  'vendor/spark/assets/oldWorker-C8TM2KB2.js.map',
+  'vendor/spark/assets/oldWorker-DUF0ALOS.js.map',
+  'vendor/spark/assets/worker-C9LcsNvD.js.map',
+  'vendor/spark/assets/worker-On-THXgb.js.map'
+];
+
+async function assertFile(relativePath) {
+  const absolutePath = resolve(publicRoot, relativePath);
+  const fileStat = await stat(absolutePath);
+
+  if (!fileStat.isFile()) {
+    throw new Error(`Expected file at ${relativePath}`);
+  }
+
+  if (fileStat.size === 0 && !relativePath.endsWith('.nojekyll')) {
+    throw new Error(`Expected non-empty file at ${relativePath}`);
+  }
+}
+
+function parseImportMap(html, fileName) {
+  const match = /<script\s+type="importmap">\s*([\s\S]*?)\s*<\/script>/i.exec(html);
+
+  if (!match) {
+    throw new Error(`${fileName} is missing an import map.`);
+  }
+
+  return JSON.parse(match[1]);
+}
+
+function assertImport(importMap, specifier, expectedUrl, fileName) {
+  const actualUrl = importMap.imports?.[specifier];
+
+  if (actualUrl !== expectedUrl) {
+    throw new Error(`${fileName} maps ${specifier} to ${actualUrl ?? 'nothing'}, expected ${expectedUrl}.`);
+  }
+}
+
+async function verifyImportMaps() {
+  const playcanvasHtml = await readFile(resolve(publicRoot, 'index.html'), 'utf8');
+  const sparkHtml = await readFile(resolve(publicRoot, 'spark.html'), 'utf8');
+  const playcanvasImportMap = parseImportMap(playcanvasHtml, 'index.html');
+  const sparkImportMap = parseImportMap(sparkHtml, 'spark.html');
+
+  assertImport(playcanvasImportMap, 'playcanvas', './vendor/playcanvas/playcanvas.min.mjs', 'index.html');
+  assertImport(sparkImportMap, 'three', './vendor/three/three.module.js', 'spark.html');
+  assertImport(sparkImportMap, 'three/addons/', './vendor/three/addons/', 'spark.html');
+  assertImport(sparkImportMap, '@sparkjsdev/spark', './vendor/spark/spark.module.js', 'spark.html');
+  assertImport(sparkImportMap, '@web3dgs/core', './vendor/web3dgs/index.js', 'spark.html');
+}
+
+async function verifyEntrypoints() {
+  const appSource = await readFile(resolve(publicRoot, 'spark-app.js'), 'utf8');
+  const librarySource = await readFile(resolve(publicRoot, 'vendor', 'web3dgs', 'index.js'), 'utf8');
+
+  if (!appSource.includes("from '@web3dgs/core'")) {
+    throw new Error('spark-app.js must import from the library entry point.');
+  }
+
+  if (!librarySource.includes("from './spark-viewer.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the Spark re-export.');
+  }
+}
+
+await access(publicRoot);
+
+for (const relativePath of [...requiredFiles, ...requiredSparkAssets]) {
+  await assertFile(relativePath);
+}
+
+await verifyImportMaps();
+await verifyEntrypoints();
+
+console.log(`Verified GitHub Pages static output in ${publicRoot}`);

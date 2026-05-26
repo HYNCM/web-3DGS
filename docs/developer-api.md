@@ -77,4 +77,4 @@ The demo pages must remain thin adapters around the library layer. UI code can o
 
 ## Verification Gates
 
-`npm run verify` is the shared local and CI gate. It checks JavaScript syntax, runs the Node test suite, prepares the static GitHub Pages vendor assets, and performs an npm dry-run package audit.
+`npm run verify` is the shared local and CI gate. It checks JavaScript syntax, runs the Node test suite, prepares and validates the static GitHub Pages vendor assets, and performs an npm dry-run package audit.
