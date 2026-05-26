@@ -1,10 +1,14 @@
 import type {
+  BoundsInput,
+  FrameCameraOptions,
+  Vector3
+} from './bounds.js';
+import type {
   ViewerLikeWithState,
   ViewerStateHistory,
   ViewerStateHistorySnapshot
 } from './state-history.js';
 
-export type Vector3 = [number, number, number];
 export type ScaleInput = number | Vector3;
 
 export type ViewerLikeWithEditing<TState = unknown> = ViewerLikeWithState<TState> & {
@@ -39,6 +43,10 @@ export type ViewerEditorCommandOptions = {
   command?: string;
 };
 
+export type ViewerEditorFrameOptions = ViewerEditorCommandOptions & {
+  camera?: FrameCameraOptions;
+};
+
 export declare class ViewerEditorController<TState = unknown> extends EventTarget {
   constructor(
     viewer: ViewerLikeWithEditing<TState>,
@@ -66,6 +74,8 @@ export declare class ViewerEditorController<TState = unknown> extends EventTarge
   setCamera(camera: Record<string, unknown>, commandOptions?: ViewerEditorCommandOptions): unknown;
   moveCamera(delta: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
   lookAt(target: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
+  frameBounds(bounds: BoundsInput, options?: ViewerEditorFrameOptions): unknown;
+  frameSelection(bounds: BoundsInput, options?: ViewerEditorFrameOptions): unknown;
   applyState(
     state: Partial<TState>,
     applyOptions?: { load?: boolean },

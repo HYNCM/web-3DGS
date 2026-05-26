@@ -131,6 +131,41 @@ test('viewer editor moves camera and can suppress capture for transient edits', 
   assert.equal(editor.getHistoryState().length, 2);
 });
 
+test('viewer editor frames bounds and selections through shared camera math', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+
+  editor.frameBounds({
+    center: [0, 0, 0],
+    size: [2, 2, 2]
+  }, {
+    camera: {
+      direction: [0, 0, 1],
+      fov: 60,
+      padding: 1
+    }
+  });
+
+  const framedCamera = viewer.getCamera();
+  assert.equal(framedCamera.fov, 60);
+  assert.deepEqual(framedCamera.target, [0, 0, 0]);
+  assert.ok(Math.abs(framedCamera.distance - Math.sqrt(12)) < 1e-12);
+  assert.deepEqual(framedCamera.position, [0, 0, framedCamera.distance]);
+
+  editor.frameSelection({
+    center: [1, 2, 3],
+    size: [1, 1, 1]
+  }, {
+    camera: {
+      direction: [0, 1, 0],
+      padding: 1
+    }
+  });
+
+  assert.deepEqual(viewer.getCamera().target, [1, 2, 3]);
+  assert.equal(editor.getHistoryState().length, 3);
+});
+
 test('viewer editor applies async states and delegates undo and redo to history', async () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);

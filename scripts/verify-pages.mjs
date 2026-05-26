@@ -21,6 +21,7 @@ const requiredFiles = [
   'vendor/spark/spark.module.js.map',
   'vendor/web3dgs/index.js',
   'vendor/web3dgs/assets.js',
+  'vendor/web3dgs/bounds.js',
   'vendor/web3dgs/editor.js',
   'vendor/web3dgs/playcanvas-viewer.js',
   'vendor/web3dgs/spark-viewer.js',
@@ -96,6 +97,10 @@ async function verifyEntrypoints() {
     throw new Error('app.js must use the shared viewer editor helper.');
   }
 
+  if (!playcanvasAppSource.includes('frameSelection')) {
+    throw new Error('app.js must expose the shared frame-selection helper.');
+  }
+
   if (!appSource.includes("from '@web3dgs/core'")) {
     throw new Error('spark-app.js must import from the library entry point.');
   }
@@ -106,6 +111,10 @@ async function verifyEntrypoints() {
 
   if (!appSource.includes('createViewerEditor')) {
     throw new Error('spark-app.js must use the shared viewer editor helper.');
+  }
+
+  if (!appSource.includes('frameSelection')) {
+    throw new Error('spark-app.js must expose the shared frame-selection helper.');
   }
 
   if (!librarySource.includes("from './playcanvas-viewer.js'")) {
@@ -122,6 +131,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './editor.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the editor re-export.');
+  }
+
+  if (!librarySource.includes("from './bounds.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the bounds re-export.');
   }
 }
 

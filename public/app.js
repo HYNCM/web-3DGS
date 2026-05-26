@@ -24,6 +24,7 @@ const elements = {
   deviceMetric: document.querySelector('#deviceMetric'),
   dropZone: document.querySelector('#dropZone'),
   fileName: document.querySelector('#fileName'),
+  frameModel: document.querySelector('#frameModel'),
   highQualityShToggle: document.querySelector('#highQualityShToggle'),
   chunkMetric: document.querySelector('#chunkMetric'),
   loadState: document.querySelector('#loadState'),
@@ -55,6 +56,11 @@ const elements = {
 let viewer = null;
 let editor = null;
 let controlsLoading = false;
+
+const defaultModelBounds = {
+  center: [0, 0, 0],
+  size: [2, 2, 2]
+};
 
 function setStatus(message, isError = false) {
   elements.loadState.textContent = message;
@@ -283,7 +289,11 @@ elements.resetView.addEventListener('click', () => {
     target: [0, 0, 0],
     yaw: 0.55
   });
-  history.captureFrom(viewer);
+  updateHistoryControls();
+});
+
+elements.frameModel.addEventListener('click', () => {
+  editor?.frameSelection(defaultModelBounds);
   updateHistoryControls();
 });
 

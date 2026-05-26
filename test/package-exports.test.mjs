@@ -14,6 +14,7 @@ test('package root exposes stable library entry points', async () => {
     'SparkGsplatViewer',
     'ViewerEditorController',
     'ViewerStateHistory',
+    'addVector3',
     'createPlayCanvasGsplatViewer',
     'createPlayCanvasSourceFromFile',
     'createPlayCanvasSourceFromUrl',
@@ -26,11 +27,20 @@ test('package root exposes stable library entry points', async () => {
     'formatCount',
     'formatSplatBudget',
     'getAssetNameFromUrl',
+    'getBoundsRadius',
     'getFileExtension',
+    'getFrameCamera',
+    'getTransformedBounds',
+    'getVectorLength',
     'isPlayCanvasStreamingManifest',
     'isRadAsset',
     'isSupportedSplatFile',
-    'sanitizeAssetUrl'
+    'multiplyVector3',
+    'normalizeBounds',
+    'normalizeVector3',
+    'sanitizeAssetUrl',
+    'scaleVector3',
+    'subtractVector3'
   ]);
 });
 
@@ -39,6 +49,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const spark = await import('@web3dgs/core/spark');
   const stateHistory = await import('@web3dgs/core/state-history');
   const editor = await import('@web3dgs/core/editor');
+  const bounds = await import('@web3dgs/core/bounds');
   const assets = await import('@web3dgs/core/assets');
 
   assert.deepEqual(Object.keys(playcanvas).sort(), [
@@ -63,6 +74,19 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerEditor'
   ]);
 
+  assert.deepEqual(Object.keys(bounds).sort(), [
+    'addVector3',
+    'getBoundsRadius',
+    'getFrameCamera',
+    'getTransformedBounds',
+    'getVectorLength',
+    'multiplyVector3',
+    'normalizeBounds',
+    'normalizeVector3',
+    'scaleVector3',
+    'subtractVector3'
+  ]);
+
   assert.equal('SparkGsplatViewer' in playcanvas, false);
   assert.equal('PlayCanvasGsplatViewer' in assets, false);
   assert.equal('SparkGsplatViewer' in assets, false);
@@ -82,6 +106,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof spark.SparkGsplatViewer.prototype.applyState, 'function');
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
+  assert.equal(typeof bounds.getFrameCamera, 'function');
 });
 
 test('PlayCanvas viewer tracks transform state before renderer boot', async () => {

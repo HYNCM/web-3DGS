@@ -24,6 +24,7 @@ const elements = {
   dropZone: document.querySelector('#sparkDropZone'),
   extSplatsToggle: document.querySelector('#sparkExtSplatsToggle'),
   fileName: document.querySelector('#sparkFileName'),
+  frameModel: document.querySelector('#sparkFrameModel'),
   loadState: document.querySelector('#sparkLoadState'),
   lodMetric: document.querySelector('#sparkLodMetric'),
   lodMode: document.querySelector('#sparkLodMode'),
@@ -47,6 +48,11 @@ const elements = {
 let viewer = null;
 let editor = null;
 let controlsLoading = false;
+
+const defaultModelBounds = {
+  center: [0, -0.35, -1.8],
+  size: [2, 2, 2]
+};
 
 function setStatus(message, isError = false) {
   elements.loadState.textContent = message;
@@ -251,7 +257,11 @@ elements.resetView.addEventListener('click', () => {
     position: [0, 0.1, 4.2],
     target: [0, -0.15, -1.8]
   });
-  history.captureFrom(viewer);
+  updateHistoryControls();
+});
+
+elements.frameModel.addEventListener('click', () => {
+  editor?.frameSelection(defaultModelBounds);
   updateHistoryControls();
 });
 

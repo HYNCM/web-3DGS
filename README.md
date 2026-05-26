@@ -107,12 +107,28 @@ await editor.loadUrl('/assets/model.sog');
 editor.translate([0, 0.2, 0]);
 editor.scaleBy(1.1);
 editor.moveCamera([0, 0, -0.5]);
+editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
 
 await editor.undo();
 await editor.redo();
 ```
 
 The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
+
+## Bounds and Framing
+
+```js
+import { getFrameCamera, getTransformedBounds } from '@web3dgs/core/bounds';
+
+const bounds = getTransformedBounds(
+  { center: [0, 0, 0], size: [2, 2, 2] },
+  viewer.getTransform()
+);
+
+viewer.setCamera(getFrameCamera(bounds, { padding: 1.2 }));
+```
+
+Bounds helpers normalize min/max or center/size inputs, apply simple transform scale/translation, and derive camera states that frame a model or selection. `createViewerEditor()` exposes the same logic through `frameBounds()` and `frameSelection()`.
 
 The viewer can also load user-selected local files without uploading them:
 
@@ -148,6 +164,7 @@ import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
+import { getFrameCamera } from '@web3dgs/core/bounds';
 ```
 
 ## GitHub Pages Hosting

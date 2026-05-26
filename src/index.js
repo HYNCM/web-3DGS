@@ -38,3 +38,16 @@ export {
   ViewerEditorController,
   createViewerEditor
 } from './editor.js';
+
+export {
+  addVector3,
+  getBoundsRadius,
+  getFrameCamera,
+  getTransformedBounds,
+  getVectorLength,
+  multiplyVector3,
+  normalizeBounds,
+  normalizeVector3,
+  scaleVector3,
+  subtractVector3
+} from './bounds.js';

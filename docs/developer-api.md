@@ -5,6 +5,7 @@ This project is intended to be a library first and a demo second. Application co
 ## Runtime Layers
 
 - `src/assets.js`: format constants, URL/file helpers, and small display formatters.
+- `src/bounds.js`: bounds normalization, transform-aware bounds, and frame-camera helpers.
 - `src/playcanvas-viewer.js`: PlayCanvas Engine GSplat viewer lifecycle.
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
@@ -171,6 +172,7 @@ await editor.loadUrl('/assets/model.sog');
 editor.translate([0, 0.1, 0]);
 editor.setScale([1.2, 1.2, 1.2]);
 editor.moveCamera([0, 0, -0.5]);
+editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
 editor.setOptions({ splatBudget: 1500000 });
 
 await editor.undo();
@@ -178,6 +180,31 @@ await editor.redo();
 ```
 
 The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+
+## Bounds and Framing
+
+Use bounds helpers to normalize selections, compute transformed model extents, or derive camera states for fit-to-view controls:
+
+```js
+import {
+  getFrameCamera,
+  getTransformedBounds,
+  normalizeBounds
+} from '@web3dgs/core/bounds';
+
+const localBounds = normalizeBounds({
+  center: [0, 0, 0],
+  size: [2, 2, 2]
+});
+const worldBounds = getTransformedBounds(localBounds, viewer.getTransform());
+
+viewer.setCamera(getFrameCamera(worldBounds, {
+  direction: [0, 0.2, 1],
+  padding: 1.25
+}));
+```
+
+`getFrameCamera(...)` returns `{ position, target, distance, fov }`, which both bundled viewers can consume through `setCamera(...)`. The editor controller exposes the same behavior through `frameBounds(...)` and `frameSelection(...)`, so toolbars can add fit-to-model or fit-to-selection without renderer-specific math.
 
 ## Events
 
@@ -212,11 +239,12 @@ import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
+import { getFrameCamera } from '@web3dgs/core/bounds';
 ```
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, and metrics should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

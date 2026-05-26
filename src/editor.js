@@ -1,4 +1,10 @@
 import { createViewerStateHistory } from './state-history.js';
+import {
+  addVector3,
+  getFrameCamera,
+  multiplyVector3,
+  normalizeVector3
+} from './bounds.js';
 
 function createDetailEvent(type, detail) {
   if (typeof CustomEvent === 'function') {
@@ -16,29 +22,12 @@ function assertMethod(viewer, methodName) {
   }
 }
 
-function normalizeVector3(value, fallback = [0, 0, 0]) {
-  const source = Array.isArray(value) ? value : fallback;
-
-  return [0, 1, 2].map((index) => {
-    const number = Number(source[index]);
-    return Number.isFinite(number) ? number : fallback[index];
-  });
-}
-
 function normalizeScale(value, fallback = [1, 1, 1]) {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? [value, value, value] : fallback;
   }
 
   return normalizeVector3(value, fallback);
-}
-
-function multiplyVectors(a, b) {
-  return [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
-}
-
-function addVectors(a, b) {
-  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 }
 
 function isPromiseLike(value) {
@@ -134,7 +123,7 @@ export class ViewerEditorController extends EventTarget {
 
     const transform = this.viewer.getTransform();
     const position = normalizeVector3(transform.position);
-    const nextPosition = addVectors(position, normalizeVector3(delta));
+    const nextPosition = addVector3(position, normalizeVector3(delta));
 
     return this.setTransform({ position: nextPosition }, {
       ...commandOptions,
@@ -161,7 +150,7 @@ export class ViewerEditorController extends EventTarget {
     const scale = normalizeVector3(transform.scale, [1, 1, 1]);
     const multiplier = normalizeScale(factor, [1, 1, 1]);
 
-    return this.setTransform({ scale: multiplyVectors(scale, multiplier) }, {
+    return this.setTransform({ scale: multiplyVector3(scale, multiplier) }, {
       ...commandOptions,
       command: commandOptions?.command ?? 'scale-by'
     });
@@ -180,11 +169,11 @@ export class ViewerEditorController extends EventTarget {
     const nextCamera = {};
 
     if (camera.position) {
-      nextCamera.position = addVectors(normalizeVector3(camera.position), offset);
+      nextCamera.position = addVector3(normalizeVector3(camera.position), offset);
     }
 
     if (camera.target) {
-      nextCamera.target = addVectors(normalizeVector3(camera.target), offset);
+      nextCamera.target = addVector3(normalizeVector3(camera.target), offset);
     }
 
     return this.setCamera(nextCamera, {
@@ -208,6 +197,23 @@ export class ViewerEditorController extends EventTarget {
 
   applyState(state, applyOptions, { capture = true, command = 'apply-state' } = {}) {
     return this.run(command, (viewer) => viewer.applyState(state, applyOptions), { capture });
+  }
+
+  frameBounds(bounds, { camera, capture = true, command = 'frame-bounds' } = {}) {
+    const currentCamera = this.viewer.getCamera();
+    const frameCamera = getFrameCamera(bounds, {
+      fov: currentCamera.fov,
+      ...camera
+    });
+
+    return this.setCamera(frameCamera, { capture, command });
+  }
+
+  frameSelection(bounds, options) {
+    return this.frameBounds(bounds, {
+      ...options,
+      command: options?.command ?? 'frame-selection'
+    });
   }
 
   getHistoryApplyOptions(nextState, options = {}) {
