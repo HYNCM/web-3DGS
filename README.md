@@ -126,7 +126,14 @@ See `CONTRIBUTING.md` for the local workflow, validation commands, and project b
 ## Checks
 
 ```bash
+npm run verify
+```
+
+Or run each gate individually:
+
+```bash
 npm run check
+npm test
 npm run prepare:pages
 npm run pack:dry
 ```

@@ -46,7 +46,7 @@ export function getAssetNameFromUrl(url, fallback = 'gsplat') {
 }
 
 export function getFileExtension(name, extensions) {
-  const lowerName = `${name ?? ''}`.toLowerCase();
+  const lowerName = getAssetNameFromUrl(name, `${name ?? ''}`).toLowerCase();
   return extensions.find((extension) => lowerName.endsWith(extension)) ?? '';
 }
 

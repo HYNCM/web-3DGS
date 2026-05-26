@@ -74,3 +74,7 @@ import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 ## Demo Contract
 
 The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, and metrics should stay in `src/`.
+
+## Verification Gates
+
+`npm run verify` is the shared local and CI gate. It checks JavaScript syntax, runs the Node test suite, prepares the static GitHub Pages vendor assets, and performs an npm dry-run package audit.

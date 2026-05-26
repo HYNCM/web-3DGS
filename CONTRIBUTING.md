@@ -24,7 +24,14 @@ The local server normally prints `http://127.0.0.1:5173`. Use `/` for the PlayCa
 Run these before opening a pull request:
 
 ```bash
+npm run verify
+```
+
+Or run the gates individually:
+
+```bash
 npm run check
+npm test
 npm run prepare:pages
 npm run pack:dry
 ```

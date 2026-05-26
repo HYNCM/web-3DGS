@@ -37,6 +37,12 @@ jobs:
       - name: Check JavaScript
         run: npm run check
 
+      - name: Test library API
+        run: npm test
+
+      - name: Verify package contents
+        run: npm run pack:dry
+
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
