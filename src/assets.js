@@ -1,6 +1,7 @@
 export const PLAYCANVAS_SPLAT_EXTENSIONS = ['.compressed.ply', '.sog', '.ply'];
 export const PLAYCANVAS_STREAMING_MANIFEST = 'lod-meta.json';
 export const SPARK_SPLAT_EXTENSIONS = ['.compressed.ply', '.sog', '.ply', '.splat', '.spz', '.ksplat', '.rad'];
+export const WEB3DGS_ASSET_PROFILES = ['playcanvas-streaming', 'spark-paged', 'single-file', 'unknown'];
 
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) {
@@ -63,6 +64,104 @@ export function isRadAsset(urlOrName) {
   return getFileExtension(urlOrName, SPARK_SPLAT_EXTENSIONS) === '.rad';
 }
 
+export function getSplatAssetProfile(urlOrName) {
+  const name = getAssetNameFromUrl(urlOrName, '');
+  const playcanvasExtension = getFileExtension(name, PLAYCANVAS_SPLAT_EXTENSIONS);
+  const sparkExtension = getFileExtension(name, SPARK_SPLAT_EXTENSIONS);
+
+  if (isPlayCanvasStreamingManifest(name)) {
+    return {
+      extension: '',
+      kind: 'playcanvas-streaming',
+      name,
+      playcanvas: {
+        kind: 'streaming',
+        supported: true
+      },
+      spark: {
+        kind: 'unsupported',
+        lodMode: 'off',
+        supported: false
+      },
+      streaming: true
+    };
+  }
+
+  if (sparkExtension === '.rad') {
+    return {
+      extension: sparkExtension,
+      kind: 'spark-paged',
+      name,
+      playcanvas: {
+        kind: 'unsupported',
+        supported: false
+      },
+      spark: {
+        kind: 'paged',
+        lodMode: 'paged',
+        supported: true
+      },
+      streaming: true
+    };
+  }
+
+  if (playcanvasExtension || sparkExtension) {
+    return {
+      extension: sparkExtension || playcanvasExtension,
+      kind: 'single-file',
+      name,
+      playcanvas: {
+        kind: playcanvasExtension ? 'single' : 'unsupported',
+        supported: !!playcanvasExtension
+      },
+      spark: {
+        kind: sparkExtension ? 'single' : 'unsupported',
+        lodMode: sparkExtension ? 'generated' : 'off',
+        supported: !!sparkExtension
+      },
+      streaming: false
+    };
+  }
+
+  return {
+    extension: '',
+    kind: 'unknown',
+    name,
+    playcanvas: {
+      kind: 'unsupported',
+      supported: false
+    },
+    spark: {
+      kind: 'unsupported',
+      lodMode: 'off',
+      supported: false
+    },
+    streaming: false
+  };
+}
+
+export function isStreamingSplatAsset(urlOrName) {
+  return getSplatAssetProfile(urlOrName).streaming;
+}
+
+export function getRecommendedRenderer(urlOrName) {
+  const profile = getSplatAssetProfile(urlOrName);
+
+  if (profile.kind === 'playcanvas-streaming') {
+    return 'playcanvas';
+  }
+
+  if (profile.spark.supported && !profile.playcanvas.supported) {
+    return 'spark';
+  }
+
+  if (profile.playcanvas.supported) {
+    return 'playcanvas';
+  }
+
+  return null;
+}
+
 export function createPlayCanvasSourceFromFile(file) {
   return {
     displayName: `${file.name} (${formatBytes(file.size)})`,
@@ -80,6 +179,7 @@ export function createPlayCanvasSourceFromFile(file) {
 export function createPlayCanvasSourceFromUrl(url) {
   const cleanUrl = sanitizeAssetUrl(url);
   const name = getAssetNameFromUrl(cleanUrl, 'gsplat');
+  const profile = getSplatAssetProfile(cleanUrl);
 
   return {
     displayName: cleanUrl,
@@ -87,7 +187,7 @@ export function createPlayCanvasSourceFromUrl(url) {
       filename: name,
       url: cleanUrl
     },
-    kind: isPlayCanvasStreamingManifest(cleanUrl) ? 'streaming' : 'single',
+    kind: profile.playcanvas.kind === 'streaming' ? 'streaming' : 'single',
     name,
     shareable: true,
     url: cleanUrl
@@ -95,9 +195,12 @@ export function createPlayCanvasSourceFromUrl(url) {
 }
 
 export async function createSparkSourceFromFile(file) {
+  const profile = getSplatAssetProfile(file.name);
+
   return {
     displayName: `${file.name} (${formatBytes(file.size)})`,
     fileBytes: new Uint8Array(await file.arrayBuffer()),
+    kind: profile.spark.kind === 'paged' ? 'single' : profile.spark.kind,
     name: file.name,
     shareable: false
   };
@@ -105,9 +208,11 @@ export async function createSparkSourceFromFile(file) {
 
 export function createSparkSourceFromUrl(url) {
   const cleanUrl = sanitizeAssetUrl(url);
+  const profile = getSplatAssetProfile(cleanUrl);
 
   return {
     displayName: cleanUrl,
+    kind: profile.spark.kind,
     name: getAssetNameFromUrl(cleanUrl, 'spark-splat'),
     shareable: true,
     url: cleanUrl

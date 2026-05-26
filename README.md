@@ -79,6 +79,27 @@ await viewer.applyState(state);
 Spark mode accepts `.ply`, `.compressed.ply`, `.sog`, `.splat`, `.spz`, `.ksplat`, and `.rad`. Use hosted `.rad` assets with `lodMode: 'paged'` for Spark 2.0's chunked streaming path, or `lodMode: 'generated'` for on-load LOD generation from a single splat asset.
 The Spark viewer also supports `setTransform({ position, quaternion, scale })`, `setCamera({ position, target, fov })`, and serializable state snapshots for runtime model and view edits.
 
+## Asset Profiles
+
+```js
+import {
+  getRecommendedRenderer,
+  getSplatAssetProfile,
+  isStreamingSplatAsset
+} from '@web3dgs/core/assets';
+
+const profile = getSplatAssetProfile('/assets/city.rad');
+
+if (getRecommendedRenderer('/assets/city.rad') === 'spark') {
+  await sparkViewer.loadUrl('/assets/city.rad');
+}
+
+console.log(profile.spark.lodMode); // paged
+console.log(isStreamingSplatAsset('/assets/city.rad')); // true
+```
+
+Asset profiles classify source URLs as PlayCanvas octree streaming (`lod-meta.json`), Spark paged streaming (`.rad`), single-file splats, or unknown inputs. Host apps can use the profile to choose a renderer, pick a default LOD mode, validate uploads, and explain when a source must be URL-backed. Local file loading remains for single-file assets; Spark `.rad` scenes should be served over HTTP so Spark can request ranges and chunk files.
+
 ## Viewer State History
 
 ```js
@@ -391,6 +412,7 @@ import {
   createPlayCanvasSourceFromUrl,
   createSparkSourceFromFile,
   createSparkSourceFromUrl,
+  getSplatAssetProfile,
   SPARK_SPLAT_EXTENSIONS,
   PLAYCANVAS_SPLAT_EXTENSIONS
 } from '@web3dgs/core';
@@ -401,7 +423,7 @@ Subpath exports are available for smaller imports:
 ```js
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
-import { isSupportedSplatFile } from '@web3dgs/core/assets';
+import { getSplatAssetProfile, isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';

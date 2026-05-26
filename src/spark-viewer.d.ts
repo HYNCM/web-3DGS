@@ -1,8 +1,10 @@
 export type SparkLodMode = 'auto' | 'generated' | 'paged' | 'off';
+export type SparkSourceKind = 'single' | 'paged' | 'unsupported';
 
 export type SparkSource = {
   displayName: string;
   fileBytes?: Uint8Array;
+  kind?: SparkSourceKind;
   name: string;
   shareable?: boolean;
   url?: string;
@@ -46,6 +48,7 @@ export type SparkViewerState = {
   renderer: 'spark';
   source: {
     displayName: string;
+    kind?: SparkSourceKind;
     name: string;
     url: string;
   } | null;

@@ -76,6 +76,7 @@ function getSerializableSource(source) {
 
   return {
     displayName: source.displayName,
+    kind: source.kind,
     name: source.name,
     url: source.url
   };
@@ -96,7 +97,9 @@ function getEffectiveLodMode(source, requestedMode) {
     return requestedMode;
   }
 
-  return isRadAsset(source.name ?? source.url) ? 'paged' : 'generated';
+  return source.kind === 'paged' || (!source.fileBytes && isRadAsset(source.name ?? source.url))
+    ? 'paged'
+    : 'generated';
 }
 
 function getSourceAssetUrl(source) {
@@ -111,6 +114,7 @@ function cloneReloadableSource(source) {
   return {
     displayName: source.displayName,
     fileBytes: source.fileBytes,
+    kind: source.kind,
     name: source.name,
     shareable: !!source.shareable,
     url: source.url
@@ -420,6 +424,11 @@ export class SparkGsplatViewer extends EventTarget {
 
   buildSplatOptions(source) {
     const lodMode = getEffectiveLodMode(source, this.options.lodMode);
+
+    if (source.fileBytes && isRadAsset(source.name)) {
+      throw new Error('Local RAD files require URL loading so Spark can stream paged chunks and range requests.');
+    }
+
     const splatOptions = {
       enableLod: lodMode !== 'off',
       extSplats: this.options.extSplats,

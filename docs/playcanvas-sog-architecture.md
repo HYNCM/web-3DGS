@@ -184,6 +184,13 @@ Use Spark mode when the source asset is already in Spark-supported formats or
 when Three.js scene composition and Spark's dynamic splat APIs are more important
 than the PlayCanvas SOG octree path.
 
+The shared asset helpers expose this distinction through `getSplatAssetProfile()`:
+`lod-meta.json` maps to PlayCanvas streaming, `.rad` maps to Spark paged
+streaming, and shared `.sog` / `.ply` / `.compressed.ply` style inputs map to
+single-file loading. Host applications should use URL-backed `.rad` sources for
+Spark paged loading because local RAD files cannot resolve external chunks or
+HTTP range requests from a `File` object.
+
 ## Render path
 
 Preferred runtime path:

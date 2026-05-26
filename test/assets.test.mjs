@@ -4,6 +4,7 @@ import {
   PLAYCANVAS_SPLAT_EXTENSIONS,
   PLAYCANVAS_STREAMING_MANIFEST,
   SPARK_SPLAT_EXTENSIONS,
+  WEB3DGS_ASSET_PROFILES,
   createPlayCanvasSourceFromFile,
   createPlayCanvasSourceFromUrl,
   createSparkSourceFromFile,
@@ -13,8 +14,11 @@ import {
   formatSplatBudget,
   getAssetNameFromUrl,
   getFileExtension,
+  getRecommendedRenderer,
+  getSplatAssetProfile,
   isPlayCanvasStreamingManifest,
   isRadAsset,
+  isStreamingSplatAsset,
   isSupportedSplatFile,
   sanitizeAssetUrl
 } from '../src/assets.js';
@@ -35,10 +39,83 @@ test('asset URL helpers sanitize labels and derive readable names', () => {
 
   assert.deepEqual(createSparkSourceFromUrl('  /assets/city.rad?lod=1  '), {
     displayName: '/assets/city.rad?lod=1',
+    kind: 'paged',
     name: 'city.rad',
     shareable: true,
     url: '/assets/city.rad?lod=1'
   });
+});
+
+test('asset profiles classify streaming, paged, single-file, and unknown assets', () => {
+  assert.deepEqual(WEB3DGS_ASSET_PROFILES, ['playcanvas-streaming', 'spark-paged', 'single-file', 'unknown']);
+  assert.deepEqual(getSplatAssetProfile('/assets/world/lod-meta.json?version=1'), {
+    extension: '',
+    kind: 'playcanvas-streaming',
+    name: 'lod-meta.json',
+    playcanvas: {
+      kind: 'streaming',
+      supported: true
+    },
+    spark: {
+      kind: 'unsupported',
+      lodMode: 'off',
+      supported: false
+    },
+    streaming: true
+  });
+  assert.deepEqual(getSplatAssetProfile('/assets/city.rad?version=2'), {
+    extension: '.rad',
+    kind: 'spark-paged',
+    name: 'city.rad',
+    playcanvas: {
+      kind: 'unsupported',
+      supported: false
+    },
+    spark: {
+      kind: 'paged',
+      lodMode: 'paged',
+      supported: true
+    },
+    streaming: true
+  });
+  assert.deepEqual(getSplatAssetProfile('/assets/sample.sog'), {
+    extension: '.sog',
+    kind: 'single-file',
+    name: 'sample.sog',
+    playcanvas: {
+      kind: 'single',
+      supported: true
+    },
+    spark: {
+      kind: 'single',
+      lodMode: 'generated',
+      supported: true
+    },
+    streaming: false
+  });
+  assert.deepEqual(getSplatAssetProfile('/assets/notes.txt'), {
+    extension: '',
+    kind: 'unknown',
+    name: 'notes.txt',
+    playcanvas: {
+      kind: 'unsupported',
+      supported: false
+    },
+    spark: {
+      kind: 'unsupported',
+      lodMode: 'off',
+      supported: false
+    },
+    streaming: false
+  });
+
+  assert.equal(isStreamingSplatAsset('/assets/world/lod-meta.json'), true);
+  assert.equal(isStreamingSplatAsset('/assets/city.rad'), true);
+  assert.equal(isStreamingSplatAsset('/assets/sample.sog'), false);
+  assert.equal(getRecommendedRenderer('/assets/world/lod-meta.json'), 'playcanvas');
+  assert.equal(getRecommendedRenderer('/assets/city.rad'), 'spark');
+  assert.equal(getRecommendedRenderer('/assets/sample.sog'), 'playcanvas');
+  assert.equal(getRecommendedRenderer('/assets/notes.txt'), null);
 });
 
 test('PlayCanvas source helpers classify single, streaming, and local assets', () => {
@@ -94,6 +171,7 @@ test('Spark file helpers validate supported assets and preserve local bytes', as
   const source = await createSparkSourceFromFile(file);
   assert.equal(source.displayName, 'scan.SPZ (4 B)');
   assert.deepEqual([...source.fileBytes], [1, 2, 3, 4]);
+  assert.equal(source.kind, 'single');
   assert.equal(source.name, 'scan.SPZ');
   assert.equal(source.shareable, false);
 });

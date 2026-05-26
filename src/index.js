@@ -2,6 +2,7 @@ export {
   PLAYCANVAS_SPLAT_EXTENSIONS,
   PLAYCANVAS_STREAMING_MANIFEST,
   SPARK_SPLAT_EXTENSIONS,
+  WEB3DGS_ASSET_PROFILES,
   createPlayCanvasSourceFromFile,
   createPlayCanvasSourceFromUrl,
   createSparkSourceFromFile,
@@ -11,8 +12,11 @@ export {
   formatSplatBudget,
   getAssetNameFromUrl,
   getFileExtension,
+  getRecommendedRenderer,
+  getSplatAssetProfile,
   isPlayCanvasStreamingManifest,
   isRadAsset,
+  isStreamingSplatAsset,
   isSupportedSplatFile,
   sanitizeAssetUrl
 } from './assets.js';

@@ -25,6 +25,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerStateHistory',
     'ViewerToolController',
     'ViewerToolInputBinding',
+    'WEB3DGS_ASSET_PROFILES',
     'addVector3',
     'createMemoryStorage',
     'createPlayCanvasGsplatViewer',
@@ -62,6 +63,8 @@ test('package root exposes stable library entry points', async () => {
     'getPointerRay',
     'getPolylineLength',
     'getQuaternionYawDegrees',
+    'getRecommendedRenderer',
+    'getSplatAssetProfile',
     'getTransformedBounds',
     'getVectorLength',
     'hasViewerShareState',
@@ -69,6 +72,7 @@ test('package root exposes stable library entry points', async () => {
     'invertQuaternion',
     'isPlayCanvasStreamingManifest',
     'isRadAsset',
+    'isStreamingSplatAsset',
     'isSupportedSplatFile',
     'multiplyQuaternions',
     'multiplyVector3',
@@ -236,6 +240,9 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal('SparkGsplatViewer' in assets, false);
   assert.equal('SPARK_SPLAT_EXTENSIONS' in assets, true);
   assert.equal('createSparkSourceFromUrl' in assets, true);
+  assert.equal(typeof assets.getSplatAssetProfile, 'function');
+  assert.equal(typeof assets.getRecommendedRenderer, 'function');
+  assert.equal(typeof assets.isStreamingSplatAsset, 'function');
   assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.setTransform, 'function');
   assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.getTransform, 'function');
   assert.equal(typeof playcanvas.PlayCanvasGsplatViewer.prototype.setCamera, 'function');
@@ -468,6 +475,7 @@ test('Spark viewer serializes and restores shareable state', async () => {
 
   viewer.currentSource = {
     displayName: '/assets/city.rad',
+    kind: 'paged',
     name: 'city.rad',
     shareable: true,
     url: '/assets/city.rad'
@@ -490,6 +498,7 @@ test('Spark viewer serializes and restores shareable state', async () => {
     renderer: 'spark',
     source: {
       displayName: '/assets/city.rad',
+      kind: 'paged',
       name: 'city.rad',
       url: '/assets/city.rad'
     },
@@ -516,6 +525,35 @@ test('Spark viewer serializes and restores shareable state', async () => {
     position: [1, 2, 3],
     target: [0, 0, 0]
   });
+});
+
+test('Spark viewer derives paged LOD only for URL-backed RAD sources', async () => {
+  const { SparkGsplatViewer } = await import('@web3dgs/core/spark');
+  const viewer = new SparkGsplatViewer({
+    canvas: {},
+    lodMode: 'auto'
+  });
+
+  assert.equal(viewer.buildSplatOptions({
+    displayName: '/assets/city.rad',
+    kind: 'paged',
+    name: 'city.rad',
+    shareable: true,
+    url: '/assets/city.rad'
+  }).paged, true);
+
+  const localRadSource = {
+    displayName: 'city.rad (8 B)',
+    fileBytes: new Uint8Array([82, 65, 68, 48, 0, 0, 0, 0]),
+    kind: 'single',
+    name: 'city.rad',
+    shareable: false
+  };
+
+  assert.throws(
+    () => viewer.buildSplatOptions(localRadSource),
+    /Local RAD files require URL loading/
+  );
 });
 
 test('viewer state rejects the wrong renderer target', async () => {

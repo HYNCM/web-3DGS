@@ -4,7 +4,7 @@ This project is intended to be a library first and a demo second. Application co
 
 ## Runtime Layers
 
-- `src/assets.js`: format constants, URL/file helpers, and small display formatters.
+- `src/assets.js`: format constants, URL/file helpers, asset profiles, renderer recommendations, and small display formatters.
 - `src/bounds.js`: bounds normalization, transform-aware bounds, and frame-camera helpers.
 - `src/playcanvas-viewer.js`: PlayCanvas Engine GSplat viewer lifecycle.
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
@@ -123,6 +123,7 @@ Useful options:
 - `onMetrics`: receive renderer, active asset, splat count, and LOD status.
 
 `loadUrl(url)` is best for hosted assets. Use it for paged `.rad` scenes so Spark can issue range requests and resolve relative chunk URLs. `loadFile(file)` reads the file into `fileBytes`, so it can be safely reloaded when LOD mode or extended splat settings change; it is intended for single-file assets.
+When `lodMode` is `auto`, URL-backed `.rad` sources use Spark's paged path and other supported single-file assets use generated LOD. Local `.rad` files are rejected with an explicit error because chunked RAD scenes need URL loading for range requests and relative chunk resolution.
 
 Spark transform edits mirror the PlayCanvas viewer shape:
 
@@ -626,12 +627,23 @@ Use the shared helpers to keep host UIs consistent:
 ```js
 import {
   SPARK_SPLAT_EXTENSIONS,
+  getRecommendedRenderer,
+  getSplatAssetProfile,
+  isStreamingSplatAsset,
   isSupportedSplatFile,
   createSparkSourceFromUrl
 } from '@web3dgs/core';
+
+const profile = getSplatAssetProfile('/assets/city.rad');
+const renderer = getRecommendedRenderer('/assets/city.rad');
+
+if (profile.spark.kind === 'paged' && renderer === 'spark') {
+  await sparkViewer.load(createSparkSourceFromUrl('/assets/city.rad'));
+}
 ```
 
 The extension arrays are ordered with compound extensions first, so `.compressed.ply` is recognized before `.ply`.
+`getSplatAssetProfile(...)` classifies `lod-meta.json` as PlayCanvas streaming, `.rad` as Spark paged streaming, shared splat extensions as single-file assets, and unsupported inputs as `unknown`. `getRecommendedRenderer(...)` gives host applications a conservative default runtime, while `isStreamingSplatAsset(...)` lets upload flows and inspectors distinguish URL-backed streaming scenes from local single-file inspection.
 
 ## Subpath Exports
 
@@ -640,7 +652,7 @@ The package exposes smaller import surfaces for application bundles:
 ```js
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
-import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
+import { SPARK_SPLAT_EXTENSIONS, getSplatAssetProfile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
@@ -660,7 +672,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, browser history calls, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, share-state encoding, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, browser history calls, and styling. Renderer lifecycle, loading, format detection, asset profiling, renderer recommendation, metrics, history, editor commands, share-state encoding, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 
