@@ -116,6 +116,29 @@ await editor.redo();
 
 The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
 
+## Shareable State
+
+```js
+import {
+  createViewerShareUrl,
+  readViewerShareState,
+  removeViewerShareState
+} from '@web3dgs/core/share';
+
+const shareUrl = createViewerShareUrl(session.export(), {
+  url: window.location.href
+});
+
+const sharedSession = readViewerShareState(window.location.href);
+if (sharedSession) {
+  await session.import(sharedSession, { load: true });
+}
+
+window.history.replaceState(null, '', removeViewerShareState(window.location.href));
+```
+
+Share helpers encode viewer or session JSON into URL-safe tokens for review links, saved workspaces, and handoff flows. They preserve existing URL parameters and hashes, support custom query parameter names, and decode back to plain JSON without depending on a specific renderer.
+
 ## Interaction Controller
 
 ```js
@@ -386,6 +409,7 @@ import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
 import { createViewerSession } from '@web3dgs/core/session';
+import { createViewerShareUrl } from '@web3dgs/core/share';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';

@@ -63,6 +63,11 @@ Use `getState()` to capture presets, share links, editor history entries, or scr
 `getState()` / `applyState()`. It owns bounded undo/redo stacks for host
 editors without coupling history policy to either renderer adapter.
 
+Share helpers are intentionally pure utilities layered on top of the same JSON
+state contract. They encode viewer states or portable session payloads into
+URL-safe tokens, read them back from URLs or `URLSearchParams`, and leave browser
+history mutation plus state application to host apps.
+
 `ViewerEditorController` sits one level higher. It turns the shared state,
 transform, camera, and options APIs into reusable editor commands such as
 load, translate, scale, rotate, frame selection, move camera, apply state,

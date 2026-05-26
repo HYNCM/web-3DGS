@@ -16,6 +16,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/selections.js`: named bounds selections for focus regions, review areas, and annotations.
 - `src/session.js`: application-facing composition layer for editor, interaction, stores, and storage.
 - `src/storage.js`: JSON persistence adapters for presets, selections, and app session data.
+- `src/share.js`: URL-safe state encoding helpers for viewer states and portable session payloads.
 - `src/tools.js`: lightweight tool mode and pending-pointer state for annotation, measurement, and selection gestures.
 - `src/tool-bindings.js`: DOM event binding adapter for canvas tool input, keyboard shortcuts, cancellation, and disposal.
 - `src/overlays.js`: projection helpers that turn Store entries into screen overlay models for labels and review UI.
@@ -168,6 +169,37 @@ await history.redo(viewer);
 ```
 
 `captureFrom(viewer)` calls `viewer.getState()`. `undo(viewer)` and `redo(viewer)` call `viewer.applyState(...)`, so the helper stays renderer-agnostic and can be reused across PlayCanvas and Spark hosts.
+
+## Shareable State
+
+Use share helpers when a host app needs URL-based handoff, saved workspace links, or review links:
+
+```js
+import {
+  createViewerShareUrl,
+  hasViewerShareState,
+  readViewerShareState,
+  removeViewerShareState
+} from '@web3dgs/core/share';
+
+const shareUrl = createViewerShareUrl(session.export(), {
+  param: 'session',
+  url: window.location.href
+});
+
+if (hasViewerShareState(window.location.href, { param: 'session' })) {
+  const sharedSession = readViewerShareState(window.location.href, {
+    param: 'session'
+  });
+  await session.import(sharedSession, { load: true });
+}
+
+window.history.replaceState(null, '', removeViewerShareState(window.location.href, {
+  param: 'session'
+}));
+```
+
+`encodeViewerShareState(...)` and `decodeViewerShareState(...)` convert any JSON-serializable viewer or session payload to and from a URL-safe token. `createViewerShareUrl(...)`, `readViewerShareState(...)`, `hasViewerShareState(...)`, and `removeViewerShareState(...)` operate on URLs or `URLSearchParams`, preserve unrelated query parameters and hashes, and accept custom parameter names. The helpers are intentionally renderer-agnostic and do not call `applyState()` or mutate browser history for the application.
 
 ## Editor Controller
 
@@ -616,6 +648,7 @@ import { createViewerToolController } from '@web3dgs/core/tools';
 import { createViewerToolInputBinding } from '@web3dgs/core/tool-bindings';
 import { createViewerOverlayProjector } from '@web3dgs/core/overlays';
 import { createViewerSession } from '@web3dgs/core/session';
+import { createViewerShareUrl } from '@web3dgs/core/share';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';
@@ -627,7 +660,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, browser history calls, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, share-state encoding, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

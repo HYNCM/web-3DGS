@@ -12,6 +12,7 @@ test('package root exposes stable library entry points', async () => {
     'SPARK_LOD_MODES',
     'SPARK_SPLAT_EXTENSIONS',
     'SparkGsplatViewer',
+    'VIEWER_SHARE_PARAM',
     'ViewerAnnotationStore',
     'ViewerEditorController',
     'ViewerInteractionController',
@@ -41,10 +42,13 @@ test('package root exposes stable library entry points', async () => {
     'createViewerPresetStore',
     'createViewerSelectionStore',
     'createViewerSession',
+    'createViewerShareUrl',
     'createViewerStateHistory',
     'createViewerToolController',
     'createViewerToolInputBinding',
+    'decodeViewerShareState',
     'degreesToRadians',
+    'encodeViewerShareState',
     'eulerDegreesToQuaternion',
     'formatBytes',
     'formatCount',
@@ -60,6 +64,7 @@ test('package root exposes stable library entry points', async () => {
     'getQuaternionYawDegrees',
     'getTransformedBounds',
     'getVectorLength',
+    'hasViewerShareState',
     'intersectRayPlane',
     'invertQuaternion',
     'isPlayCanvasStreamingManifest',
@@ -77,6 +82,8 @@ test('package root exposes stable library entry points', async () => {
     'projectPointerToPlane',
     'projectWorldToScreen',
     'quaternionToEulerDegrees',
+    'readViewerShareState',
+    'removeViewerShareState',
     'rotateEuler',
     'rotateQuaternionByEuler',
     'sanitizeAssetUrl',
@@ -99,6 +106,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const rotation = await import('@web3dgs/core/rotation');
   const selections = await import('@web3dgs/core/selections');
   const session = await import('@web3dgs/core/session');
+  const share = await import('@web3dgs/core/share');
   const storage = await import('@web3dgs/core/storage');
   const tools = await import('@web3dgs/core/tools');
   const toolBindings = await import('@web3dgs/core/tool-bindings');
@@ -197,6 +205,16 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerSession'
   ]);
 
+  assert.deepEqual(Object.keys(share).sort(), [
+    'VIEWER_SHARE_PARAM',
+    'createViewerShareUrl',
+    'decodeViewerShareState',
+    'encodeViewerShareState',
+    'hasViewerShareState',
+    'readViewerShareState',
+    'removeViewerShareState'
+  ]);
+
   assert.deepEqual(Object.keys(storage).sort(), [
     'ViewerJsonStorage',
     'createMemoryStorage',
@@ -241,6 +259,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof presets.createViewerPresetStore, 'function');
   assert.equal(typeof selections.createViewerSelectionStore, 'function');
   assert.equal(typeof session.createViewerSession, 'function');
+  assert.equal(typeof share.createViewerShareUrl, 'function');
   assert.equal(typeof storage.createViewerJsonStorage, 'function');
   assert.equal(typeof tools.createViewerToolController, 'function');
   assert.equal(typeof toolBindings.createViewerToolInputBinding, 'function');

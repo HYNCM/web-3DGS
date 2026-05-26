@@ -51,6 +51,16 @@ export {
 } from './storage.js';
 
 export {
+  VIEWER_SHARE_PARAM,
+  createViewerShareUrl,
+  decodeViewerShareState,
+  encodeViewerShareState,
+  hasViewerShareState,
+  readViewerShareState,
+  removeViewerShareState
+} from './share.js';
+
+export {
   ViewerSelectionStore,
   createViewerSelectionStore
 } from './selections.js';

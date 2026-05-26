@@ -6,6 +6,7 @@ export * from './editor.js';
 export * from './bounds.js';
 export * from './presets.js';
 export * from './storage.js';
+export * from './share.js';
 export * from './selections.js';
 export * from './measurements.js';
 export * from './annotations.js';
