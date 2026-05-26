@@ -2,6 +2,7 @@ export const PLAYCANVAS_SPLAT_EXTENSIONS = ['.compressed.ply', '.sog', '.ply'];
 export const PLAYCANVAS_STREAMING_MANIFEST = 'lod-meta.json';
 export const SPARK_SPLAT_EXTENSIONS = ['.compressed.ply', '.sog', '.ply', '.splat', '.spz', '.ksplat', '.rad'];
 export const WEB3DGS_ASSET_PROFILES = ['playcanvas-streaming', 'spark-paged', 'single-file', 'unknown'];
+export const WEB3DGS_RENDERERS = ['playcanvas', 'spark'];
 
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) {
@@ -36,6 +37,20 @@ export function formatSplatBudget(value) {
 
 export function sanitizeAssetUrl(url) {
   return `${url ?? ''}`.trim();
+}
+
+function isFileLike(input) {
+  return !!input && typeof input === 'object' && typeof input.name === 'string' && typeof input.arrayBuffer === 'function';
+}
+
+function normalizeRendererPreference(renderer = 'auto') {
+  const normalized = `${renderer ?? 'auto'}`.trim().toLowerCase();
+
+  if (normalized === 'auto' || WEB3DGS_RENDERERS.includes(normalized)) {
+    return normalized;
+  }
+
+  throw new Error(`Unsupported renderer preference: ${renderer}.`);
 }
 
 export function getAssetNameFromUrl(url, fallback = 'gsplat') {
@@ -147,6 +162,10 @@ export function isStreamingSplatAsset(urlOrName) {
 export function getRecommendedRenderer(urlOrName) {
   const profile = getSplatAssetProfile(urlOrName);
 
+  return getRecommendedRendererFromProfile(profile);
+}
+
+function getRecommendedRendererFromProfile(profile) {
   if (profile.kind === 'playcanvas-streaming') {
     return 'playcanvas';
   }
@@ -160,6 +179,101 @@ export function getRecommendedRenderer(urlOrName) {
   }
 
   return null;
+}
+
+function getPlanViewerOptions(profile, renderer) {
+  if (renderer === 'spark') {
+    return {
+      lodMode: profile.spark.lodMode
+    };
+  }
+
+  if (profile.playcanvas.kind === 'streaming') {
+    return {
+      unified: true
+    };
+  }
+
+  return {};
+}
+
+function getPlanWarnings(profile, inputType, renderer) {
+  const warnings = [];
+
+  if (profile.kind === 'playcanvas-streaming') {
+    warnings.push('PlayCanvas streaming manifests must serve referenced chunk files with browser CORS access.');
+  }
+
+  if (profile.kind === 'spark-paged') {
+    warnings.push('Spark RAD assets should be served over HTTP with range request support.');
+  }
+
+  if (inputType === 'file' && renderer === 'spark') {
+    warnings.push('Local Spark file loading is intended for single-file assets; streamed scenes should be URL-backed.');
+  }
+
+  return warnings;
+}
+
+function assertLoadPlanSupported({ inputType, name, profile, renderer }) {
+  if (!renderer) {
+    throw new Error(`Unsupported 3DGS asset type: ${name || 'unknown asset'}.`);
+  }
+
+  if (inputType === 'file' && profile.kind === 'spark-paged') {
+    throw new Error('Local RAD files require URL loading so Spark can stream paged chunks and range requests.');
+  }
+
+  if (inputType === 'file' && profile.kind === 'playcanvas-streaming') {
+    throw new Error('Local PlayCanvas streaming manifests require URL loading so referenced chunks can be resolved.');
+  }
+
+  if (renderer === 'playcanvas' && !profile.playcanvas.supported) {
+    throw new Error(`${name || 'Asset'} is not supported by the PlayCanvas loader.`);
+  }
+
+  if (renderer === 'spark' && !profile.spark.supported) {
+    throw new Error(`${name || 'Asset'} is not supported by the Spark loader.`);
+  }
+}
+
+export async function createSplatLoadPlan(input, options = {}) {
+  const inputType = isFileLike(input) ? 'file' : 'url';
+  const requestedRenderer = normalizeRendererPreference(options.renderer);
+  const url = inputType === 'url' ? sanitizeAssetUrl(input) : null;
+  const name = inputType === 'file' ? input.name : url;
+  const profile = getSplatAssetProfile(name);
+  const renderer = requestedRenderer === 'auto'
+    ? getRecommendedRendererFromProfile(profile)
+    : requestedRenderer;
+
+  assertLoadPlanSupported({
+    inputType,
+    name: profile.name,
+    profile,
+    renderer
+  });
+
+  const source = inputType === 'file'
+    ? renderer === 'spark'
+      ? await createSparkSourceFromFile(input)
+      : createPlayCanvasSourceFromFile(input)
+    : renderer === 'spark'
+      ? createSparkSourceFromUrl(url)
+      : createPlayCanvasSourceFromUrl(url);
+
+  return {
+    inputType,
+    profile,
+    renderer,
+    requestedRenderer,
+    shareable: inputType === 'url',
+    source,
+    streaming: profile.streaming,
+    url,
+    viewerOptions: getPlanViewerOptions(profile, renderer),
+    warnings: getPlanWarnings(profile, inputType, renderer)
+  };
 }
 
 export function createPlayCanvasSourceFromFile(file) {

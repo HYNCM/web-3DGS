@@ -191,6 +191,13 @@ single-file loading. Host applications should use URL-backed `.rad` sources for
 Spark paged loading because local RAD files cannot resolve external chunks or
 HTTP range requests from a `File` object.
 
+`createSplatLoadPlan()` is the application-facing bridge over those profiles. It
+accepts a URL or `File`, validates the requested renderer, produces the matching
+PlayCanvas or Spark source object, and returns viewer options that keep streaming
+paths enabled by default. This keeps renderer selection and unsupported local
+streaming cases in the library instead of duplicating them in every demo or host
+application.
+
 ## Render path
 
 Preferred runtime path:

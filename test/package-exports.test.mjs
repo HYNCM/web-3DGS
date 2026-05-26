@@ -26,6 +26,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerToolController',
     'ViewerToolInputBinding',
     'WEB3DGS_ASSET_PROFILES',
+    'WEB3DGS_RENDERERS',
     'addVector3',
     'createMemoryStorage',
     'createPlayCanvasGsplatViewer',
@@ -34,6 +35,7 @@ test('package root exposes stable library entry points', async () => {
     'createSparkGsplatViewer',
     'createSparkSourceFromFile',
     'createSparkSourceFromUrl',
+    'createSplatLoadPlan',
     'createViewerAnnotationStore',
     'createViewerEditor',
     'createViewerInteractionController',
@@ -240,6 +242,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal('SparkGsplatViewer' in assets, false);
   assert.equal('SPARK_SPLAT_EXTENSIONS' in assets, true);
   assert.equal('createSparkSourceFromUrl' in assets, true);
+  assert.equal(typeof assets.createSplatLoadPlan, 'function');
   assert.equal(typeof assets.getSplatAssetProfile, 'function');
   assert.equal(typeof assets.getRecommendedRenderer, 'function');
   assert.equal(typeof assets.isStreamingSplatAsset, 'function');

@@ -83,22 +83,26 @@ The Spark viewer also supports `setTransform({ position, quaternion, scale })`, 
 
 ```js
 import {
+  createSplatLoadPlan,
   getRecommendedRenderer,
   getSplatAssetProfile,
   isStreamingSplatAsset
 } from '@web3dgs/core/assets';
 
-const profile = getSplatAssetProfile('/assets/city.rad');
+const plan = await createSplatLoadPlan('/assets/city.rad');
+const profile = plan.profile;
 
-if (getRecommendedRenderer('/assets/city.rad') === 'spark') {
-  await sparkViewer.loadUrl('/assets/city.rad');
+if (plan.renderer === 'spark') {
+  sparkViewer.setOptions(plan.viewerOptions);
+  await sparkViewer.load(plan.source);
 }
 
 console.log(profile.spark.lodMode); // paged
 console.log(isStreamingSplatAsset('/assets/city.rad')); // true
+console.log(getRecommendedRenderer('/assets/city.rad')); // spark
 ```
 
-Asset profiles classify source URLs as PlayCanvas octree streaming (`lod-meta.json`), Spark paged streaming (`.rad`), single-file splats, or unknown inputs. Host apps can use the profile to choose a renderer, pick a default LOD mode, validate uploads, and explain when a source must be URL-backed. Local file loading remains for single-file assets; Spark `.rad` scenes should be served over HTTP so Spark can request ranges and chunk files.
+Asset profiles classify source URLs as PlayCanvas octree streaming (`lod-meta.json`), Spark paged streaming (`.rad`), single-file splats, or unknown inputs. `createSplatLoadPlan(...)` builds on that profile and returns the recommended renderer, source object, viewer options, streaming flag, and user-facing warnings for URL or `File` inputs. Local file loading remains for single-file assets; Spark `.rad` and PlayCanvas `lod-meta.json` scenes should be served over HTTP so referenced chunks and range requests can resolve.
 
 ## Viewer State History
 
@@ -412,6 +416,7 @@ import {
   createPlayCanvasSourceFromUrl,
   createSparkSourceFromFile,
   createSparkSourceFromUrl,
+  createSplatLoadPlan,
   getSplatAssetProfile,
   SPARK_SPLAT_EXTENSIONS,
   PLAYCANVAS_SPLAT_EXTENSIONS
@@ -423,7 +428,7 @@ Subpath exports are available for smaller imports:
 ```js
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
-import { getSplatAssetProfile, isSupportedSplatFile } from '@web3dgs/core/assets';
+import { createSplatLoadPlan, getSplatAssetProfile, isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';

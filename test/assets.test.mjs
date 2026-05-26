@@ -5,10 +5,12 @@ import {
   PLAYCANVAS_STREAMING_MANIFEST,
   SPARK_SPLAT_EXTENSIONS,
   WEB3DGS_ASSET_PROFILES,
+  WEB3DGS_RENDERERS,
   createPlayCanvasSourceFromFile,
   createPlayCanvasSourceFromUrl,
   createSparkSourceFromFile,
   createSparkSourceFromUrl,
+  createSplatLoadPlan,
   formatBytes,
   formatCount,
   formatSplatBudget,
@@ -27,6 +29,7 @@ test('extension lists keep compound splat extensions before shorter suffixes', (
   assert.equal(PLAYCANVAS_SPLAT_EXTENSIONS[0], '.compressed.ply');
   assert.equal(PLAYCANVAS_STREAMING_MANIFEST, 'lod-meta.json');
   assert.equal(SPARK_SPLAT_EXTENSIONS[0], '.compressed.ply');
+  assert.deepEqual(WEB3DGS_RENDERERS, ['playcanvas', 'spark']);
   assert.equal(getFileExtension('capture.compressed.ply', SPARK_SPLAT_EXTENSIONS), '.compressed.ply');
   assert.equal(getFileExtension('capture.PLY', SPARK_SPLAT_EXTENSIONS), '.ply');
   assert.equal(getFileExtension('capture.unknown', SPARK_SPLAT_EXTENSIONS), '');
@@ -116,6 +119,112 @@ test('asset profiles classify streaming, paged, single-file, and unknown assets'
   assert.equal(getRecommendedRenderer('/assets/city.rad'), 'spark');
   assert.equal(getRecommendedRenderer('/assets/sample.sog'), 'playcanvas');
   assert.equal(getRecommendedRenderer('/assets/notes.txt'), null);
+});
+
+test('splat load plans pick renderer, source, and viewer options for URLs', async () => {
+  assert.deepEqual(await createSplatLoadPlan('/assets/world/lod-meta.json?version=1'), {
+    inputType: 'url',
+    profile: getSplatAssetProfile('/assets/world/lod-meta.json?version=1'),
+    renderer: 'playcanvas',
+    requestedRenderer: 'auto',
+    shareable: true,
+    source: createPlayCanvasSourceFromUrl('/assets/world/lod-meta.json?version=1'),
+    streaming: true,
+    url: '/assets/world/lod-meta.json?version=1',
+    viewerOptions: {
+      unified: true
+    },
+    warnings: [
+      'PlayCanvas streaming manifests must serve referenced chunk files with browser CORS access.'
+    ]
+  });
+
+  assert.deepEqual(await createSplatLoadPlan('/assets/city.rad'), {
+    inputType: 'url',
+    profile: getSplatAssetProfile('/assets/city.rad'),
+    renderer: 'spark',
+    requestedRenderer: 'auto',
+    shareable: true,
+    source: createSparkSourceFromUrl('/assets/city.rad'),
+    streaming: true,
+    url: '/assets/city.rad',
+    viewerOptions: {
+      lodMode: 'paged'
+    },
+    warnings: [
+      'Spark RAD assets should be served over HTTP with range request support.'
+    ]
+  });
+
+  assert.deepEqual(await createSplatLoadPlan('/assets/sample.sog', { renderer: 'spark' }), {
+    inputType: 'url',
+    profile: getSplatAssetProfile('/assets/sample.sog'),
+    renderer: 'spark',
+    requestedRenderer: 'spark',
+    shareable: true,
+    source: createSparkSourceFromUrl('/assets/sample.sog'),
+    streaming: false,
+    url: '/assets/sample.sog',
+    viewerOptions: {
+      lodMode: 'generated'
+    },
+    warnings: []
+  });
+});
+
+test('splat load plans create local file sources and reject local streaming inputs', async () => {
+  const playcanvasFile = new File([new Uint8Array([1, 2, 3])], 'room.sog');
+  const sparkFile = new File([new Uint8Array([4, 5])], 'scan.spz');
+
+  const playcanvasPlan = await createSplatLoadPlan(playcanvasFile);
+  assert.equal(playcanvasPlan.inputType, 'file');
+  assert.equal(playcanvasPlan.renderer, 'playcanvas');
+  assert.equal(playcanvasPlan.shareable, false);
+  assert.equal(playcanvasPlan.source.kind, 'local');
+  assert.equal(playcanvasPlan.source.name, 'room.sog');
+  assert.equal(playcanvasPlan.source.shareable, false);
+  assert.deepEqual(playcanvasPlan.viewerOptions, {});
+  assert.deepEqual(playcanvasPlan.warnings, []);
+
+  const sparkPlan = await createSplatLoadPlan(sparkFile, { renderer: 'spark' });
+  assert.equal(sparkPlan.inputType, 'file');
+  assert.equal(sparkPlan.renderer, 'spark');
+  assert.equal(sparkPlan.source.kind, 'single');
+  assert.equal(sparkPlan.source.name, 'scan.spz');
+  assert.deepEqual([...sparkPlan.source.fileBytes], [4, 5]);
+  assert.deepEqual(sparkPlan.viewerOptions, { lodMode: 'generated' });
+  assert.deepEqual(sparkPlan.warnings, [
+    'Local Spark file loading is intended for single-file assets; streamed scenes should be URL-backed.'
+  ]);
+
+  await assert.rejects(
+    () => createSplatLoadPlan(new File(['{}'], 'lod-meta.json')),
+    /Local PlayCanvas streaming manifests require URL loading/
+  );
+
+  await assert.rejects(
+    () => createSplatLoadPlan(new File([new Uint8Array([82, 65, 68, 48])], 'city.rad')),
+    /Local RAD files require URL loading/
+  );
+});
+
+test('splat load plans report unsupported renderer choices clearly', async () => {
+  await assert.rejects(
+    () => createSplatLoadPlan('/assets/city.rad', { renderer: 'playcanvas' }),
+    /not supported by the PlayCanvas loader/
+  );
+  await assert.rejects(
+    () => createSplatLoadPlan('/assets/world/lod-meta.json', { renderer: 'spark' }),
+    /not supported by the Spark loader/
+  );
+  await assert.rejects(
+    () => createSplatLoadPlan('/assets/notes.txt'),
+    /Unsupported 3DGS asset type/
+  );
+  await assert.rejects(
+    () => createSplatLoadPlan('/assets/sample.sog', { renderer: 'webgpu' }),
+    /Unsupported renderer preference/
+  );
 });
 
 test('PlayCanvas source helpers classify single, streaming, and local assets', () => {

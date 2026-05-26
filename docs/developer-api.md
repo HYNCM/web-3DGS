@@ -627,23 +627,25 @@ Use the shared helpers to keep host UIs consistent:
 ```js
 import {
   SPARK_SPLAT_EXTENSIONS,
+  createSplatLoadPlan,
   getRecommendedRenderer,
   getSplatAssetProfile,
   isStreamingSplatAsset,
-  isSupportedSplatFile,
-  createSparkSourceFromUrl
+  isSupportedSplatFile
 } from '@web3dgs/core';
 
-const profile = getSplatAssetProfile('/assets/city.rad');
+const plan = await createSplatLoadPlan('/assets/city.rad');
+const profile = plan.profile;
 const renderer = getRecommendedRenderer('/assets/city.rad');
 
-if (profile.spark.kind === 'paged' && renderer === 'spark') {
-  await sparkViewer.load(createSparkSourceFromUrl('/assets/city.rad'));
+if (renderer === 'spark') {
+  sparkViewer.setOptions(plan.viewerOptions);
+  await sparkViewer.load(plan.source);
 }
 ```
 
 The extension arrays are ordered with compound extensions first, so `.compressed.ply` is recognized before `.ply`.
-`getSplatAssetProfile(...)` classifies `lod-meta.json` as PlayCanvas streaming, `.rad` as Spark paged streaming, shared splat extensions as single-file assets, and unsupported inputs as `unknown`. `getRecommendedRenderer(...)` gives host applications a conservative default runtime, while `isStreamingSplatAsset(...)` lets upload flows and inspectors distinguish URL-backed streaming scenes from local single-file inspection.
+`getSplatAssetProfile(...)` classifies `lod-meta.json` as PlayCanvas streaming, `.rad` as Spark paged streaming, shared splat extensions as single-file assets, and unsupported inputs as `unknown`. `getRecommendedRenderer(...)` gives host applications a conservative default runtime, while `isStreamingSplatAsset(...)` lets upload flows and inspectors distinguish URL-backed streaming scenes from local single-file inspection. `createSplatLoadPlan(...)` accepts a URL or `File`, validates the requested renderer, creates the correct source object, returns recommended viewer options such as `{ unified: true }` or `{ lodMode: 'paged' }`, and rejects local streaming manifests or local `.rad` files that must be served over HTTP.
 
 ## Subpath Exports
 
@@ -652,7 +654,7 @@ The package exposes smaller import surfaces for application bundles:
 ```js
 import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
-import { SPARK_SPLAT_EXTENSIONS, getSplatAssetProfile } from '@web3dgs/core/assets';
+import { SPARK_SPLAT_EXTENSIONS, createSplatLoadPlan, getSplatAssetProfile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
