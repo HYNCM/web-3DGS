@@ -134,8 +134,12 @@ Bounds helpers normalize min/max or center/size inputs, apply simple transform s
 
 ```js
 import { createViewerPresetStore } from '@web3dgs/core/presets';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 const presets = createViewerPresetStore();
+const storage = createViewerJsonStorage();
+
+storage.bindPresetStore(presets, 'my-viewer-presets');
 
 presets.saveFrom(viewer, { id: 'hero', name: 'Hero view' });
 await presets.applyTo(viewer, 'hero');
@@ -143,6 +147,7 @@ const exported = presets.export();
 ```
 
 Preset stores keep named, cloned viewer states for saved camera views, demo beats, before/after edits, and shareable app sessions. Applying a preset automatically reloads URL-backed assets when the target preset points at a different model URL.
+Use `createViewerJsonStorage()` with `localStorage` or a custom storage adapter to persist preset collections across browser refreshes.
 
 The viewer can also load user-selected local files without uploading them:
 
@@ -180,6 +185,7 @@ import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
 ```
 
 ## GitHub Pages Hosting

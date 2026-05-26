@@ -1,6 +1,7 @@
 import {
   SPARK_SPLAT_EXTENSIONS,
   createViewerEditor,
+  createViewerJsonStorage,
   createViewerPresetStore,
   createSparkSourceFromUrl,
   createSparkGsplatViewer,
@@ -52,6 +53,7 @@ let viewer = null;
 let editor = null;
 let controlsLoading = false;
 const presets = createViewerPresetStore();
+const storage = createViewerJsonStorage();
 let activePresetId = null;
 
 const defaultModelBounds = {
@@ -244,6 +246,8 @@ async function boot() {
       }
     });
     editor = createViewerEditor(viewer, { historyLimit: 80 });
+    storage.bindPresetStore(presets, 'spark-presets');
+    activePresetId = presets.has('current') ? 'current' : null;
     updateActionControls();
     setBackendStatus('Spark 2.0 ready');
     return true;

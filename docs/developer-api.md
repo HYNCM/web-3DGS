@@ -10,6 +10,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
+- `src/storage.js`: JSON persistence adapters for presets and app session data.
 - `src/index.js`: stable public entry point.
 - `public/*.js`: demo-only UI adapters.
 
@@ -213,8 +214,14 @@ Use preset stores when an application needs named saved views, story beats, revi
 
 ```js
 import { createViewerPresetStore } from '@web3dgs/core/presets';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 const presets = createViewerPresetStore();
+const storage = createViewerJsonStorage({
+  prefix: 'my-3dgs-app:'
+});
+
+storage.bindPresetStore(presets, 'presets');
 
 presets.saveFrom(viewer, {
   id: 'inspection',
@@ -228,6 +235,8 @@ presets.import(serialized, { replace: true });
 ```
 
 Each preset stores a cloned viewer state. `applyTo(viewer, id)` delegates to `viewer.applyState(...)` and automatically enables `{ load: true }` when the current state and preset state reference different URL-backed assets. Local file states remain app-local because bundled viewers serialize local sources as `source: null`.
+
+`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
 
 ## Events
 
@@ -264,11 +273,12 @@ import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
 ```
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, presets, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, presets, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

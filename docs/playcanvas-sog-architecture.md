@@ -81,6 +81,10 @@ checkpoints, story beats, or portable app sessions. It stays independent from
 renderers and UI storage, but applies presets through the same `applyState()`
 contract and preserves URL-backed asset reload behavior.
 
+`ViewerJsonStorage` is the persistence adapter for this state layer. It can
+bind a preset store to browser `localStorage` or a host-provided key/value
+backend, keeping persistence policy outside renderer adapters and demo UI code.
+
 ## Asset pipeline
 
 1. Keep the original training output as the source of truth.

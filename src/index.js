@@ -45,6 +45,12 @@ export {
 } from './presets.js';
 
 export {
+  ViewerJsonStorage,
+  createMemoryStorage,
+  createViewerJsonStorage
+} from './storage.js';
+
+export {
   addVector3,
   getBoundsRadius,
   getFrameCamera,

@@ -1,6 +1,7 @@
 import {
   PLAYCANVAS_SPLAT_EXTENSIONS,
   createViewerEditor,
+  createViewerJsonStorage,
   createViewerPresetStore,
   createPlayCanvasGsplatViewer,
   createPlayCanvasSourceFromFile,
@@ -60,6 +61,7 @@ let viewer = null;
 let editor = null;
 let controlsLoading = false;
 const presets = createViewerPresetStore();
+const storage = createViewerJsonStorage();
 let activePresetId = null;
 
 const defaultModelBounds = {
@@ -271,6 +273,8 @@ async function boot() {
       }
     });
     editor = createViewerEditor(viewer, { historyLimit: 80 });
+    storage.bindPresetStore(presets, 'playcanvas-presets');
+    activePresetId = presets.has('current') ? 'current' : null;
     updateActionControls();
     return true;
   } catch (error) {

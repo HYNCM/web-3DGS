@@ -26,6 +26,7 @@ const requiredFiles = [
   'vendor/web3dgs/playcanvas-viewer.js',
   'vendor/web3dgs/presets.js',
   'vendor/web3dgs/spark-viewer.js',
+  'vendor/web3dgs/storage.js',
   'vendor/web3dgs/state-history.js'
 ];
 
@@ -102,6 +103,10 @@ async function verifyEntrypoints() {
     throw new Error('app.js must use the shared viewer preset helper.');
   }
 
+  if (!playcanvasAppSource.includes('createViewerJsonStorage')) {
+    throw new Error('app.js must persist presets with the shared storage helper.');
+  }
+
   if (!playcanvasAppSource.includes('frameSelection')) {
     throw new Error('app.js must expose the shared frame-selection helper.');
   }
@@ -120,6 +125,10 @@ async function verifyEntrypoints() {
 
   if (!appSource.includes('createViewerPresetStore')) {
     throw new Error('spark-app.js must use the shared viewer preset helper.');
+  }
+
+  if (!appSource.includes('createViewerJsonStorage')) {
+    throw new Error('spark-app.js must persist presets with the shared storage helper.');
   }
 
   if (!appSource.includes('frameSelection')) {
@@ -148,6 +157,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './presets.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the presets re-export.');
+  }
+
+  if (!librarySource.includes("from './storage.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the storage re-export.');
   }
 }
 
