@@ -1,0 +1,242 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createViewerSession } from '../src/session.js';
+import { createMemoryStorage, createViewerJsonStorage } from '../src/storage.js';
+
+function cloneValue(value) {
+  return typeof globalThis.structuredClone === 'function'
+    ? globalThis.structuredClone(value)
+    : JSON.parse(JSON.stringify(value));
+}
+
+function createViewer(initialState = {
+  camera: {
+    fov: 90,
+    position: [0, 10, 10],
+    target: [0, 0, 0]
+  },
+  renderer: 'test',
+  source: {
+    url: '/assets/a.sog'
+  },
+  transform: {
+    position: [0, 0, 0],
+    scale: [1, 1, 1]
+  },
+  version: 1
+}) {
+  let state = cloneValue(initialState);
+  const applied = [];
+
+  return {
+    applied,
+    canvas: {
+      getBoundingClientRect() {
+        return {
+          height: 100,
+          left: 0,
+          top: 0,
+          width: 200
+        };
+      }
+    },
+    applyState(nextState, options) {
+      applied.push({ options, state: cloneValue(nextState) });
+      state = {
+        ...state,
+        ...cloneValue(nextState)
+      };
+      return Promise.resolve(this.getState());
+    },
+    getCamera() {
+      return cloneValue(state.camera);
+    },
+    getState() {
+      return cloneValue(state);
+    },
+    getTransform() {
+      return cloneValue(state.transform);
+    },
+    setCamera(camera) {
+      state.camera = {
+        ...state.camera,
+        ...cloneValue(camera)
+      };
+      return this;
+    },
+    setOptions(options) {
+      state.options = {
+        ...state.options,
+        ...cloneValue(options)
+      };
+      return this;
+    },
+    setTransform(transform) {
+      state.transform = {
+        ...state.transform,
+        ...cloneValue(transform)
+      };
+      return this;
+    }
+  };
+}
+
+test('viewer session creates editor, interaction, and portable stores', () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+  const changes = [];
+  session.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  const annotation = session.interaction.annotatePoint([100, 50], {
+    annotation: {
+      id: 'center-note'
+    }
+  });
+  const measurement = session.interaction.measureDistance([100, 50], [200, 50], {
+    measurement: {
+      id: 'width'
+    }
+  });
+  const preset = session.savePreset({
+    id: 'hero',
+    name: 'Hero'
+  });
+  const exported = session.export();
+
+  assert.equal(annotation.id, 'center-note');
+  assert.equal(measurement.id, 'width');
+  assert.equal(preset.id, 'hero');
+  assert.equal(exported.version, 1);
+  assert.equal(exported.annotations.activeId, 'center-note');
+  assert.equal(exported.measurements.measurements[0].id, 'width');
+  assert.equal(exported.presets.presets[0].id, 'hero');
+  assert.equal(session.getState().history.canUndo, false);
+  assert.deepEqual(changes, ['save-preset']);
+});
+
+test('viewer session imports full workspace state and applies viewer snapshot', async () => {
+  const sourceViewer = createViewer();
+  const source = createViewerSession(sourceViewer);
+
+  source.interaction.annotatePoint([100, 50], {
+    annotation: {
+      id: 'note'
+    }
+  });
+  source.interaction.measureDistance([100, 50], [200, 50], {
+    measurement: {
+      id: 'distance'
+    }
+  });
+  source.selections.set({
+    bounds: {
+      center: [0, 0, 0],
+      size: [2, 2, 2]
+    },
+    id: 'selection'
+  });
+  source.savePreset({
+    id: 'hero'
+  });
+
+  const targetViewer = createViewer({
+    camera: {
+      fov: 50,
+      position: [1, 2, 3],
+      target: [0, 0, 0]
+    },
+    renderer: 'test',
+    transform: {
+      position: [1, 1, 1],
+      scale: [2, 2, 2]
+    },
+    version: 1
+  });
+  const target = createViewerSession(targetViewer);
+
+  await target.import(source.export(), {
+    load: true,
+    replace: true
+  });
+
+  assert.equal(target.annotations.getState().activeId, 'note');
+  assert.equal(target.measurements.get('distance').id, 'distance');
+  assert.equal(target.selections.getState().activeId, 'selection');
+  assert.equal(target.presets.has('hero'), true);
+  assert.equal(targetViewer.applied.length, 1);
+  assert.equal(targetViewer.applied[0].options.load, true);
+  assert.deepEqual(target.viewer.getState().source, { url: '/assets/a.sog' });
+});
+
+test('viewer session binds storage and can dispose persistence listeners', () => {
+  const memory = createMemoryStorage();
+  const storage = createViewerJsonStorage({
+    prefix: 'session:',
+    storage: memory
+  });
+  const session = createViewerSession(createViewer(), {
+    storage,
+    storageKeys: {
+      annotations: 'notes',
+      measurements: 'measures'
+    }
+  });
+
+  session.interaction.annotatePoint([100, 50], {
+    annotation: {
+      id: 'note'
+    }
+  });
+  session.interaction.measureDistance([100, 50], [200, 50], {
+    measurement: {
+      id: 'distance'
+    }
+  });
+
+  assert.equal(JSON.parse(memory.getItem('session:notes')).activeId, 'note');
+  assert.equal(JSON.parse(memory.getItem('session:measures')).measurements[0].id, 'distance');
+
+  const restored = createViewerSession(createViewer(), {
+    storage,
+    storageKeys: {
+      annotations: 'notes',
+      measurements: 'measures'
+    }
+  });
+
+  assert.equal(restored.annotations.getState().activeId, 'note');
+  assert.equal(restored.measurements.get('distance').id, 'distance');
+
+  const dispose = restored.bindStorage(storage, {
+    annotations: 'notes'
+  });
+  dispose();
+  restored.annotations.clear();
+  assert.equal(JSON.parse(memory.getItem('session:notes')).activeId, 'note');
+});
+
+test('viewer session applies presets through the viewer and captures history', async () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+
+  session.savePreset({
+    id: 'hero'
+  });
+  session.editor.setCamera({
+    position: [2, 3, 4]
+  });
+  await session.applyPreset('hero', {
+    load: false
+  });
+
+  assert.equal(viewer.applied.length, 1);
+  assert.equal(viewer.applied[0].options.load, false);
+  assert.deepEqual(viewer.getCamera().position, [0, 10, 10]);
+  assert.equal(session.getState().history.canUndo, true);
+});
+
+test('viewer session reports invalid imports clearly', async () => {
+  const session = createViewerSession(createViewer());
+
+  await assert.rejects(() => session.import(null), /requires a session object/);
+});

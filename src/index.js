@@ -79,6 +79,11 @@ export {
 } from './interactions.js';
 
 export {
+  ViewerSessionController,
+  createViewerSession
+} from './session.js';
+
+export {
   degreesToRadians,
   eulerDegreesToQuaternion,
   getQuaternionYawDegrees,

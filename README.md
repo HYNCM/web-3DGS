@@ -149,6 +149,31 @@ if (overlay?.screen.visible) {
 
 The interaction controller converts pointer positions into camera rays, projects them onto a configurable plane, and bridges those picks into annotation, measurement, and selection stores. It can also project world points, measurements, and annotations back to screen coordinates for DOM labels and review overlays. It gives toolbars a reusable starting point for review notes, ground-plane measurements, and drag-created focus regions while staying independent from PlayCanvas or Spark internals.
 
+## Viewer Session
+
+```js
+import { createViewerSession } from '@web3dgs/core/session';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const session = createViewerSession(viewer, {
+  storage: createViewerJsonStorage({ prefix: 'my-3dgs-app:' }),
+  viewport: document.querySelector('canvas')
+});
+
+session.interaction.annotatePoint(pointerEvent, {
+  annotation: {
+    title: 'QA note',
+    tags: ['review']
+  }
+});
+session.savePreset({ id: 'hero', name: 'Hero view' });
+
+const portableSession = session.export();
+await session.import(portableSession, { load: true });
+```
+
+Viewer sessions assemble the editor controller, interaction controller, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
+
 ## Bounds and Framing
 
 ```js
@@ -283,6 +308,7 @@ import { isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
+import { createViewerSession } from '@web3dgs/core/session';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';

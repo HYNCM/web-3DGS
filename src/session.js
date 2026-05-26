@@ -1,0 +1,212 @@
+import { createViewerAnnotationStore } from './annotations.js';
+import { createViewerEditor } from './editor.js';
+import { createViewerInteractionController } from './interactions.js';
+import { createViewerMeasurementStore } from './measurements.js';
+import { createViewerPresetStore } from './presets.js';
+import { createViewerSelectionStore } from './selections.js';
+import { createViewerJsonStorage } from './storage.js';
+
+function cloneValue(value) {
+  return typeof globalThis.structuredClone === 'function'
+    ? globalThis.structuredClone(value)
+    : JSON.parse(JSON.stringify(value));
+}
+
+function createDetailEvent(type, detail) {
+  if (typeof CustomEvent === 'function') {
+    return new CustomEvent(type, { detail });
+  }
+
+  const event = new Event(type);
+  event.detail = detail;
+  return event;
+}
+
+function bindIfAvailable(storage, store, key, disposers) {
+  if (!storage || !store) {
+    return;
+  }
+
+  const dispose = storage.bindStore(store, key);
+  disposers.push(dispose);
+  return dispose;
+}
+
+function getSourceUrl(state) {
+  return state?.source?.url ?? null;
+}
+
+function shouldLoadState(currentState, nextState, explicitLoad) {
+  if (explicitLoad !== undefined) {
+    return explicitLoad;
+  }
+
+  const currentUrl = getSourceUrl(currentState);
+  const nextUrl = getSourceUrl(nextState);
+
+  return !!nextUrl && currentUrl !== nextUrl;
+}
+
+export class ViewerSessionController extends EventTarget {
+  constructor(viewer, {
+    annotationStore,
+    editor,
+    editorOptions,
+    interaction,
+    interactionOptions,
+    measurementStore,
+    presetStore,
+    selectionStore,
+    storage,
+    storageKeys = {},
+    storageOptions,
+    viewport
+  } = {}) {
+    super();
+    this.viewer = viewer;
+    this.annotations = annotationStore ?? createViewerAnnotationStore();
+    this.measurements = measurementStore ?? createViewerMeasurementStore();
+    this.presets = presetStore ?? createViewerPresetStore();
+    this.selections = selectionStore ?? createViewerSelectionStore();
+    this.editor = editor ?? createViewerEditor(viewer, editorOptions);
+    this.interaction = interaction ?? createViewerInteractionController(viewer, {
+      annotationStore: this.annotations,
+      measurementStore: this.measurements,
+      selectionStore: this.selections,
+      viewport,
+      ...interactionOptions
+    });
+    this.storage = storage ?? (storageOptions ? createViewerJsonStorage(storageOptions) : null);
+    this.storageKeys = {
+      annotations: 'annotations',
+      measurements: 'measurements',
+      presets: 'presets',
+      selections: 'selections',
+      ...storageKeys
+    };
+    this.disposers = [];
+
+    if (this.storage) {
+      this.bindStorage(this.storage, this.storageKeys);
+    }
+  }
+
+  bindStorage(storage = this.storage, keys = this.storageKeys) {
+    this.disposeStorage();
+    this.storage = storage;
+    this.storageKeys = {
+      ...this.storageKeys,
+      ...keys
+    };
+    const activeDisposers = [];
+
+    bindIfAvailable(this.storage, this.presets, this.storageKeys.presets, activeDisposers);
+    bindIfAvailable(this.storage, this.selections, this.storageKeys.selections, activeDisposers);
+    bindIfAvailable(this.storage, this.annotations, this.storageKeys.annotations, activeDisposers);
+    bindIfAvailable(this.storage, this.measurements, this.storageKeys.measurements, activeDisposers);
+    this.disposers.push(...activeDisposers);
+    this.emitChange('bind-storage');
+    return () => {
+      const disposers = activeDisposers.splice(0);
+      disposers.forEach((dispose) => dispose());
+      this.disposers = this.disposers.filter((dispose) => !disposers.includes(dispose));
+    };
+  }
+
+  disposeStorage() {
+    this.disposers.splice(0).forEach((dispose) => dispose());
+  }
+
+  dispose() {
+    this.disposeStorage();
+    this.emitChange('dispose');
+  }
+
+  getState() {
+    return {
+      annotations: this.annotations.getState(),
+      history: this.editor.getHistoryState(),
+      measurements: this.measurements.getState(),
+      presets: this.presets.getState(),
+      selections: this.selections.getState(),
+      viewer: this.viewer.getState()
+    };
+  }
+
+  export() {
+    return {
+      annotations: this.annotations.export(),
+      measurements: this.measurements.export(),
+      presets: this.presets.export(),
+      selections: this.selections.export(),
+      version: 1,
+      viewer: this.viewer.getState()
+    };
+  }
+
+  async import(data, { applyViewer = true, load, replace = true } = {}) {
+    if (!data || typeof data !== 'object') {
+      throw new Error('ViewerSessionController.import requires a session object.');
+    }
+
+    if (data.presets) {
+      this.presets.import(data.presets, { replace });
+    }
+
+    if (data.selections) {
+      this.selections.import(data.selections, { replace });
+    }
+
+    if (data.annotations) {
+      this.annotations.import(data.annotations, { replace });
+    }
+
+    if (data.measurements) {
+      this.measurements.import(data.measurements, { replace });
+    }
+
+    if (applyViewer && data.viewer) {
+      await this.editor.applyState(cloneValue(data.viewer), { load }, {
+        command: 'import-session'
+      });
+    }
+
+    this.emitChange('import');
+    return this.getState();
+  }
+
+  savePreset(options) {
+    const preset = this.presets.saveFrom(this.viewer, options);
+    this.emitChange('save-preset', { id: preset.id });
+    return preset;
+  }
+
+  async applyPreset(id, options) {
+    const preset = this.presets.get(id);
+
+    if (!preset) {
+      throw new Error(`Viewer preset not found: ${id}`);
+    }
+
+    const result = await this.editor.applyState(cloneValue(preset.state), {
+      ...options,
+      load: shouldLoadState(this.viewer.getState(), preset.state, options?.load)
+    }, {
+      command: 'apply-preset'
+    });
+    this.emitChange('apply-preset', { id });
+    return result;
+  }
+
+  emitChange(action, detail = {}) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      state: this.getState(),
+      ...detail
+    }));
+  }
+}
+
+export function createViewerSession(viewer, options) {
+  return new ViewerSessionController(viewer, options);
+}

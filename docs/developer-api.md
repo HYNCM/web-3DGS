@@ -14,6 +14,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
 - `src/selections.js`: named bounds selections for focus regions, review areas, and annotations.
+- `src/session.js`: application-facing composition layer for editor, interaction, stores, and storage.
 - `src/storage.js`: JSON persistence adapters for presets, selections, and app session data.
 - `src/index.js`: stable public entry point.
 - `public/*.js`: demo-only UI adapters.
@@ -242,6 +243,48 @@ if (overlay?.screen.visible) {
 
 The helper uses `viewer.getCamera()` plus the configured viewport to produce pointer rays, then intersects those rays with a configurable plane. `annotatePoint(...)`, `measureDistance(...)`, `measurePolyline(...)`, and `selectBounds(...)` write into the shared Stores, so UI components can focus on gestures, affordances, and styling instead of duplicating projection and data-normalization logic. `projectWorldToScreen(...)`, `projectMeasurementToScreen(...)`, and `projectAnnotationToScreen(...)` provide the reverse path for labels, measurement readouts, and review overlays. For true per-splat or mesh picking, host applications can still provide their own hit point and use the same Store APIs directly.
 
+## Viewer Session
+
+Use the session controller when an application wants the standard editing workspace without hand-wiring every module:
+
+```js
+import { createViewerSession } from '@web3dgs/core/session';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const session = createViewerSession(viewer, {
+  storage: createViewerJsonStorage({
+    prefix: 'my-3dgs-app:'
+  }),
+  viewport: canvas
+});
+
+session.interaction.annotatePoint(pointerEvent, {
+  annotation: {
+    title: 'Surface issue',
+    tags: ['qa']
+  }
+});
+
+session.interaction.measureDistance(startEvent, endEvent, {
+  measurement: {
+    id: 'ground-distance',
+    unit: 'm'
+  }
+});
+
+session.savePreset({
+  id: 'inspection-start',
+  name: 'Inspection start'
+});
+
+const exported = session.export();
+await session.import(exported, {
+  load: true
+});
+```
+
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+
 ## Rotation Helpers
 
 Use shared rotation helpers when host tools need to bridge editor Euler controls and renderer quaternion state:
@@ -461,6 +504,7 @@ import { SPARK_SPLAT_EXTENSIONS } from '@web3dgs/core/assets';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
+import { createViewerSession } from '@web3dgs/core/session';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';
@@ -472,7 +516,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, pointer gesture state, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, pointer gesture state, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, interaction projection, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

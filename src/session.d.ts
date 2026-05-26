@@ -1,0 +1,80 @@
+import type { ViewerAnnotationExport, ViewerAnnotationStore, ViewerAnnotationStoreSnapshot } from './annotations.js';
+import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
+import type { ViewerInteractionController, ViewerInteractionControllerOptions, ViewportLike } from './interactions.js';
+import type { ViewerMeasurementExport, ViewerMeasurementStore, ViewerMeasurementStoreSnapshot } from './measurements.js';
+import type { ViewerPreset, ViewerPresetExport, ViewerPresetStore, ViewerPresetStoreSnapshot } from './presets.js';
+import type { ViewerSelectionExport, ViewerSelectionStore, ViewerSelectionStoreSnapshot } from './selections.js';
+import type { ViewerJsonStorage, ViewerJsonStorageOptions } from './storage.js';
+import type { ViewerStateHistorySnapshot } from './state-history.js';
+
+export type ViewerSessionStorageKeys = {
+  annotations?: string;
+  measurements?: string;
+  presets?: string;
+  selections?: string;
+};
+
+export type ViewerSessionControllerOptions<TState = unknown> = {
+  annotationStore?: ViewerAnnotationStore;
+  editor?: ViewerEditorController<TState>;
+  editorOptions?: ViewerEditorControllerOptions<TState>;
+  interaction?: ViewerInteractionController;
+  interactionOptions?: Omit<ViewerInteractionControllerOptions, 'annotationStore' | 'measurementStore' | 'selectionStore' | 'viewport'>;
+  measurementStore?: ViewerMeasurementStore;
+  presetStore?: ViewerPresetStore<TState>;
+  selectionStore?: ViewerSelectionStore;
+  storage?: ViewerJsonStorage;
+  storageKeys?: ViewerSessionStorageKeys;
+  storageOptions?: ViewerJsonStorageOptions;
+  viewport?: ViewportLike;
+};
+
+export type ViewerSessionSnapshot<TState = unknown> = {
+  annotations: ViewerAnnotationStoreSnapshot;
+  history: ViewerStateHistorySnapshot;
+  measurements: ViewerMeasurementStoreSnapshot;
+  presets: ViewerPresetStoreSnapshot;
+  selections: ViewerSelectionStoreSnapshot;
+  viewer: TState;
+};
+
+export type ViewerSessionExport<TState = unknown> = {
+  annotations: ViewerAnnotationExport;
+  measurements: ViewerMeasurementExport;
+  presets: ViewerPresetExport<TState>;
+  selections: ViewerSelectionExport;
+  version: number;
+  viewer: TState;
+};
+
+export type ViewerSessionImportOptions = {
+  applyViewer?: boolean;
+  load?: boolean;
+  replace?: boolean;
+};
+
+export declare class ViewerSessionController<TState = unknown> extends EventTarget {
+  constructor(viewer: ViewerLikeWithEditing<TState>, options?: ViewerSessionControllerOptions<TState>);
+  annotations: ViewerAnnotationStore;
+  editor: ViewerEditorController<TState>;
+  interaction: ViewerInteractionController;
+  measurements: ViewerMeasurementStore;
+  presets: ViewerPresetStore<TState>;
+  selections: ViewerSelectionStore;
+  storage: ViewerJsonStorage | null;
+  storageKeys: Required<ViewerSessionStorageKeys>;
+  viewer: ViewerLikeWithEditing<TState>;
+  bindStorage(storage?: ViewerJsonStorage | null, keys?: ViewerSessionStorageKeys): () => void;
+  disposeStorage(): void;
+  dispose(): void;
+  getState(): ViewerSessionSnapshot<TState>;
+  export(): ViewerSessionExport<TState>;
+  import(data: ViewerSessionExport<TState>, options?: ViewerSessionImportOptions): Promise<ViewerSessionSnapshot<TState>>;
+  savePreset(options?: { id?: string; name?: string }): ViewerPreset<TState>;
+  applyPreset(id: string, options?: { load?: boolean }): Promise<unknown>;
+}
+
+export declare function createViewerSession<TState = unknown>(
+  viewer: ViewerLikeWithEditing<TState>,
+  options?: ViewerSessionControllerOptions<TState>
+): ViewerSessionController<TState>;
