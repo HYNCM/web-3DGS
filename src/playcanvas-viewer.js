@@ -58,6 +58,16 @@ const defaultOrbit = {
   yaw: 0.55
 };
 
+function normalizeNumber(value, fallback, min = -Infinity, max = Infinity) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) {
+    return fallback;
+  }
+
+  return Math.min(max, Math.max(min, number));
+}
+
 function normalizeVector3(value, fallback) {
   const source = Array.isArray(value) ? value : fallback;
 
@@ -65,6 +75,14 @@ function normalizeVector3(value, fallback) {
     const number = Number(source[index]);
     return Number.isFinite(number) ? number : fallback[index];
   });
+}
+
+function normalizeCameraOptions(camera = {}, fallback = defaultPlayCanvasOptions.camera) {
+  return {
+    farClip: normalizeNumber(camera.farClip, fallback.farClip, 0.01),
+    fov: normalizeNumber(camera.fov, fallback.fov, 1, 179),
+    nearClip: normalizeNumber(camera.nearClip, fallback.nearClip, 0.0001)
+  };
 }
 
 function mergePlayCanvasOptions(options = {}) {
@@ -80,6 +98,7 @@ function mergePlayCanvasOptions(options = {}) {
   return {
     ...merged,
     background: normalizeVector3(merged.background, defaultPlayCanvasOptions.background),
+    camera: normalizeCameraOptions(merged.camera),
     splatEuler: normalizeVector3(merged.splatEuler, defaultPlayCanvasOptions.splatEuler),
     splatPosition: normalizeVector3(merged.splatPosition, defaultPlayCanvasOptions.splatPosition),
     splatScale: normalizeVector3(merged.splatScale, defaultPlayCanvasOptions.splatScale)
@@ -111,18 +130,28 @@ function isStreamingResource(resource) {
   return !!resource?.octree;
 }
 
+function getOrbitPosition(orbit) {
+  const cosPitch = Math.cos(orbit.pitch);
+
+  return [
+    orbit.target.x + Math.sin(orbit.yaw) * cosPitch * orbit.distance,
+    orbit.target.y + Math.sin(orbit.pitch) * orbit.distance,
+    orbit.target.z + Math.cos(orbit.yaw) * cosPitch * orbit.distance
+  ];
+}
+
 function getOrbitState(orbit = {}) {
   const target = orbit.target ?? defaultOrbit.target;
 
   return {
-    distance: orbit.distance ?? defaultOrbit.distance,
+    distance: normalizeNumber(orbit.distance, defaultOrbit.distance, 0.15, 10000),
     dragging: false,
     lastX: 0,
     lastY: 0,
     mode: 'orbit',
-    pitch: orbit.pitch ?? defaultOrbit.pitch,
-    target: new Vec3(target[0], target[1], target[2]),
-    yaw: orbit.yaw ?? defaultOrbit.yaw
+    pitch: normalizeNumber(orbit.pitch, defaultOrbit.pitch, -1.55, 1.55),
+    target: new Vec3(...normalizeVector3(target, defaultOrbit.target)),
+    yaw: normalizeNumber(orbit.yaw, defaultOrbit.yaw)
   };
 }
 
@@ -286,14 +315,22 @@ export class PlayCanvasGsplatViewer extends EventTarget {
   }
 
   setOptions(options = {}) {
+    const { orbit, ...viewerOptions } = options;
+
     this.options = mergePlayCanvasOptions({
       ...this.options,
-      ...options,
+      ...viewerOptions,
       camera: {
         ...this.options.camera,
-        ...(options.camera ?? {})
+        ...(viewerOptions.camera ?? {})
       }
     });
+
+    if (orbit) {
+      this.setCamera(orbit, { skipOptions: true });
+      return this;
+    }
+
     this.applyOptions();
     return this;
   }
@@ -324,8 +361,75 @@ export class PlayCanvasGsplatViewer extends EventTarget {
     };
   }
 
+  setCamera(camera = {}, { skipOptions = false } = {}) {
+    if (!skipOptions && (
+      camera.fov !== undefined ||
+      camera.nearClip !== undefined ||
+      camera.farClip !== undefined
+    )) {
+      this.options = mergePlayCanvasOptions({
+        ...this.options,
+        camera: {
+          ...this.options.camera,
+          farClip: camera.farClip ?? this.options.camera.farClip,
+          fov: camera.fov ?? this.options.camera.fov,
+          nearClip: camera.nearClip ?? this.options.camera.nearClip
+        }
+      });
+    }
+
+    if (camera.target !== undefined) {
+      this.orbit.target.set(...normalizeVector3(camera.target, this.getCamera().target));
+    }
+
+    if (camera.position !== undefined) {
+      const position = normalizeVector3(camera.position, this.getCamera().position);
+      const dx = position[0] - this.orbit.target.x;
+      const dy = position[1] - this.orbit.target.y;
+      const dz = position[2] - this.orbit.target.z;
+      const distance = Math.max(0.15, Math.hypot(dx, dy, dz));
+
+      this.orbit.distance = distance;
+      this.orbit.pitch = Math.asin(Math.max(-1, Math.min(1, dy / distance)));
+      this.orbit.yaw = Math.atan2(dx, dz);
+    } else {
+      if (camera.distance !== undefined) {
+        this.orbit.distance = normalizeNumber(camera.distance, this.orbit.distance, 0.15, 10000);
+      }
+
+      if (camera.pitch !== undefined) {
+        this.orbit.pitch = normalizeNumber(camera.pitch, this.orbit.pitch, -1.55, 1.55);
+      }
+
+      if (camera.yaw !== undefined) {
+        this.orbit.yaw = normalizeNumber(camera.yaw, this.orbit.yaw);
+      }
+    }
+
+    this.applyCameraOptions();
+    this.updateCamera();
+    this.updateMetrics();
+    return this;
+  }
+
+  getCamera() {
+    const [x, y, z] = getOrbitPosition(this.orbit);
+
+    return {
+      distance: this.orbit.distance,
+      farClip: this.options.camera.farClip,
+      fov: this.options.camera.fov,
+      nearClip: this.options.camera.nearClip,
+      pitch: this.orbit.pitch,
+      position: [x, y, z],
+      target: [this.orbit.target.x, this.orbit.target.y, this.orbit.target.z],
+      yaw: this.orbit.yaw
+    };
+  }
+
   applyOptions() {
     this.applySplatTransform();
+    this.applyCameraOptions();
 
     if (!this.app?.scene?.gsplat) {
       this.updateMetrics();
@@ -358,6 +462,16 @@ export class PlayCanvasGsplatViewer extends EventTarget {
     this.splat.setLocalPosition(...this.options.splatPosition);
     this.splat.setLocalEulerAngles(...this.options.splatEuler);
     this.splat.setLocalScale(...this.options.splatScale);
+  }
+
+  applyCameraOptions() {
+    if (!this.camera?.camera) {
+      return;
+    }
+
+    this.camera.camera.farClip = this.options.camera.farClip;
+    this.camera.camera.fov = this.options.camera.fov;
+    this.camera.camera.nearClip = this.options.camera.nearClip;
   }
 
   createCamera() {
@@ -453,11 +567,8 @@ export class PlayCanvasGsplatViewer extends EventTarget {
       return;
     }
 
-    const { distance, pitch, target, yaw } = this.orbit;
-    const cosPitch = Math.cos(pitch);
-    const x = target.x + Math.sin(yaw) * cosPitch * distance;
-    const y = target.y + Math.sin(pitch) * distance;
-    const z = target.z + Math.cos(yaw) * cosPitch * distance;
+    const { target } = this.orbit;
+    const [x, y, z] = getOrbitPosition(this.orbit);
 
     this.camera.setPosition(x, y, z);
     this.camera.lookAt(target);

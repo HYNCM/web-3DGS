@@ -28,6 +28,7 @@ The PlayCanvas library adapter exposes a minimal viewer contract:
 - `splatBudget`: upper bound for active splats.
 - `minContribution`: contribution threshold for renderer-side culling.
 - `splatPosition` / `splatEuler` / `splatScale`: model transform controls.
+- `camera` / `orbit`: camera lens and view controls.
 - `unified`: enable PlayCanvas unified GSplat renderer for LOD/streaming assets.
 - `highQualitySH`: use higher-quality spherical harmonics when supported.
 
@@ -41,6 +42,7 @@ The Spark runtime uses a related contract:
 - `renderScale`: Spark renderer `lodRenderScale`.
 - `extSplats`: use Spark extended splat encoding where appropriate.
 - `splatPosition` / `splatQuaternion` / `splatScale`: model transform controls.
+- `camera`: Three.js camera position, target, and field of view.
 
 This is intentionally separate from the UI so the same contract can later drive an embedded viewer, a comparison tool, or automated screenshots.
 

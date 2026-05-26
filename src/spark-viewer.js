@@ -35,10 +35,21 @@ function mergeSparkOptions(options = {}) {
 
   return {
     ...merged,
+    camera: normalizeCameraOptions(merged.camera),
     splatPosition: normalizeVector(merged.splatPosition, defaultSparkOptions.splatPosition, 3),
     splatQuaternion: normalizeVector(merged.splatQuaternion, defaultSparkOptions.splatQuaternion, 4),
     splatScale: normalizeVector(merged.splatScale, defaultSparkOptions.splatScale, 3)
   };
+}
+
+function normalizeNumber(value, fallback, min = -Infinity, max = Infinity) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) {
+    return fallback;
+  }
+
+  return Math.min(max, Math.max(min, number));
 }
 
 function normalizeVector(value, fallback, length) {
@@ -48,6 +59,14 @@ function normalizeVector(value, fallback, length) {
     const number = Number(source[index]);
     return Number.isFinite(number) ? number : fallback[index];
   });
+}
+
+function normalizeCameraOptions(camera = {}, fallback = defaultSparkOptions.camera) {
+  return {
+    fov: normalizeNumber(camera.fov, fallback.fov, 1, 179),
+    position: normalizeVector(camera.position, fallback.position, 3),
+    target: normalizeVector(camera.target, fallback.target, 3)
+  };
 }
 
 function getEffectiveLodMode(source, requestedMode) {
@@ -149,6 +168,7 @@ export class SparkGsplatViewer extends EventTarget {
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.canvas.parentElement ?? this.canvas);
+    this.applyCameraOptions();
     this.resize();
     this.frame();
     this.updateMetrics();
@@ -224,7 +244,7 @@ export class SparkGsplatViewer extends EventTarget {
       ...options,
       camera: {
         ...this.options.camera,
-        ...options.camera
+        ...(options.camera ?? {})
       }
     });
     this.applyOptions();
@@ -257,8 +277,44 @@ export class SparkGsplatViewer extends EventTarget {
     };
   }
 
-  applyOptions() {
+  setCamera(camera = {}) {
+    this.options = mergeSparkOptions({
+      ...this.options,
+      camera: {
+        ...this.options.camera,
+        fov: camera.fov ?? this.options.camera.fov,
+        position: camera.position ?? this.options.camera.position,
+        target: camera.target ?? this.options.camera.target
+      }
+    });
+
+    this.applyCameraOptions();
+    this.updateMetrics();
+    return this;
+  }
+
+  getCamera() {
+    if (this.camera && this.controls) {
+      return {
+        fov: this.camera.fov,
+        position: this.camera.position.toArray(),
+        target: this.controls.target.toArray()
+      };
+    }
+
+    return {
+      fov: this.options.camera.fov,
+      position: [...this.options.camera.position],
+      target: [...this.options.camera.target]
+    };
+  }
+
+  applyOptions({ applyCamera = false } = {}) {
     this.applySplatTransform();
+
+    if (applyCamera) {
+      this.applyCameraOptions();
+    }
 
     if (this.spark) {
       this.spark.enableLod = this.options.lodMode !== 'off';
@@ -284,6 +340,19 @@ export class SparkGsplatViewer extends EventTarget {
     this.splat.position.set(...this.options.splatPosition);
     this.splat.quaternion.set(...this.options.splatQuaternion);
     this.splat.scale.set(...this.options.splatScale);
+  }
+
+  applyCameraOptions() {
+    if (this.camera) {
+      this.camera.fov = this.options.camera.fov;
+      this.camera.position.fromArray(this.options.camera.position);
+      this.camera.updateProjectionMatrix();
+    }
+
+    if (this.controls) {
+      this.controls.target.fromArray(this.options.camera.target);
+      this.controls.update();
+    }
   }
 
   buildSplatOptions(source) {

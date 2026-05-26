@@ -29,6 +29,7 @@ const elements = {
   rendererMetric: document.querySelector('#sparkRendererMetric'),
   renderScale: document.querySelector('#sparkRenderScale'),
   renderScaleValue: document.querySelector('#sparkRenderScaleValue'),
+  resetView: document.querySelector('#sparkResetView'),
   rotateToggle: document.querySelector('#sparkRotateToggle'),
   splatPositionY: document.querySelector('#sparkPositionY'),
   splatPositionYValue: document.querySelector('#sparkPositionYValue'),
@@ -176,6 +177,14 @@ elements.assetForm.addEventListener('submit', (event) => {
 elements.demoAsset.addEventListener('click', () => {
   elements.assetUrl.value = demoAssetUrl;
   loadSparkSource(createSparkSourceFromUrl(demoAssetUrl));
+});
+
+elements.resetView.addEventListener('click', () => {
+  viewer?.setCamera({
+    fov: 58,
+    position: [0, 0.1, 4.2],
+    target: [0, -0.15, -1.8]
+  });
 });
 
 elements.assetFile.addEventListener('change', (event) => {

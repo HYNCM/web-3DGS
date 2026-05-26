@@ -33,6 +33,7 @@ const elements = {
   minContribution: document.querySelector('#minContribution'),
   minContributionValue: document.querySelector('#minContributionValue'),
   rendererSelect: document.querySelector('#rendererSelect'),
+  resetView: document.querySelector('#resetView'),
   splatBudget: document.querySelector('#splatBudget'),
   splatBudgetValue: document.querySelector('#splatBudgetValue'),
   splatPositionY: document.querySelector('#splatPositionY'),
@@ -200,6 +201,15 @@ elements.demoAsset.addEventListener('click', () => {
 elements.streamingDemoAsset.addEventListener('click', () => {
   elements.assetUrl.value = streamingDemoAssetUrl;
   loadPlayCanvasSource(createPlayCanvasSourceFromUrl(streamingDemoAssetUrl));
+});
+
+elements.resetView.addEventListener('click', () => {
+  viewer?.setCamera({
+    distance: 4.4,
+    pitch: -0.24,
+    target: [0, 0, 0],
+    yaw: 0.55
+  });
 });
 
 elements.assetFile.addEventListener('change', (event) => {

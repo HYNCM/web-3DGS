@@ -27,14 +27,16 @@ export type SparkTransform = {
   scale?: [number, number, number];
 };
 
+export type SparkCameraState = {
+  fov?: number;
+  position?: [number, number, number];
+  target?: [number, number, number];
+};
+
 export type SparkViewerOptions = {
   autoRotate?: boolean;
   background?: number;
-  camera?: {
-    fov?: number;
-    position?: [number, number, number];
-    target?: [number, number, number];
-  };
+  camera?: SparkCameraState;
   canvas: HTMLCanvasElement;
   extSplats?: boolean;
   lodMode?: SparkLodMode;
@@ -60,6 +62,8 @@ export declare class SparkGsplatViewer extends EventTarget {
   setOptions(options?: Partial<Omit<SparkViewerOptions, 'canvas' | 'onMetrics' | 'onStatus'>>): this;
   setTransform(transform?: SparkTransform): this;
   getTransform(): Required<SparkTransform>;
+  setCamera(camera?: SparkCameraState): this;
+  getCamera(): Required<SparkCameraState>;
   applyOptions(): void;
   resize(): void;
   clear(): void;

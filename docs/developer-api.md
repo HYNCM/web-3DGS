@@ -53,6 +53,20 @@ viewer.setTransform({
 console.log(viewer.getTransform());
 ```
 
+Camera edits use the same pattern. PlayCanvas accepts orbit-style state or an explicit camera position:
+
+```js
+viewer.setCamera({
+  distance: 4.4,
+  target: [0, 0, 0],
+  yaw: 0.55,
+  pitch: -0.24,
+  fov: 58
+});
+
+console.log(viewer.getCamera());
+```
+
 ## Spark Viewer
 
 Create a viewer with a canvas and then load a URL or local file:
@@ -91,6 +105,16 @@ viewer.setTransform({
   position: [0, -0.35, -1.8],
   quaternion: [1, 0, 0, 0],
   scale: [1.1, 1.1, 1.1]
+});
+```
+
+Spark camera edits map to the Three.js camera and OrbitControls target:
+
+```js
+viewer.setCamera({
+  position: [0, 0.1, 4.2],
+  target: [0, -0.15, -1.8],
+  fov: 58
 });
 ```
 

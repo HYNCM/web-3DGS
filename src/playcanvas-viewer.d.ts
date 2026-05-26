@@ -37,6 +37,17 @@ export type PlayCanvasTransform = {
   scale?: [number, number, number];
 };
 
+export type PlayCanvasCameraState = {
+  distance?: number;
+  farClip?: number;
+  fov?: number;
+  nearClip?: number;
+  pitch?: number;
+  position?: [number, number, number];
+  target?: [number, number, number];
+  yaw?: number;
+};
+
 export type PlayCanvasViewerOptions = {
   background?: [number, number, number];
   camera?: {
@@ -54,12 +65,7 @@ export type PlayCanvasViewerOptions = {
   minContribution?: number;
   onMetrics?: (metrics: PlayCanvasViewerMetrics) => void;
   onStatus?: (status: PlayCanvasViewerStatus) => void;
-  orbit?: {
-    distance?: number;
-    pitch?: number;
-    target?: [number, number, number];
-    yaw?: number;
-  };
+  orbit?: PlayCanvasCameraState;
   rendererMode?: PlayCanvasRendererMode;
   splatBudget?: number;
   splatEuler?: [number, number, number];
@@ -80,6 +86,8 @@ export declare class PlayCanvasGsplatViewer extends EventTarget {
   setOptions(options?: Partial<Omit<PlayCanvasViewerOptions, 'canvas' | 'onMetrics' | 'onStatus'>>): this;
   setTransform(transform?: PlayCanvasTransform): this;
   getTransform(): Required<PlayCanvasTransform>;
+  setCamera(camera?: PlayCanvasCameraState): this;
+  getCamera(): Required<PlayCanvasCameraState>;
   applyOptions(): void;
   resize(): void;
   clear(): void;
