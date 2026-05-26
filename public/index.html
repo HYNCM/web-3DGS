@@ -8,7 +8,7 @@
     <script type="importmap">
       {
         "imports": {
-          "playcanvas": "/vendor/playcanvas/playcanvas.mjs"
+          "playcanvas": "./vendor/playcanvas/playcanvas.min.mjs"
         }
       }
     </script>
@@ -40,6 +40,15 @@
             <button id="demoAsset" type="button">Demo asset</button>
           </div>
         </form>
+
+        <section class="control-stack" aria-label="Local model loader">
+          <label id="dropZone" class="drop-zone" for="assetFile">
+            <span>Local model</span>
+            <strong id="filePrompt">Choose SOG / PLY</strong>
+            <em id="fileName">No local file selected</em>
+            <input id="assetFile" type="file" accept=".sog,.ply,.compressed.ply">
+          </label>
+        </section>
 
         <section class="control-stack" aria-label="Renderer settings">
           <label class="field">

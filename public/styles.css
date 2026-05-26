@@ -8,6 +8,7 @@
   --muted: #b7ab95;
   --accent: #9bd67a;
   --accent-2: #f0b35a;
+  --info: #80c7ff;
   --danger: #ff6a5f;
   --shadow: rgba(0, 0, 0, 0.42);
   font-family: "Avenir Next", "Helvetica Neue", sans-serif;
@@ -117,7 +118,7 @@ select {
 
 h1 {
   margin: 0;
-  font-size: clamp(1.65rem, 5vw, 2.15rem);
+  font-size: 2rem;
   line-height: 1;
   letter-spacing: 0;
 }
@@ -158,6 +159,56 @@ input[type="text"]:focus,
 select:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(155, 214, 122, 0.18);
+}
+
+.drop-zone {
+  position: relative;
+  display: grid;
+  gap: 0.45rem;
+  min-height: 7rem;
+  padding: 0.8rem;
+  border: 1px dashed color-mix(in srgb, var(--info) 58%, var(--line));
+  border-radius: 0.45rem;
+  background:
+    linear-gradient(135deg, rgba(128, 199, 255, 0.12), transparent 56%),
+    rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.drop-zone:hover,
+.drop-zone.is-dragging {
+  border-color: var(--info);
+  background:
+    linear-gradient(135deg, rgba(128, 199, 255, 0.18), rgba(155, 214, 122, 0.08)),
+    rgba(0, 0, 0, 0.24);
+  transform: translateY(-1px);
+}
+
+.drop-zone input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.drop-zone strong {
+  align-self: end;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.drop-zone em {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-style: normal;
+  overflow-wrap: anywhere;
 }
 
 input[type="range"] {
@@ -265,6 +316,10 @@ button:disabled {
 @media (max-width: 520px) {
   .button-row {
     grid-template-columns: 1fr;
+  }
+
+  h1 {
+    font-size: 1.7rem;
   }
 
   .panel {

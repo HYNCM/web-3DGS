@@ -10,14 +10,16 @@ The runtime should accept only browser-ready assets:
 
 - `.sog` for single-scene delivery.
 - `lod-meta.json` plus chunked SOG/SOGS data for large-scene LOD streaming.
+- Local `.ply` / `.compressed.ply` file selection for convenient inspection.
 
-Raw `.ply` or training outputs stay outside the browser delivery path. They are source assets for conversion, inspection, cleanup, and archival.
+Raw `.ply` or training outputs stay outside the published delivery path. They are source assets for conversion, inspection, cleanup, and archival. The local upload path is a browser-only convenience and does not persist user files to the site.
 
 ## Viewer contract
 
 The first implementation exposes a minimal viewer contract:
 
 - `assetUrl`: URL to `.sog`, `.ply`, or `lod-meta.json`.
+- `localFile`: optional user-selected `.sog`, `.ply`, or `.compressed.ply` file.
 - `renderer`: automatic, compute, GPU-sort, or CPU-sort preference.
 - `splatBudget`: upper bound for active splats.
 - `minContribution`: contribution threshold for renderer-side culling.
