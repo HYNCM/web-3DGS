@@ -23,6 +23,7 @@ const requiredFiles = [
   'vendor/web3dgs/assets.js',
   'vendor/web3dgs/bounds.js',
   'vendor/web3dgs/editor.js',
+  'vendor/web3dgs/measurements.js',
   'vendor/web3dgs/playcanvas-viewer.js',
   'vendor/web3dgs/presets.js',
   'vendor/web3dgs/rotation.js',
@@ -171,6 +172,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './selections.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the selections re-export.');
+  }
+
+  if (!librarySource.includes("from './measurements.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the measurements re-export.');
   }
 }
 

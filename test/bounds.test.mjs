@@ -3,7 +3,9 @@ import test from 'node:test';
 import {
   addVector3,
   getBoundsRadius,
+  getDistance,
   getFrameCamera,
+  getPolylineLength,
   getTransformedBounds,
   getVectorLength,
   multiplyVector3,
@@ -42,6 +44,9 @@ test('bounds helpers expose stable vector math primitives', () => {
   assert.deepEqual(multiplyVector3([1, 2, 3], [2, 3, 4]), [2, 6, 12]);
   assert.deepEqual(scaleVector3([1, 2, 3], 2), [2, 4, 6]);
   assert.equal(getVectorLength([2, 3, 6]), 7);
+  assert.equal(getDistance([0, 0, 0], [3, 4, 12]), 13);
+  assert.equal(getPolylineLength([[0, 0, 0], [3, 4, 0], [3, 4, 12]]), 17);
+  assert.equal(getPolylineLength([[0, 0, 0]]), 0);
 });
 
 test('bounds helpers transform bounds and derive frame camera state', () => {

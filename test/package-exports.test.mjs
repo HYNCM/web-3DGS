@@ -14,6 +14,7 @@ test('package root exposes stable library entry points', async () => {
     'SparkGsplatViewer',
     'ViewerEditorController',
     'ViewerJsonStorage',
+    'ViewerMeasurementStore',
     'ViewerPresetStore',
     'ViewerSelectionStore',
     'ViewerStateHistory',
@@ -27,6 +28,7 @@ test('package root exposes stable library entry points', async () => {
     'createSparkSourceFromUrl',
     'createViewerEditor',
     'createViewerJsonStorage',
+    'createViewerMeasurementStore',
     'createViewerPresetStore',
     'createViewerSelectionStore',
     'createViewerStateHistory',
@@ -37,8 +39,10 @@ test('package root exposes stable library entry points', async () => {
     'formatSplatBudget',
     'getAssetNameFromUrl',
     'getBoundsRadius',
+    'getDistance',
     'getFileExtension',
     'getFrameCamera',
+    'getPolylineLength',
     'getQuaternionYawDegrees',
     'getTransformedBounds',
     'getVectorLength',
@@ -67,6 +71,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const stateHistory = await import('@web3dgs/core/state-history');
   const editor = await import('@web3dgs/core/editor');
   const bounds = await import('@web3dgs/core/bounds');
+  const measurements = await import('@web3dgs/core/measurements');
   const presets = await import('@web3dgs/core/presets');
   const rotation = await import('@web3dgs/core/rotation');
   const selections = await import('@web3dgs/core/selections');
@@ -98,7 +103,9 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(bounds).sort(), [
     'addVector3',
     'getBoundsRadius',
+    'getDistance',
     'getFrameCamera',
+    'getPolylineLength',
     'getTransformedBounds',
     'getVectorLength',
     'multiplyVector3',
@@ -106,6 +113,11 @@ test('subpath exports expose focused API surfaces', async () => {
     'normalizeVector3',
     'scaleVector3',
     'subtractVector3'
+  ]);
+
+  assert.deepEqual(Object.keys(measurements).sort(), [
+    'ViewerMeasurementStore',
+    'createViewerMeasurementStore'
   ]);
 
   assert.deepEqual(Object.keys(rotation).sort(), [
@@ -157,6 +169,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof bounds.getFrameCamera, 'function');
+  assert.equal(typeof measurements.createViewerMeasurementStore, 'function');
   assert.equal(typeof rotation.eulerDegreesToQuaternion, 'function');
   assert.equal(typeof presets.createViewerPresetStore, 'function');
   assert.equal(typeof selections.createViewerSelectionStore, 'function');

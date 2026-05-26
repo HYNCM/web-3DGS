@@ -56,6 +56,11 @@ export {
 } from './selections.js';
 
 export {
+  ViewerMeasurementStore,
+  createViewerMeasurementStore
+} from './measurements.js';
+
+export {
   degreesToRadians,
   eulerDegreesToQuaternion,
   getQuaternionYawDegrees,
@@ -70,8 +75,10 @@ export {
 
 export {
   addVector3,
+  getDistance,
   getBoundsRadius,
   getFrameCamera,
+  getPolylineLength,
   getTransformedBounds,
   getVectorLength,
   multiplyVector3,

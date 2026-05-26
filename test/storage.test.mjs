@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createViewerMeasurementStore } from '../src/measurements.js';
 import { createViewerPresetStore } from '../src/presets.js';
 import { createViewerSelectionStore } from '../src/selections.js';
 import {
@@ -101,6 +102,31 @@ test('viewer json storage binds selection stores and persists active bounds', ()
   dispose();
   store.clear();
   assert.equal(JSON.parse(memory.getItem('web3dgs:selections')).activeId, 'model');
+});
+
+test('viewer json storage binds measurement stores and persists values', () => {
+  const memory = createMemoryStorage();
+  const storage = createViewerJsonStorage({
+    prefix: 'web3dgs:',
+    storage: memory
+  });
+  const store = createViewerMeasurementStore();
+  const dispose = storage.bindMeasurementStore(store);
+
+  store.measureDistance([[0, 0, 0], [3, 4, 0]], {
+    id: 'distance'
+  });
+
+  const saved = JSON.parse(memory.getItem('web3dgs:measurements'));
+  assert.equal(saved.measurements[0].value, 5);
+
+  const nextStore = createViewerMeasurementStore();
+  storage.bindStore(nextStore, 'measurements');
+  assert.equal(nextStore.get('distance').value, 5);
+
+  dispose();
+  store.clear();
+  assert.equal(JSON.parse(memory.getItem('web3dgs:measurements')).measurements.length, 1);
 });
 
 test('viewer json storage requires an adapter outside browser storage', () => {

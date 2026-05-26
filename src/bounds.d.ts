@@ -43,6 +43,8 @@ export declare function subtractVector3(a: Vector3, b: Vector3): Vector3;
 export declare function multiplyVector3(a: Vector3, b: Vector3): Vector3;
 export declare function scaleVector3(vector: Vector3, scale: number): Vector3;
 export declare function getVectorLength(vector: Vector3): number;
+export declare function getDistance(a: Vector3, b: Vector3): number;
+export declare function getPolylineLength(points: Vector3[]): number;
 export declare function normalizeBounds(bounds: BoundsInput): Bounds;
 export declare function getTransformedBounds(bounds: BoundsInput, transform?: TransformLike): Bounds;
 export declare function getBoundsRadius(bounds: BoundsInput): number;

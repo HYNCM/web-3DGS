@@ -152,6 +152,27 @@ selections.frameActive(editor, { camera: { padding: 1.4 } });
 
 Selection stores keep named, normalized bounds for focus regions, review areas, crop candidates, and annotations. They stay renderer-agnostic, can be persisted with `ViewerJsonStorage`, and can frame the active region through `createViewerEditor()`.
 
+## Viewer Measurements
+
+```js
+import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const measurements = createViewerMeasurementStore();
+const storage = createViewerJsonStorage();
+
+storage.bindMeasurementStore(measurements, 'my-viewer-measurements');
+
+measurements.measureDistance([[0, 0, 0], [3, 4, 0]], {
+  id: 'door-width',
+  name: 'Door width',
+  unit: 'm'
+});
+measurements.measureBounds({ center: [0, 0, 0], size: [2, 4, 6] });
+```
+
+Measurement stores keep distance, polyline, and bounds-dimension results as portable app data. They use the same event, import/export, and storage patterns as presets and selections.
+
 ## Viewer Presets
 
 ```js
@@ -169,7 +190,7 @@ const exported = presets.export();
 ```
 
 Preset stores keep named, cloned viewer states for saved camera views, demo beats, before/after edits, and shareable app sessions. Applying a preset automatically reloads URL-backed assets when the target preset points at a different model URL.
-Use `createViewerJsonStorage()` with `localStorage` or a custom storage adapter to persist preset and selection collections across browser refreshes.
+Use `createViewerJsonStorage()` with `localStorage` or a custom storage adapter to persist preset, selection, and measurement collections across browser refreshes.
 
 The viewer can also load user-selected local files without uploading them:
 
@@ -208,6 +229,7 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';
+import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
 import { createViewerJsonStorage } from '@web3dgs/core/storage';
 ```

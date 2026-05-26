@@ -9,6 +9,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/playcanvas-viewer.js`: PlayCanvas Engine GSplat viewer lifecycle.
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
+- `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
 - `src/selections.js`: named bounds selections for focus regions, review areas, and annotations.
 - `src/storage.js`: JSON persistence adapters for presets, selections, and app session data.
@@ -262,6 +263,45 @@ selections.frameActive(editor, {
 
 Each selection stores normalized `{ min, max, center, size }` bounds and optional metadata. `setActive(id)` changes the active region, `frameActive(editor)` delegates to `editor.frameSelection(...)`, and `export()` / `import()` make selection collections portable across sessions.
 
+## Viewer Measurements
+
+Use measurement stores for inspection panels, QA review, and engineering-style scene notes:
+
+```js
+import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const measurements = createViewerMeasurementStore();
+const storage = createViewerJsonStorage({
+  prefix: 'my-3dgs-app:'
+});
+
+storage.bindMeasurementStore(measurements, 'measurements');
+
+measurements.measureDistance([[0, 0, 0], [3, 4, 0]], {
+  id: 'door-width',
+  name: 'Door width',
+  unit: 'm'
+});
+
+measurements.measurePolyline([
+  [0, 0, 0],
+  [3, 4, 0],
+  [3, 4, 12]
+], {
+  id: 'inspection-path'
+});
+
+measurements.measureBounds({
+  center: [0, 0, 0],
+  size: [2, 4, 6]
+}, {
+  id: 'asset-extents'
+});
+```
+
+Distance measurements use the first and last point, polyline measurements sum every segment, and bounds measurements store width, height, depth, and diagonal. Measurement entries support optional metadata, import/export, and `ViewerJsonStorage` persistence.
+
 ## Viewer Presets
 
 Use preset stores when an application needs named saved views, story beats, review checkpoints, or portable editing sessions:
@@ -290,7 +330,7 @@ presets.import(serialized, { replace: true });
 
 Each preset stores a cloned viewer state. `applyTo(viewer, id)` delegates to `viewer.applyState(...)` and automatically enables `{ load: true }` when the current state and preset state reference different URL-backed assets. Local file states remain app-local because bundled viewers serialize local sources as `source: null`.
 
-`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindSelectionStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
+`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindSelectionStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
 
 ## Events
 
@@ -328,13 +368,14 @@ import { createViewerEditor } from '@web3dgs/core/editor';
 import { getFrameCamera } from '@web3dgs/core/bounds';
 import { eulerDegreesToQuaternion } from '@web3dgs/core/rotation';
 import { createViewerSelectionStore } from '@web3dgs/core/selections';
+import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
 import { createViewerJsonStorage } from '@web3dgs/core/storage';
 ```
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, presets, selections, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, and styling. Renderer lifecycle, loading, format detection, metrics, history, editor commands, presets, selections, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

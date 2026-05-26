@@ -23,6 +23,7 @@ export declare class ViewerJsonStorage {
   bindStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key: string): () => void;
   bindPresetStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
   bindSelectionStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
+  bindMeasurementStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
 }
 
 export declare function createViewerJsonStorage(options?: ViewerJsonStorageOptions): ViewerJsonStorage;

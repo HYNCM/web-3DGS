@@ -29,6 +29,20 @@ export function getVectorLength(vector) {
   return Math.hypot(vector[0], vector[1], vector[2]);
 }
 
+export function getDistance(a, b) {
+  return getVectorLength(subtractVector3(a, b));
+}
+
+export function getPolylineLength(points) {
+  if (!Array.isArray(points) || points.length < 2) {
+    return 0;
+  }
+
+  return points.slice(1).reduce((length, point, index) => (
+    length + getDistance(normalizeVector3(points[index]), normalizeVector3(point))
+  ), 0);
+}
+
 export function normalizeBounds(bounds) {
   if (!bounds || typeof bounds !== 'object') {
     throw new Error('Bounds must be an object.');
