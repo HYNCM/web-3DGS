@@ -86,7 +86,7 @@ export class ViewerJsonStorage {
     removeStorageItem(this.storage, this.getKey(key));
   }
 
-  bindPresetStore(store, key = 'presets') {
+  bindStore(store, key) {
     const stored = this.load(key);
 
     if (stored) {
@@ -98,6 +98,14 @@ export class ViewerJsonStorage {
     save();
 
     return () => store.removeEventListener('change', save);
+  }
+
+  bindPresetStore(store, key = 'presets') {
+    return this.bindStore(store, key);
+  }
+
+  bindSelectionStore(store, key = 'selections') {
+    return this.bindStore(store, key);
   }
 }
 

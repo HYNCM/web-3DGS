@@ -26,6 +26,7 @@ const requiredFiles = [
   'vendor/web3dgs/playcanvas-viewer.js',
   'vendor/web3dgs/presets.js',
   'vendor/web3dgs/rotation.js',
+  'vendor/web3dgs/selections.js',
   'vendor/web3dgs/spark-viewer.js',
   'vendor/web3dgs/storage.js',
   'vendor/web3dgs/state-history.js'
@@ -166,6 +167,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './rotation.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the rotation re-export.');
+  }
+
+  if (!librarySource.includes("from './selections.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the selections re-export.');
   }
 }
 

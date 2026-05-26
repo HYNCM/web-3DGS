@@ -15,6 +15,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerEditorController',
     'ViewerJsonStorage',
     'ViewerPresetStore',
+    'ViewerSelectionStore',
     'ViewerStateHistory',
     'addVector3',
     'createMemoryStorage',
@@ -27,6 +28,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerEditor',
     'createViewerJsonStorage',
     'createViewerPresetStore',
+    'createViewerSelectionStore',
     'createViewerStateHistory',
     'degreesToRadians',
     'eulerDegreesToQuaternion',
@@ -67,6 +69,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const bounds = await import('@web3dgs/core/bounds');
   const presets = await import('@web3dgs/core/presets');
   const rotation = await import('@web3dgs/core/rotation');
+  const selections = await import('@web3dgs/core/selections');
   const storage = await import('@web3dgs/core/storage');
   const assets = await import('@web3dgs/core/assets');
 
@@ -123,6 +126,11 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerPresetStore'
   ]);
 
+  assert.deepEqual(Object.keys(selections).sort(), [
+    'ViewerSelectionStore',
+    'createViewerSelectionStore'
+  ]);
+
   assert.deepEqual(Object.keys(storage).sort(), [
     'ViewerJsonStorage',
     'createMemoryStorage',
@@ -151,6 +159,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof bounds.getFrameCamera, 'function');
   assert.equal(typeof rotation.eulerDegreesToQuaternion, 'function');
   assert.equal(typeof presets.createViewerPresetStore, 'function');
+  assert.equal(typeof selections.createViewerSelectionStore, 'function');
   assert.equal(typeof storage.createViewerJsonStorage, 'function');
 });
 

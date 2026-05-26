@@ -51,6 +51,11 @@ export {
 } from './storage.js';
 
 export {
+  ViewerSelectionStore,
+  createViewerSelectionStore
+} from './selections.js';
+
+export {
   degreesToRadians,
   eulerDegreesToQuaternion,
   getQuaternionYawDegrees,

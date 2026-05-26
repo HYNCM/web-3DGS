@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createViewerPresetStore } from '../src/presets.js';
+import { createViewerSelectionStore } from '../src/selections.js';
 import {
   ViewerJsonStorage,
   createMemoryStorage,
@@ -70,6 +71,36 @@ test('viewer json storage binds preset stores and persists changes', () => {
     state: { version: 2 }
   });
   assert.equal(JSON.parse(memory.getItem('web3dgs:presets')).presets.length, 1);
+});
+
+test('viewer json storage binds selection stores and persists active bounds', () => {
+  const memory = createMemoryStorage();
+  const storage = createViewerJsonStorage({
+    prefix: 'web3dgs:',
+    storage: memory
+  });
+  const store = createViewerSelectionStore();
+  const dispose = storage.bindSelectionStore(store);
+
+  store.set({
+    bounds: {
+      center: [0, 0, 0],
+      size: [2, 2, 2]
+    },
+    id: 'model'
+  });
+
+  const saved = JSON.parse(memory.getItem('web3dgs:selections'));
+  assert.equal(saved.activeId, 'model');
+  assert.deepEqual(saved.selections[0].bounds.size, [2, 2, 2]);
+
+  const nextStore = createViewerSelectionStore();
+  storage.bindStore(nextStore, 'selections');
+  assert.equal(nextStore.getState().activeId, 'model');
+
+  dispose();
+  store.clear();
+  assert.equal(JSON.parse(memory.getItem('web3dgs:selections')).activeId, 'model');
 });
 
 test('viewer json storage requires an adapter outside browser storage', () => {

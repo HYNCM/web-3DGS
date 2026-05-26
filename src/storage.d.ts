@@ -20,7 +20,9 @@ export declare class ViewerJsonStorage {
   load<TValue = unknown>(key: string, fallback?: TValue | null): TValue | null;
   save<TValue = unknown>(key: string, value: TValue): TValue;
   remove(key: string): void;
+  bindStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key: string): () => void;
   bindPresetStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
+  bindSelectionStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
 }
 
 export declare function createViewerJsonStorage(options?: ViewerJsonStorageOptions): ViewerJsonStorage;

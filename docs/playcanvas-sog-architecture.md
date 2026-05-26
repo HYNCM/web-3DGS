@@ -80,14 +80,20 @@ current model scale and translation, and produce camera states that both
 bundled viewers can consume. This keeps common fit-to-model and
 fit-to-selection behavior out of individual app UIs.
 
+`ViewerSelectionStore` owns named normalized bounds for focus regions, review
+areas, crop candidates, and annotation anchors. It can frame the active region
+through `ViewerEditorController`, but remains separate from renderer adapters
+and UI storage policy.
+
 `ViewerPresetStore` owns named state snapshots for saved views, review
 checkpoints, story beats, or portable app sessions. It stays independent from
 renderers and UI storage, but applies presets through the same `applyState()`
 contract and preserves URL-backed asset reload behavior.
 
 `ViewerJsonStorage` is the persistence adapter for this state layer. It can
-bind a preset store to browser `localStorage` or a host-provided key/value
-backend, keeping persistence policy outside renderer adapters and demo UI code.
+bind preset and selection stores to browser `localStorage` or a host-provided
+key/value backend, keeping persistence policy outside renderer adapters and
+demo UI code.
 
 ## Asset pipeline
 
