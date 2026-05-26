@@ -1,6 +1,7 @@
 import type { SplatLoadPlan, SplatRenderer } from './assets.js';
 import type { ViewerCapabilityReport, ViewerEnvironmentInput } from './capabilities.js';
 import type { PlayCanvasGsplatViewer, PlayCanvasViewerOptions } from './playcanvas-viewer.js';
+import type { ViewerQualityPreference, ViewerQualityProfile } from './quality.js';
 import type { SparkGsplatViewer, SparkViewerOptions } from './spark-viewer.js';
 import type { ViewerSessionController, ViewerSessionControllerOptions } from './session.js';
 
@@ -13,6 +14,7 @@ export type ViewerRuntimeOptions<TState = unknown> = {
   renderer?: ViewerRuntimeRenderer;
   load?: boolean;
   environment?: ViewerEnvironmentInput;
+  quality?: ViewerQualityPreference | false;
   playcanvas?: Partial<Omit<PlayCanvasViewerOptions, 'canvas'>>;
   spark?: Partial<Omit<SparkViewerOptions, 'canvas'>>;
   session?: boolean;
@@ -30,6 +32,7 @@ export type ViewerRuntime<TState = unknown> = {
   capabilities: ViewerCapabilityReport | null;
   editor: ViewerSessionController<TState>['editor'] | null;
   plan: SplatLoadPlan | null;
+  quality: ViewerQualityProfile | null;
   renderer: SplatRenderer;
   session: ViewerSessionController<TState> | null;
   viewer: ViewerRuntimeViewer;

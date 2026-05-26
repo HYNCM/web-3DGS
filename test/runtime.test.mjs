@@ -189,6 +189,7 @@ test('viewer runtime creates the planned renderer and session workspace', async 
   assert.equal(runtime.capabilities.renderer, 'spark');
   assert.equal(runtime.capabilities.supported, true);
   assert.equal(runtime.plan, plan);
+  assert.equal(runtime.quality, null);
   assert.equal(runtime.session.viewer, runtime.viewer);
   assert.equal(runtime.editor, runtime.session.editor);
   assert.deepEqual(runtime.warnings, plan.warnings);
@@ -219,6 +220,7 @@ test('viewer runtime can create an unloaded explicit renderer without a session'
   assert.equal(runtime.renderer, 'playcanvas');
   assert.equal(runtime.capabilities, null);
   assert.equal(runtime.plan, null);
+  assert.equal(runtime.quality, null);
   assert.equal(runtime.session, null);
   assert.equal(runtime.editor, null);
   assert.deepEqual(runtime.warnings, []);
@@ -249,12 +251,58 @@ test('viewer runtime can defer planned loading', async () => {
 
   assert.equal(runtime.renderer, 'playcanvas');
   assert.equal(runtime.capabilities.renderer, 'playcanvas');
+  assert.equal(runtime.quality, null);
   assert.deepEqual(runtime.viewer.options, {
     canvas,
     unified: true
   });
   assert.deepEqual(runtime.viewer.loadedSources, []);
   assert.equal(runtime.session.getState().history.canUndo, false);
+});
+
+test('viewer runtime applies opt-in quality options before explicit renderer and plan options', async () => {
+  const canvas = createCanvas();
+  const plan = createPlan({
+    renderer: 'spark',
+    source: {
+      displayName: 'City RAD',
+      kind: 'paged',
+      name: 'city.rad',
+      url: '/assets/city.rad'
+    },
+    viewerOptions: {
+      lodMode: 'paged'
+    }
+  });
+
+  const runtime = await createViewerRuntime({
+    canvas,
+    input: '/assets/city.rad',
+    environment: createEnvironment({
+      deviceMemory: 4,
+      hardwareConcurrency: 4,
+      mobile: true
+    }),
+    quality: 'auto',
+    spark: {
+      renderScale: 0.9,
+      splatBudget: 1500000
+    },
+    planner: async () => plan,
+    createSparkViewer: async (options) => createFakeViewer('spark', options)
+  });
+
+  assert.equal(runtime.quality.requestedQuality, 'auto');
+  assert.equal(runtime.quality.quality, 'performance');
+  assert.equal(runtime.quality.renderer, 'spark');
+  assert.ok(runtime.warnings.some((warning) => warning.includes('Auto quality selected performance')));
+  assert.deepEqual(runtime.viewer.options, {
+    canvas,
+    lodMode: 'paged',
+    lodScale: 0.85,
+    renderScale: 0.9,
+    splatBudget: 1500000
+  });
 });
 
 test('viewer runtime reports missing or unsupported renderer choices clearly', async () => {

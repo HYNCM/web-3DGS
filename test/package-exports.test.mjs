@@ -31,6 +31,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerToolInputBinding',
     'ViewerToolbarController',
     'WEB3DGS_ASSET_PROFILES',
+    'WEB3DGS_QUALITY_PROFILES',
     'WEB3DGS_RENDERERS',
     'addVector3',
     'createMemoryStorage',
@@ -52,6 +53,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerMeasurementStore',
     'createViewerOverlayProjector',
     'createViewerPresetStore',
+    'createViewerQualityProfile',
     'createViewerRuntime',
     'createViewerSelectionStore',
     'createViewerSession',
@@ -120,6 +122,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const annotations = await import('@web3dgs/core/annotations');
   const catalog = await import('@web3dgs/core/catalog');
   const capabilities = await import('@web3dgs/core/capabilities');
+  const quality = await import('@web3dgs/core/quality');
   const interactions = await import('@web3dgs/core/interactions');
   const events = await import('@web3dgs/core/events');
   const loadState = await import('@web3dgs/core/load-state');
@@ -173,6 +176,11 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(capabilities).sort(), [
     'createViewerCapabilityReport',
     'detectViewerEnvironment'
+  ]);
+
+  assert.deepEqual(Object.keys(quality).sort(), [
+    'WEB3DGS_QUALITY_PROFILES',
+    'createViewerQualityProfile'
   ]);
 
   assert.deepEqual(Object.keys(interactions).sort(), [
@@ -315,6 +323,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof catalog.createViewerAssetCatalog, 'function');
   assert.equal(typeof capabilities.createViewerCapabilityReport, 'function');
+  assert.equal(typeof quality.createViewerQualityProfile, 'function');
   assert.equal(typeof interactions.createViewerInteractionController, 'function');
   assert.equal(typeof events.createViewerSessionEventHub, 'function');
   assert.equal(typeof loadState.createViewerLoadStateController, 'function');

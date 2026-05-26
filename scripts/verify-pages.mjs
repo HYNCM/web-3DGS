@@ -33,6 +33,7 @@ const requiredFiles = [
   'vendor/web3dgs/overlays.js',
   'vendor/web3dgs/playcanvas-viewer.js',
   'vendor/web3dgs/presets.js',
+  'vendor/web3dgs/quality.js',
   'vendor/web3dgs/rotation.js',
   'vendor/web3dgs/runtime.js',
   'vendor/web3dgs/selections.js',
@@ -217,6 +218,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './capabilities.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the capabilities re-export.');
+  }
+
+  if (!librarySource.includes("from './quality.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the quality re-export.');
   }
 
   if (!librarySource.includes("from './interactions.js'")) {

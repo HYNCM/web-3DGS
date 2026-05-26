@@ -1,6 +1,7 @@
 import { createSplatLoadPlan, WEB3DGS_RENDERERS } from './assets.js';
 import { createViewerCapabilityReport } from './capabilities.js';
 import { createPlayCanvasGsplatViewer } from './playcanvas-viewer.js';
+import { createViewerQualityProfile } from './quality.js';
 import { createSparkGsplatViewer } from './spark-viewer.js';
 import { createViewerSession } from './session.js';
 
@@ -42,8 +43,9 @@ function getRendererOptions(renderer, { playcanvas = {}, spark = {} } = {}) {
   return renderer === 'spark' ? spark : playcanvas;
 }
 
-function getViewerOptions({ canvas, plan, renderer, runtimeOptions }) {
+function getViewerOptions({ canvas, plan, qualityOptions, renderer, runtimeOptions }) {
   return {
+    ...qualityOptions,
     ...getRendererOptions(renderer, runtimeOptions),
     ...getPlanViewerOptions(plan),
     canvas
@@ -79,12 +81,20 @@ async function loadPlanIntoViewer(viewer, plan) {
   return viewer.load(plan.source);
 }
 
+function mergeRuntimeWarnings(plan, quality) {
+  return Array.from(new Set([
+    ...(plan?.warnings ?? []),
+    ...(quality?.warnings ?? [])
+  ]));
+}
+
 export async function createViewerRuntime({
   canvas,
   input,
   renderer = 'auto',
   load = hasInput(input),
   environment,
+  quality: qualityPreference,
   playcanvas,
   spark,
   session = true,
@@ -107,11 +117,18 @@ export async function createViewerRuntime({
     ? await planner(input, { renderer: requestedRenderer })
     : null;
   const resolvedRenderer = plan?.renderer ?? requestedRenderer;
+  const quality = hasInput(input) && qualityPreference
+    ? createViewerQualityProfile(capabilities, {
+      preference: qualityPreference,
+      renderer: resolvedRenderer
+    })
+    : null;
   const viewer = await createRuntimeViewer(
     resolvedRenderer,
     getViewerOptions({
       canvas,
       plan,
+      qualityOptions: quality?.viewerOptions,
       renderer: resolvedRenderer,
       runtimeOptions: { playcanvas, spark }
     }),
@@ -141,9 +158,10 @@ export async function createViewerRuntime({
     capabilities,
     editor: runtimeSession?.editor ?? null,
     plan,
+    quality,
     renderer: resolvedRenderer,
     session: runtimeSession,
     viewer,
-    warnings: plan?.warnings ?? []
+    warnings: mergeRuntimeWarnings(plan, quality)
   };
 }

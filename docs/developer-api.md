@@ -17,6 +17,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/load-state.js`: load, progress, metrics, and error state controller for viewer status UI.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
+- `src/quality.js`: capability-aware PlayCanvas and Spark quality profile recommendations.
 - `src/selections.js`: named bounds selections for focus regions, review areas, and annotations.
 - `src/session.js`: application-facing composition layer for editor, interaction, stores, and storage.
 - `src/runtime.js`: high-level runtime factory that selects a renderer, creates a viewer, and optionally creates a session and loads input.
@@ -231,6 +232,38 @@ await editor.redo();
 ```
 
 The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `loadInput(...)` accepts a URL or `File`, calls the shared load planner, applies recommended viewer options, loads the planned source, returns the plan, and captures the load in history. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+
+## Quality Profiles
+
+Use quality profiles when a host app wants startup defaults that respond to the current asset and device instead of hard-coded renderer options:
+
+```js
+import { createViewerQualityProfile } from '@web3dgs/core/quality';
+
+const profile = createViewerQualityProfile('/assets/city.rad', {
+  preference: 'auto',
+  renderer: 'spark'
+});
+
+console.log(profile.quality, profile.viewerOptions, profile.warnings);
+```
+
+`preference` accepts `auto`, `performance`, `balanced`, or `quality`. `auto` chooses `performance` when capability signals indicate constrained mobile, memory, CPU, or canvas limits; otherwise it chooses `balanced`. The returned profile includes the capability report, renderer-specific `playcanvas` and `spark` options, the selected renderer, flattened `viewerOptions`, and deduplicated warnings.
+
+`createViewerRuntime(...)` can apply the same recommendations during startup:
+
+```js
+const runtime = await createViewerRuntime({
+  canvas,
+  input: '/assets/city.rad',
+  quality: 'auto',
+  spark: {
+    renderScale: 1
+  }
+});
+```
+
+Runtime quality is opt-in. Recommendations are merged before explicit `playcanvas` or `spark` options and before load-plan streaming defaults, so app-level choices and required `.rad` / `lod-meta.json` settings remain authoritative.
 
 ## Interaction Controller
 

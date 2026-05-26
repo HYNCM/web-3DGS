@@ -120,6 +120,28 @@ if (!report.supported) {
 
 Capability reports combine asset profiles with browser features such as WebGPU, WebGL2, device memory, CPU concurrency, mobile user agents, and canvas limits. They return a renderer support matrix, chosen renderer, blockers, and warnings before a viewer is created, so host apps can route users to Spark, PlayCanvas, lower-quality presets, or clear unsupported messages without duplicating environment checks.
 
+## Quality Profiles
+
+```js
+import { createViewerQualityProfile } from '@web3dgs/core/quality';
+
+const quality = createViewerQualityProfile('/assets/city.rad', {
+  preference: 'auto',
+  renderer: 'spark'
+});
+
+const runtime = await createViewerRuntime({
+  canvas,
+  input: '/assets/city.rad',
+  quality: 'auto',
+  spark: {
+    renderScale: 1
+  }
+});
+```
+
+Quality profiles turn capability reports into renderer options for `performance`, `balanced`, `quality`, or `auto` startup modes. Auto mode selects conservative budgets on constrained devices such as mobile, low-memory, low-core, or small-canvas environments, while still preserving the load planner's streaming defaults. `createViewerRuntime(...)` only applies these recommendations when `quality` is explicitly provided; renderer-specific options passed by the host app override the profile.
+
 ## Asset Catalog
 
 ```js

@@ -223,6 +223,13 @@ device memory, CPU concurrency, mobile user agents, and canvas limits. Host apps
 can use its renderer matrix, blockers, and warnings to show unsupported states or
 select lower-cost defaults before starting a renderer.
 
+`createViewerQualityProfile()` is the policy layer above capability reports. It
+maps `performance`, `balanced`, `quality`, or `auto` preferences to PlayCanvas
+and Spark viewer options such as splat budgets, SH quality, LOD scale, render
+scale, and streaming-friendly LOD modes. Auto mode selects conservative defaults
+for constrained mobile, memory, CPU, or canvas-limit signals while leaving
+explicit host options and load-plan streaming requirements in control.
+
 `ViewerEditorController.loadInput()` and `ViewerSessionController.load()` execute
 those plans for application UI code. They apply planned viewer options before
 loading the source and keep the operation inside the shared history/session
@@ -238,9 +245,10 @@ host applications instead of baking asset selection into demo UI code.
 `createViewerRuntime()` is the startup-level convenience wrapper over the same
 contracts. It accepts a canvas plus optional input, resolves the renderer from
 the load plan, merges renderer-specific options with planned streaming defaults,
-creates the PlayCanvas or Spark viewer, and creates a `ViewerSessionController`
-by default. This gives new host applications a one-call path into the standard
-viewer, editor, and review workspace without copying demo initialization code.
+optionally applies a quality profile, creates the PlayCanvas or Spark viewer, and
+creates a `ViewerSessionController` by default. This gives new host applications
+a one-call path into the standard viewer, editor, and review workspace without
+copying demo initialization code.
 
 ## Render path
 

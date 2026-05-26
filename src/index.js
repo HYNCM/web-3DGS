@@ -92,6 +92,11 @@ export {
 } from './capabilities.js';
 
 export {
+  WEB3DGS_QUALITY_PROFILES,
+  createViewerQualityProfile
+} from './quality.js';
+
+export {
   ViewerInteractionController,
   createViewerInteractionController,
   getPointerPosition,
