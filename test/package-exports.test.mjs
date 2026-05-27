@@ -23,6 +23,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerCommandController',
     'ViewerCommandInputBinding',
     'ViewerEditorController',
+    'ViewerEditorEditSession',
     'ViewerInteractionController',
     'ViewerJsonStorage',
     'ViewerLoadStateController',
@@ -197,6 +198,7 @@ test('subpath exports expose focused API surfaces', async () => {
 
   assert.deepEqual(Object.keys(editor).sort(), [
     'ViewerEditorController',
+    'ViewerEditorEditSession',
     'createViewerEditor'
   ]);
 
@@ -386,6 +388,9 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.transaction, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.batch, 'function');
+  assert.equal(typeof editor.ViewerEditorController.prototype.beginEditSession, 'function');
+  assert.equal(typeof editor.ViewerEditorController.prototype.createEditSession, 'function');
+  assert.equal(typeof editor.ViewerEditorEditSession, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapping, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapEnabled, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');

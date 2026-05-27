@@ -77,6 +77,39 @@ export type ViewerEditorTransactionOptions = {
   capture?: boolean;
 };
 
+export type ViewerEditorEditSessionOptions<TState = unknown> = {
+  applyOptions?: { load?: boolean };
+  capture?: boolean;
+  label?: string;
+  state?: TState;
+};
+
+export type ViewerEditorEditSessionState = {
+  active: boolean;
+  capture: boolean;
+  dirty: boolean;
+  label: string;
+};
+
+export declare class ViewerEditorEditSession<TState = unknown> {
+  constructor(
+    editor: ViewerEditorController<TState>,
+    options?: ViewerEditorEditSessionOptions<TState>
+  );
+
+  readonly editor: ViewerEditorController<TState>;
+  readonly initialState: TState;
+  readonly label: string;
+
+  preview<TResult>(
+    action: (editor: ViewerEditorController<TState>) => TResult,
+    options?: { command?: string }
+  ): TResult;
+  commit(options?: { capture?: boolean; command?: string }): TState;
+  cancel(options?: { applyOptions?: { load?: boolean }; command?: string }): Promise<unknown> | unknown;
+  getState(): ViewerEditorEditSessionState;
+}
+
 export declare class ViewerEditorController<TState = unknown> extends EventTarget {
   constructor(
     viewer: ViewerLikeWithEditing<TState>,
@@ -114,6 +147,16 @@ export declare class ViewerEditorController<TState = unknown> extends EventTarge
     action: (editor: ViewerEditorController<TState>) => TResult,
     options?: ViewerEditorTransactionOptions
   ): TResult;
+  beginEditSession(
+    label?: string,
+    options?: Omit<ViewerEditorEditSessionOptions<TState>, 'label'>
+  ): ViewerEditorEditSession<TState>;
+  beginEditSession(options?: ViewerEditorEditSessionOptions<TState>): ViewerEditorEditSession<TState>;
+  createEditSession(
+    label?: string,
+    options?: Omit<ViewerEditorEditSessionOptions<TState>, 'label'>
+  ): ViewerEditorEditSession<TState>;
+  createEditSession(options?: ViewerEditorEditSessionOptions<TState>): ViewerEditorEditSession<TState>;
   setOptions(options: Record<string, unknown>, commandOptions?: ViewerEditorCommandOptions): unknown;
   load(source: unknown, commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;
   loadPlan(plan: SplatLoadPlan, commandOptions?: ViewerEditorCommandOptions): Promise<SplatLoadPlan>;

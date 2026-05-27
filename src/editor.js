@@ -44,6 +44,12 @@ function isPromiseLike(value) {
   return value && typeof value.then === 'function';
 }
 
+function cloneValue(value) {
+  return typeof globalThis.structuredClone === 'function'
+    ? globalThis.structuredClone(value)
+    : JSON.parse(JSON.stringify(value));
+}
+
 function getSourceUrl(state) {
   return state?.source?.url ?? null;
 }
@@ -84,6 +90,96 @@ function normalizeSnapOptions(snap) {
   }
 
   return snap === true ? {} : snap;
+}
+
+function normalizeEditSessionLabel(label = 'edit-session') {
+  const normalized = `${label ?? 'edit-session'}`.trim();
+  return normalized || 'edit-session';
+}
+
+function resolveEditSessionOptions(label, options = {}) {
+  if (label && typeof label === 'object') {
+    return {
+      ...label,
+      label: normalizeEditSessionLabel(label.label)
+    };
+  }
+
+  return {
+    ...options,
+    label: normalizeEditSessionLabel(label ?? options.label)
+  };
+}
+
+export class ViewerEditorEditSession {
+  constructor(editor, {
+    applyOptions,
+    capture = true,
+    label = 'edit-session',
+    state
+  } = {}) {
+    if (!editor || typeof editor.transaction !== 'function' || typeof editor.capture !== 'function') {
+      throw new Error('ViewerEditorEditSession requires a viewer editor controller.');
+    }
+
+    assertMethod(editor.viewer, 'getState');
+
+    this.editor = editor;
+    this.applyOptions = applyOptions;
+    this.capture = capture !== false;
+    this.dirty = false;
+    this.initialState = cloneValue(state ?? editor.viewer.getState());
+    this.label = normalizeEditSessionLabel(label);
+    this.active = true;
+  }
+
+  assertActive() {
+    if (!this.active) {
+      throw new Error('ViewerEditorEditSession is already finished.');
+    }
+  }
+
+  preview(action, { command = `${this.label}:preview` } = {}) {
+    if (typeof action !== 'function') {
+      throw new Error('ViewerEditorEditSession.preview requires an action function.');
+    }
+
+    this.assertActive();
+
+    const finish = (result) => {
+      this.dirty = true;
+      return result;
+    };
+    const result = this.editor.transaction(command, action, { capture: false });
+    return isPromiseLike(result) ? result.then(finish) : finish(result);
+  }
+
+  commit({ capture = this.capture, command = this.label } = {}) {
+    this.assertActive();
+    this.active = false;
+
+    if (capture !== false && this.dirty) {
+      return this.editor.capture(command);
+    }
+
+    this.editor.emitChange(command);
+    return this.editor.viewer.getState();
+  }
+
+  cancel({ applyOptions = this.applyOptions, command = `${this.label}:cancel` } = {}) {
+    this.assertActive();
+    this.active = false;
+    return this.editor.applyState(cloneValue(this.initialState), applyOptions, { capture: false, command });
+  }
+
+  getState() {
+    return {
+      active: this.active,
+      capture: this.capture,
+      dirty: this.dirty,
+      label: this.label
+    };
+  }
 }
 
 export class ViewerEditorController extends EventTarget {
@@ -229,6 +325,14 @@ export class ViewerEditorController extends EventTarget {
 
   batch(label, action, options) {
     return this.transaction(label, action, options);
+  }
+
+  beginEditSession(label, options) {
+    return new ViewerEditorEditSession(this, resolveEditSessionOptions(label, options));
+  }
+
+  createEditSession(label, options) {
+    return this.beginEditSession(label, options);
   }
 
   setOptions(options, { capture = true, command = 'set-options' } = {}) {

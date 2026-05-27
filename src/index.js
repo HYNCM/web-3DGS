@@ -52,6 +52,7 @@ export {
 
 export {
   ViewerEditorController,
+  ViewerEditorEditSession,
   createViewerEditor
 } from './editor.js';
 

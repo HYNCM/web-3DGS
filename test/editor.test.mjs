@@ -189,6 +189,87 @@ test('viewer editor batches async edits and can suppress transaction capture', a
   assert.equal(editor.getHistoryState().length, 2);
 });
 
+test('viewer editor edit sessions preview changes and commit one history entry', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const changes = [];
+  editor.addEventListener('change', (event) => changes.push(event.detail.command));
+
+  const editSession = editor.beginEditSession('drag-model');
+
+  editSession.preview((previewEditor) => {
+    previewEditor.translate([1, 0, 0]);
+    previewEditor.translate([0, 2, 0]);
+  });
+
+  assert.deepEqual(viewer.getTransform().position, [1, 2, 0]);
+  assert.deepEqual(editSession.getState(), {
+    active: true,
+    capture: true,
+    dirty: true,
+    label: 'drag-model'
+  });
+  assert.deepEqual(editor.getHistoryState(), {
+    canRedo: false,
+    canUndo: false,
+    index: 0,
+    length: 1,
+    limit: 50
+  });
+
+  const committed = editSession.commit();
+
+  assert.deepEqual(committed.transform.position, [1, 2, 0]);
+  assert.equal(editSession.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 2);
+  assert.deepEqual(changes.slice(-2), ['drag-model:preview', 'drag-model']);
+  assert.throws(
+    () => editSession.preview(() => {}),
+    /already finished/
+  );
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+});
+
+test('viewer editor edit sessions can cancel previews back to their initial state', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const editSession = editor.createEditSession({
+    applyOptions: {
+      load: false
+    },
+    label: 'camera-drag'
+  });
+
+  editSession.preview((previewEditor) => {
+    previewEditor.moveCamera([2, 0, -1]);
+  });
+
+  assert.deepEqual(viewer.getCamera(), {
+    fov: 58,
+    position: [2, 1, 3],
+    target: [2, 0, -1]
+  });
+  assert.equal(editor.getHistoryState().length, 1);
+
+  await editSession.cancel();
+
+  assert.deepEqual(viewer.getCamera(), {
+    fov: 58,
+    position: [0, 1, 4],
+    target: [0, 0, 0]
+  });
+  assert.equal(viewer.appliedStates.at(-1).options.load, false);
+  assert.equal(editSession.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 1);
+
+  assert.throws(
+    () => editor.beginEditSession('invalid').preview(null),
+    /preview requires an action function/
+  );
+});
+
 test('viewer editor rotates Euler transform state', () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);

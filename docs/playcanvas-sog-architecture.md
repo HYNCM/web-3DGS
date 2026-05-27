@@ -73,6 +73,9 @@ transform, camera, and options APIs into reusable editor commands such as
 load, translate, scale, rotate, frame selection, move camera, apply state,
 undo, and redo. It also supports history transactions so multi-step tool commits
 can become one undo entry without changing the lower-level history store.
+Edit sessions build on the same surface for gesture workflows: gizmos and
+sliders can preview renderer-agnostic edits without history churn, then commit
+one undo entry or cancel back to the captured starting state.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so
