@@ -94,6 +94,7 @@ async function verifyImportMaps() {
 
   assertImport(playcanvasImportMap, 'playcanvas', './vendor/playcanvas/playcanvas.min.mjs', 'index.html');
   assertImport(playcanvasImportMap, '@web3dgs/core', './vendor/web3dgs/index.js', 'index.html');
+  assertImport(sparkImportMap, 'playcanvas', './vendor/playcanvas/playcanvas.min.mjs', 'spark.html');
   assertImport(sparkImportMap, 'three', './vendor/three/three.module.js', 'spark.html');
   assertImport(sparkImportMap, 'three/addons/', './vendor/three/addons/', 'spark.html');
   assertImport(sparkImportMap, '@sparkjsdev/spark', './vendor/spark/spark.module.js', 'spark.html');
