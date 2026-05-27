@@ -88,6 +88,10 @@ movement without requiring a renderer-specific gizmo implementation.
 `ViewerTransformRotateDragController` extends the same pattern to rotation
 handles by turning projected pointer movement into absolute Euler previews,
 which avoids per-move accumulation drift while preserving snapping and history.
+`DEFAULT_VIEWER_TRANSFORM_HANDLES` and
+`createViewerTransformGestureController` sit above the individual controllers as
+a small UI-free handle registry, so applications can build transform gizmos from
+stable ids without reimplementing mode-to-controller selection.
 `ViewerTransformDragInputBinding` is the optional DOM edge for that gesture
 layer. It owns pointer down/move/up wiring, active pointer filtering, pointer
 capture, Escape and pointer-cancel rollback, and cleanup, while keeping gizmo

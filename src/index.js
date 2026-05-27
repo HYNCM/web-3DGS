@@ -57,12 +57,14 @@ export {
 } from './editor.js';
 
 export {
+  DEFAULT_VIEWER_TRANSFORM_HANDLES,
   ViewerTransformDragController,
   ViewerTransformDragInputBinding,
   ViewerTransformRotateDragController,
   ViewerTransformScaleDragController,
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
+  createViewerTransformGestureController,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from './edit-gestures.js';

@@ -12,6 +12,25 @@ import type {
 
 export type ViewerTransformDragAxis = 'x' | 'y' | 'z' | Vector3;
 export type ViewerTransformScaleAxis = ViewerTransformDragAxis | 'uniform' | 'all';
+export type ViewerTransformGestureMode = 'translate' | 'scale' | 'rotate';
+
+export type ViewerTransformGestureHandle = {
+  axis?: ViewerTransformDragAxis | ViewerTransformScaleAxis;
+  capture?: boolean;
+  degreesPerUnit?: number;
+  direction?: Vector3;
+  id: string;
+  label?: string;
+  minFactor?: number;
+  mode: ViewerTransformGestureMode;
+  plane?: PlaneOptions;
+  sensitivity?: number;
+  snap?: ViewerEditorTransformCommandOptions['snap'];
+};
+
+export type ViewerTransformGestureControllerOptions = Partial<Omit<ViewerTransformGestureHandle, 'id' | 'mode'>>;
+
+export declare const DEFAULT_VIEWER_TRANSFORM_HANDLES: readonly Readonly<ViewerTransformGestureHandle>[];
 
 export type ViewerTransformDragControllerOptions = {
   axis?: ViewerTransformDragAxis;
@@ -267,6 +286,13 @@ export declare function createViewerTransformRotateDragController<TState = unkno
   interaction: ViewerInteractionController,
   options?: ViewerTransformRotateDragControllerOptions
 ): ViewerTransformRotateDragController<TState>;
+
+export declare function createViewerTransformGestureController<TState = unknown>(
+  editor: ViewerEditorController<TState>,
+  interaction: ViewerInteractionController,
+  handle: string | ViewerTransformGestureHandle,
+  options?: ViewerTransformGestureControllerOptions
+): ViewerTransformDragInputController<TState>;
 
 export declare function createViewerTransformDragInputBinding<TState = unknown>(
   transformDrag: ViewerTransformDragInputController<TState>,

@@ -2,8 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createViewerEditor } from '../src/editor.js';
 import {
+  DEFAULT_VIEWER_TRANSFORM_HANDLES,
+  ViewerTransformDragController,
+  ViewerTransformRotateDragController,
+  ViewerTransformScaleDragController,
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
+  createViewerTransformGestureController,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '../src/edit-gestures.js';
@@ -231,6 +236,84 @@ test('viewer transform drag reports invalid gesture order clearly', () => {
   drag.dispose({ cancel: false });
   assert.equal(drag.getState().active, false);
   assert.equal(editor.getEditSessionState(), null);
+});
+
+test('viewer transform gesture factory creates controllers from default handles', () => {
+  const viewer = createViewer({
+    transform: {
+      euler: [0, 0, 0],
+      position: [0, 0, 0],
+      scale: [1, 1, 1]
+    }
+  });
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+
+  assert.deepEqual(DEFAULT_VIEWER_TRANSFORM_HANDLES.map((handle) => handle.id), [
+    'translate-x',
+    'translate-y',
+    'translate-z',
+    'scale-uniform',
+    'scale-x',
+    'scale-y',
+    'scale-z',
+    'rotate-x',
+    'rotate-y',
+    'rotate-z'
+  ]);
+
+  const translate = createViewerTransformGestureController(editor, interaction, 'translate-x');
+  assert.ok(translate instanceof ViewerTransformDragController);
+  translate.start([0, 0, 0]);
+  translate.move([1, 2, 3]);
+  translate.commit();
+  assert.deepEqual(viewer.getTransform().position, [1, 0, 0]);
+
+  const scale = createViewerTransformGestureController(editor, interaction, 'scale-uniform', {
+    sensitivity: 0.5
+  });
+  assert.ok(scale instanceof ViewerTransformScaleDragController);
+  scale.start([0, 0, 0]);
+  scale.move([2, 0, 0]);
+  scale.commit();
+  assert.deepEqual(viewer.getTransform().scale, [2, 2, 2]);
+
+  const rotate = createViewerTransformGestureController(editor, interaction, 'rotate-y', {
+    degreesPerUnit: 45
+  });
+  assert.ok(rotate instanceof ViewerTransformRotateDragController);
+  rotate.start([0, 0, 0]);
+  rotate.move([2, 0, 0]);
+  rotate.commit();
+  assert.deepEqual(viewer.getTransform().euler, [0, 90, 0]);
+
+  const modeLocked = createViewerTransformGestureController(editor, interaction, 'scale-uniform', {
+    mode: 'translate'
+  });
+  assert.ok(modeLocked instanceof ViewerTransformScaleDragController);
+
+  const custom = createViewerTransformGestureController(editor, interaction, {
+    axis: 'y',
+    id: 'custom-translate',
+    label: 'custom-translate',
+    mode: 'translate'
+  }, {
+    axis: 'z'
+  });
+  assert.ok(custom instanceof ViewerTransformDragController);
+  custom.start([0, 0, 0]);
+  custom.move([1, 2, 3]);
+  custom.commit();
+  assert.deepEqual(viewer.getTransform().position, [1, 0, 3]);
+
+  assert.throws(
+    () => createViewerTransformGestureController(editor, interaction, 'missing-handle'),
+    /Unknown viewer transform gesture handle/
+  );
+  assert.throws(
+    () => createViewerTransformGestureController(editor, interaction, { id: 'bad', mode: 'skew' }),
+    /requires mode/
+  );
 });
 
 test('viewer transform scale drag previews scale and commits one history entry', async () => {

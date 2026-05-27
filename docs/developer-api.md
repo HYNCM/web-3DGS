@@ -258,8 +258,10 @@ Use edit gesture controllers when an application wants reusable transform handle
 
 ```js
 import {
+  DEFAULT_VIEWER_TRANSFORM_HANDLES,
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
+  createViewerTransformGestureController,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '@web3dgs/core/edit-gestures';
@@ -292,9 +294,15 @@ const rotateDrag = createViewerTransformRotateDragController(editor, interaction
   label: 'rotate-model-y',
   snap: true
 });
+
+const handles = DEFAULT_VIEWER_TRANSFORM_HANDLES;
+const handleDrag = createViewerTransformGestureController(editor, interaction, 'scale-uniform', {
+  sensitivity: 0.5,
+  snap: true
+});
 ```
 
-`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformScaleDragController` follows the same lifecycle for scale handles: it derives a scale factor from pointer movement along a configurable `direction`, applies it uniformly or to selected scale axes, supports `minFactor`, and previews `setTransform({ scale })` with snapping. `ViewerTransformRotateDragController` captures the starting Euler rotation, derives an angle from projected pointer movement and `degreesPerUnit`, then previews absolute `setRotation({ euler })` updates so high-frequency move events do not compound. `ViewerTransformDragInputBinding` is the optional DOM layer for canvas or handle elements: it wires pointer down/move/up, active pointer filtering, pointer capture and release, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
+`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformScaleDragController` follows the same lifecycle for scale handles: it derives a scale factor from pointer movement along a configurable `direction`, applies it uniformly or to selected scale axes, supports `minFactor`, and previews `setTransform({ scale })` with snapping. `ViewerTransformRotateDragController` captures the starting Euler rotation, derives an angle from projected pointer movement and `degreesPerUnit`, then previews absolute `setRotation({ euler })` updates so high-frequency move events do not compound. `DEFAULT_VIEWER_TRANSFORM_HANDLES` lists stable, UI-free handle descriptors for translate, scale, and rotate axes; `createViewerTransformGestureController(...)` turns those descriptors or ids into the matching controller, so apps can build gizmo handles without duplicating controller selection. `ViewerTransformDragInputBinding` is the optional DOM layer for canvas or handle elements: it wires pointer down/move/up, active pointer filtering, pointer capture and release, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
 
 ## Snapping
 

@@ -159,6 +159,119 @@ function getTransformEuler(editor, fallback = [0, 0, 0]) {
     : normalizeEuler(transform?.euler, fallback);
 }
 
+function freezeTransformHandle(handle) {
+  const next = { ...handle };
+
+  if (Array.isArray(next.axis)) {
+    next.axis = Object.freeze([...next.axis]);
+  }
+
+  if (Array.isArray(next.direction)) {
+    next.direction = Object.freeze([...next.direction]);
+  }
+
+  return Object.freeze(next);
+}
+
+export const DEFAULT_VIEWER_TRANSFORM_HANDLES = Object.freeze([
+  freezeTransformHandle({
+    axis: 'x',
+    id: 'translate-x',
+    label: 'Move X',
+    mode: 'translate'
+  }),
+  freezeTransformHandle({
+    axis: 'y',
+    id: 'translate-y',
+    label: 'Move Y',
+    mode: 'translate'
+  }),
+  freezeTransformHandle({
+    axis: 'z',
+    id: 'translate-z',
+    label: 'Move Z',
+    mode: 'translate'
+  }),
+  freezeTransformHandle({
+    axis: 'uniform',
+    direction: [1, 0, 0],
+    id: 'scale-uniform',
+    label: 'Scale',
+    mode: 'scale'
+  }),
+  freezeTransformHandle({
+    axis: 'x',
+    id: 'scale-x',
+    label: 'Scale X',
+    mode: 'scale'
+  }),
+  freezeTransformHandle({
+    axis: 'y',
+    id: 'scale-y',
+    label: 'Scale Y',
+    mode: 'scale'
+  }),
+  freezeTransformHandle({
+    axis: 'z',
+    id: 'scale-z',
+    label: 'Scale Z',
+    mode: 'scale'
+  }),
+  freezeTransformHandle({
+    axis: 'x',
+    degreesPerUnit: 90,
+    direction: [1, 0, 0],
+    id: 'rotate-x',
+    label: 'Rotate X',
+    mode: 'rotate'
+  }),
+  freezeTransformHandle({
+    axis: 'y',
+    degreesPerUnit: 90,
+    direction: [1, 0, 0],
+    id: 'rotate-y',
+    label: 'Rotate Y',
+    mode: 'rotate'
+  }),
+  freezeTransformHandle({
+    axis: 'z',
+    degreesPerUnit: 90,
+    direction: [1, 0, 0],
+    id: 'rotate-z',
+    label: 'Rotate Z',
+    mode: 'rotate'
+  })
+]);
+
+function getDefaultTransformHandle(id) {
+  return DEFAULT_VIEWER_TRANSFORM_HANDLES.find((handle) => handle.id === id) ?? null;
+}
+
+function resolveTransformHandle(handle) {
+  const resolved = typeof handle === 'string' ? getDefaultTransformHandle(handle) : handle;
+
+  if (!resolved || typeof resolved !== 'object') {
+    throw new Error(`Unknown viewer transform gesture handle: ${handle}`);
+  }
+
+  const mode = `${resolved.mode ?? ''}`.trim().toLowerCase();
+
+  if (mode !== 'translate' && mode !== 'scale' && mode !== 'rotate') {
+    throw new Error('Viewer transform gesture handle requires mode "translate", "scale", or "rotate".');
+  }
+
+  return {
+    ...resolved,
+    mode
+  };
+}
+
+function pickOptions(source, keys) {
+  return Object.fromEntries(keys
+    .filter((key) => source[key] !== undefined)
+    .map((key) => [key, source[key]]));
+}
+
 export class ViewerTransformDragController extends EventTarget {
   constructor(editor, interaction, {
     axis,
@@ -1006,6 +1119,48 @@ export function createViewerTransformScaleDragController(editor, interaction, op
 
 export function createViewerTransformRotateDragController(editor, interaction, options) {
   return new ViewerTransformRotateDragController(editor, interaction, options);
+}
+
+export function createViewerTransformGestureController(editor, interaction, handle, options = {}) {
+  const descriptor = resolveTransformHandle(handle);
+  const resolved = {
+    ...descriptor,
+    ...options,
+    mode: descriptor.mode
+  };
+
+  if (resolved.mode === 'translate') {
+    return createViewerTransformDragController(editor, interaction, pickOptions(resolved, [
+      'axis',
+      'capture',
+      'label',
+      'plane',
+      'snap'
+    ]));
+  }
+
+  if (resolved.mode === 'scale') {
+    return createViewerTransformScaleDragController(editor, interaction, pickOptions(resolved, [
+      'axis',
+      'capture',
+      'direction',
+      'label',
+      'minFactor',
+      'plane',
+      'sensitivity',
+      'snap'
+    ]));
+  }
+
+  return createViewerTransformRotateDragController(editor, interaction, pickOptions(resolved, [
+    'axis',
+    'capture',
+    'degreesPerUnit',
+    'direction',
+    'label',
+    'plane',
+    'snap'
+  ]));
 }
 
 export function createViewerTransformDragInputBinding(transformDrag, options) {
