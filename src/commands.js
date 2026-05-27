@@ -21,6 +21,40 @@ function normalizeShortcut(shortcut) {
   return text || null;
 }
 
+function normalizeShortcutBinding(shortcut, binding) {
+  if (binding === false || binding === null || binding === undefined) {
+    return null;
+  }
+
+  const normalizedShortcut = normalizeShortcut(shortcut);
+
+  if (!normalizedShortcut) {
+    return null;
+  }
+
+  const commandId = normalizeId(typeof binding === 'string' ? binding : binding.command ?? binding.id);
+
+  if (!commandId) {
+    throw new Error(`Viewer command shortcut requires a command id: ${shortcut}`);
+  }
+
+  return {
+    commandId,
+    options: typeof binding === 'string' ? {} : binding.options ?? {},
+    shortcut: normalizedShortcut
+  };
+}
+
+function normalizeShortcutBindings(shortcuts = {}) {
+  if (!shortcuts || typeof shortcuts !== 'object') {
+    return [];
+  }
+
+  return Object.entries(shortcuts)
+    .map(([shortcut, binding]) => normalizeShortcutBinding(shortcut, binding))
+    .filter(Boolean);
+}
+
 function normalizeShortcutParts(shortcut) {
   return `${shortcut ?? ''}`
     .toLowerCase()
@@ -585,6 +619,7 @@ export class ViewerCommandInputBinding extends EventTarget {
     ignoreEditableTargets = true,
     keyboardTarget,
     preventDefault = true,
+    shortcuts = {},
     stopPropagation = false
   } = {}) {
     super();
@@ -602,13 +637,25 @@ export class ViewerCommandInputBinding extends EventTarget {
     this.ignoreEditableTargets = ignoreEditableTargets;
     this.keyboardTarget = keyboardTarget;
     this.preventDefault = preventDefault;
+    this.shortcutBindings = [];
     this.stopPropagation = stopPropagation;
 
     this.handleCommandsChange = this.handleCommandsChange.bind(this);
     this.handleKeyDown = this.handleKeyDown.bind(this);
 
+    this.setShortcuts(shortcuts, { emit: false });
     commands.addEventListener?.('change', this.handleCommandsChange);
     this.connect();
+  }
+
+  setShortcuts(shortcuts = {}, { emit = true } = {}) {
+    this.shortcutBindings = normalizeShortcutBindings(shortcuts);
+
+    if (emit) {
+      this.emit('set-shortcuts');
+    }
+
+    return this.getState();
   }
 
   connect() {
@@ -638,9 +685,38 @@ export class ViewerCommandInputBinding extends EventTarget {
   }
 
   getShortcutMap() {
-    return Object.fromEntries(this.commands.list()
+    const commandEntries = this.getCommandShortcutEntries();
+    const customEntries = this.getCustomShortcutEntries();
+
+    return Object.fromEntries([...commandEntries, ...customEntries]
+      .map((entry) => [entry.shortcut, entry.commandId]));
+  }
+
+  getCommandShortcutEntries() {
+    return this.commands.list()
       .filter((command) => command.shortcut && command.enabled)
-      .map((command) => [command.shortcut, command.id]));
+      .map((command) => ({
+        command,
+        commandId: command.id,
+        options: {},
+        shortcut: command.shortcut
+      }));
+  }
+
+  getCustomShortcutEntries() {
+    return this.shortcutBindings
+      .map((binding) => ({
+        ...binding,
+        command: this.commands.get(binding.commandId, binding.options)
+      }))
+      .filter((binding) => binding.command?.enabled);
+  }
+
+  getShortcutEntries() {
+    return [
+      ...this.getCustomShortcutEntries(),
+      ...this.getCommandShortcutEntries()
+    ];
   }
 
   getState() {
@@ -659,18 +735,19 @@ export class ViewerCommandInputBinding extends EventTarget {
       return null;
     }
 
-    for (const command of this.commands.list()) {
-      if (!command.enabled || !command.shortcut || !shortcutMatchesEvent(command.shortcut, event)) {
+    for (const binding of this.getShortcutEntries()) {
+      if (!shortcutMatchesEvent(binding.shortcut, event)) {
         continue;
       }
 
-      const result = this.commands.run(command.id);
+      const result = this.commands.run(binding.commandId, binding.options);
       this.consume(event);
       this.emit('shortcut', {
-        command,
+        command: binding.command,
         event,
+        options: binding.options,
         result,
-        shortcut: command.shortcut
+        shortcut: binding.shortcut
       });
       return result;
     }

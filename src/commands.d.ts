@@ -50,8 +50,16 @@ export type ViewerCommandInputBindingOptions = {
   ignoreEditableTargets?: boolean;
   keyboardTarget: EventTarget;
   preventDefault?: boolean;
+  shortcuts?: Record<string, ViewerCommandShortcutBinding | false | null | undefined>;
   stopPropagation?: boolean;
 };
+
+export type ViewerCommandShortcutBinding =
+  | string
+  | {
+      command: string;
+      options?: ViewerCommandRunOptions;
+    };
 
 export type ViewerCommandResult<TState = unknown> =
   | SplatLoadPlan
@@ -87,6 +95,13 @@ export declare class ViewerCommandInputBinding<TState = unknown> extends EventTa
   connect(): () => void;
   disconnect(): void;
   dispose(): void;
+  setShortcuts(
+    shortcuts?: Record<string, ViewerCommandShortcutBinding | false | null | undefined>,
+    options?: { emit?: boolean }
+  ): {
+    connected: boolean;
+    shortcuts: Record<string, string>;
+  };
   getShortcutMap(): Record<string, string>;
   getState(): {
     connected: boolean;

@@ -454,6 +454,83 @@ test('viewer command input binding runs enabled shortcuts and refreshes dynamica
   assert.equal(binding.getState().connected, true);
 });
 
+test('viewer command input binding runs custom shortcuts with command options', () => {
+  const viewer = createViewer({
+    camera: {
+      fov: 60,
+      position: [0, 2, 5],
+      target: [0, 0, 0]
+    },
+    renderer: 'test',
+    transform: {
+      euler: [0, 0, 0],
+      position: [0, 0, 0],
+      scale: [1, 1, 1]
+    },
+    version: 1
+  });
+  const session = createViewerSession(viewer, {
+    editorOptions: {
+      snapping: {
+        positionStep: 0.25
+      }
+    }
+  });
+  const keyboardTarget = new FakeKeyboardTarget();
+  const binding = createViewerCommandInputBinding(session.commands, {
+    keyboardTarget,
+    shortcuts: {
+      ArrowRight: {
+        command: 'nudge-model',
+        options: {
+          axis: 'x',
+          snap: true
+        }
+      },
+      'shift+ArrowRight': {
+        command: 'nudge-model',
+        options: {
+          amount: 0.5,
+          axis: 'x',
+          snap: true
+        }
+      }
+    }
+  });
+  const shortcutEvents = [];
+  binding.addEventListener('change', (event) => {
+    if (event.detail.action === 'shortcut') {
+      shortcutEvents.push(event.detail);
+    }
+  });
+
+  const rightEvent = createKeyboardEvent('ArrowRight');
+  keyboardTarget.dispatchEvent(rightEvent);
+  assert.equal(rightEvent.defaultPrevented, true);
+  assert.deepEqual(viewer.getTransform().position, [0.25, 0, 0]);
+  assert.equal(binding.getState().shortcuts.ArrowRight, 'nudge-model');
+  assert.equal(shortcutEvents[0].options.axis, 'x');
+
+  keyboardTarget.dispatchEvent(createKeyboardEvent('ArrowRight', {
+    shiftKey: true
+  }));
+  assert.deepEqual(viewer.getTransform().position, [0.75, 0, 0]);
+
+  binding.setShortcuts({
+    ArrowLeft: {
+      command: 'nudge-model',
+      options: {
+        amount: 0.5,
+        axis: 'x',
+        direction: -1,
+        snap: true
+      }
+    }
+  });
+  keyboardTarget.dispatchEvent(createKeyboardEvent('ArrowLeft'));
+  assert.deepEqual(viewer.getTransform().position, [0.25, 0, 0]);
+});
+
 test('viewer command input binding ignores disabled commands, editable targets, and disconnects', () => {
   const session = createViewerSession(createViewer());
   const keyboardTarget = new FakeKeyboardTarget();

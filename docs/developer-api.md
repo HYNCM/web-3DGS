@@ -568,7 +568,17 @@ import {
 
 const commands = createViewerCommandController(session);
 const binding = createViewerCommandInputBinding(commands, {
-  keyboardTarget: window
+  keyboardTarget: window,
+  shortcuts: {
+    ArrowRight: {
+      command: 'nudge-model',
+      options: { axis: 'x', snap: true }
+    },
+    ArrowLeft: {
+      command: 'nudge-model',
+      options: { axis: 'x', direction: -1, snap: true }
+    }
+  }
 });
 
 renderCommandPalette(commands.list());
@@ -596,7 +606,7 @@ commands.run('nudge-camera', {
 binding.dispose();
 ```
 
-`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, snap-aware model nudge/rotate/scale, camera nudge, load active asset, apply/play/pause camera path, cancel pending tool gestures, and export session. Edit commands accept options such as `axis`, `direction`, `amount`, `delta`, `factor`, `capture`, and `snap`; when snapping is configured, default edit amounts come from the editor snapping state. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `ViewerCommandInputBinding` maps enabled command shortcuts to keyboard events, understands `mod` as Command or Control, skips editable targets by default, and disconnects through `dispose()`. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
+`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, snap-aware model nudge/rotate/scale, camera nudge, load active asset, apply/play/pause camera path, cancel pending tool gestures, and export session. Edit commands accept options such as `axis`, `direction`, `amount`, `delta`, `factor`, `capture`, and `snap`; when snapping is configured, default edit amounts come from the editor snapping state. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `ViewerCommandInputBinding` maps enabled command shortcuts to keyboard events, understands `mod` as Command or Control, supports custom `shortcuts` entries that run a command with fixed options, skips editable targets by default, and disconnects through `dispose()`. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
 
 ## Load State
 
