@@ -270,6 +270,18 @@ function getSnappingState(session) {
   return session.editor?.getSnappingState?.() ?? session.getState?.().snapping ?? null;
 }
 
+function getActiveEditSession(session) {
+  return session.editor?.getEditSession?.() ?? null;
+}
+
+function hasActiveEditSession(session) {
+  return !!getActiveEditSession(session);
+}
+
+function hasDirtyEditSession(session) {
+  return getActiveEditSession(session)?.getState?.().dirty === true;
+}
+
 function getNudgeDelta(session, options = {}, {
   axis = 'x',
   direction = 1,
@@ -412,6 +424,27 @@ export const DEFAULT_VIEWER_COMMANDS = [
       }),
       getEditorCommandOptions(options, 'nudge-camera')
     )
+  },
+  {
+    disabledReason: (session) => hasActiveEditSession(session)
+      ? 'Edit session has no changes'
+      : 'No active edit session',
+    enabled: hasDirtyEditSession,
+    group: 'edit',
+    id: 'commit-edit-session',
+    label: 'Commit Edit',
+    order: 46,
+    run: (session, options = {}) => getActiveEditSession(session).commit(options)
+  },
+  {
+    disabledReason: 'No active edit session',
+    enabled: hasActiveEditSession,
+    group: 'edit',
+    id: 'cancel-edit-session',
+    label: 'Cancel Edit',
+    order: 47,
+    run: (session, options = {}) => getActiveEditSession(session).cancel(options),
+    shortcut: 'escape'
   },
   {
     disabledReason: 'No active asset',
@@ -685,11 +718,15 @@ export class ViewerCommandInputBinding extends EventTarget {
   }
 
   getShortcutMap() {
-    const commandEntries = this.getCommandShortcutEntries();
-    const customEntries = this.getCustomShortcutEntries();
+    const shortcuts = {};
 
-    return Object.fromEntries([...commandEntries, ...customEntries]
-      .map((entry) => [entry.shortcut, entry.commandId]));
+    this.getShortcutEntries().forEach((entry) => {
+      if (shortcuts[entry.shortcut] === undefined) {
+        shortcuts[entry.shortcut] = entry.commandId;
+      }
+    });
+
+    return shortcuts;
   }
 
   getCommandShortcutEntries() {

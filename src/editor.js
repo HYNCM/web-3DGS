@@ -116,6 +116,7 @@ export class ViewerEditorEditSession {
     applyOptions,
     capture = true,
     label = 'edit-session',
+    onFinish,
     state
   } = {}) {
     if (!editor || typeof editor.transaction !== 'function' || typeof editor.capture !== 'function') {
@@ -130,6 +131,7 @@ export class ViewerEditorEditSession {
     this.dirty = false;
     this.initialState = cloneValue(state ?? editor.viewer.getState());
     this.label = normalizeEditSessionLabel(label);
+    this.onFinish = typeof onFinish === 'function' ? onFinish : null;
     this.active = true;
   }
 
@@ -154,9 +156,14 @@ export class ViewerEditorEditSession {
     return isPromiseLike(result) ? result.then(finish) : finish(result);
   }
 
+  finish() {
+    this.active = false;
+    this.onFinish?.(this);
+  }
+
   commit({ capture = this.capture, command = this.label } = {}) {
     this.assertActive();
-    this.active = false;
+    this.finish();
 
     if (capture !== false && this.dirty) {
       return this.editor.capture(command);
@@ -168,7 +175,7 @@ export class ViewerEditorEditSession {
 
   cancel({ applyOptions = this.applyOptions, command = `${this.label}:cancel` } = {}) {
     this.assertActive();
-    this.active = false;
+    this.finish();
     return this.editor.applyState(cloneValue(this.initialState), applyOptions, { capture: false, command });
   }
 
@@ -195,6 +202,7 @@ export class ViewerEditorController extends EventTarget {
 
     this.viewer = viewer;
     this.history = history ?? createViewerStateHistory({ limit: historyLimit });
+    this.editSession = null;
     this.handleSnappingChange = () => this.emitChange('snapping');
     this.snapping = null;
     this.transactionDepth = 0;
@@ -328,11 +336,33 @@ export class ViewerEditorController extends EventTarget {
   }
 
   beginEditSession(label, options) {
-    return new ViewerEditorEditSession(this, resolveEditSessionOptions(label, options));
+    if (this.editSession?.active) {
+      throw new Error('ViewerEditorController already has an active edit session.');
+    }
+
+    const editSession = new ViewerEditorEditSession(this, {
+      ...resolveEditSessionOptions(label, options),
+      onFinish: (finishedSession) => {
+        if (this.editSession === finishedSession) {
+          this.editSession = null;
+        }
+      }
+    });
+    this.editSession = editSession;
+    this.emitChange('begin-edit-session');
+    return editSession;
   }
 
   createEditSession(label, options) {
     return this.beginEditSession(label, options);
+  }
+
+  getEditSession() {
+    return this.editSession?.active ? this.editSession : null;
+  }
+
+  getEditSessionState() {
+    return this.getEditSession()?.getState() ?? null;
   }
 
   setOptions(options, { capture = true, command = 'set-options' } = {}) {

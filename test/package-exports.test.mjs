@@ -390,6 +390,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editor.ViewerEditorController.prototype.batch, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.beginEditSession, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.createEditSession, 'function');
+  assert.equal(typeof editor.ViewerEditorController.prototype.getEditSessionState, 'function');
   assert.equal(typeof editor.ViewerEditorEditSession, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapping, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapEnabled, 'function');

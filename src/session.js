@@ -232,6 +232,7 @@ export class ViewerSessionController extends EventTarget {
       cameraPaths: this.cameraPaths.getState(),
       cameraPlayer: this.cameraPlayer.getState(),
       commands: this.commands.getState(),
+      editSession: this.editor.getEditSessionState?.() ?? null,
       history: this.editor.getHistoryState(),
       load: this.loadState?.getState() ?? null,
       measurements: this.measurements.getState(),

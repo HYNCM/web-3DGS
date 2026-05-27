@@ -143,6 +143,8 @@ test('viewer command controller exposes default workspace commands', () => {
     'rotate-model',
     'scale-model',
     'nudge-camera',
+    'commit-edit-session',
+    'cancel-edit-session',
     'load-active-asset',
     'apply-active-camera-path',
     'play-active-camera-path',
@@ -207,6 +209,66 @@ test('viewer command controller runs snap-aware edit commands', () => {
 
   assert.deepEqual(viewer.getTransform().position, [0.25, 0, -0.5]);
   assert.equal(session.commands.canRun('undo'), true);
+});
+
+test('viewer command controller commits and cancels active edit sessions', async () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+
+  assert.equal(session.commands.canRun('commit-edit-session'), false);
+  assert.equal(session.commands.canRun('cancel-edit-session'), false);
+
+  const editSession = session.editor.beginEditSession('drag-model');
+  editSession.preview((editor) => {
+    editor.translate([1, 0, 0]);
+  });
+
+  assert.equal(session.commands.canRun('commit-edit-session'), true);
+  assert.equal(session.commands.canRun('cancel-edit-session'), true);
+  assert.equal(session.getState().editSession.dirty, true);
+
+  const committed = session.commands.run('commit-edit-session');
+
+  assert.equal(committed.transform.position[0], 1);
+  assert.equal(session.getState().editSession, null);
+  assert.equal(session.commands.canRun('commit-edit-session'), false);
+  assert.equal(session.commands.canRun('undo'), true);
+
+  await session.commands.run('undo');
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+
+  session.editor.beginEditSession('camera-drag')
+    .preview((editor) => {
+      editor.moveCamera([2, 0, 0]);
+    });
+
+  await session.commands.run('cancel-edit-session', {
+    applyOptions: {
+      load: false
+    }
+  });
+
+  assert.equal(session.getState().editSession, null);
+  assert.deepEqual(viewer.getCamera().position, [0, 2, 5]);
+  assert.equal(viewer.appliedStates.at(-1).options.load, false);
+
+  session.toolbar.activate('measure-distance');
+  session.tools.pointerClick([100, 50]);
+  assert.equal(session.tools.getState().pendingCount, 1);
+
+  const keyboardTarget = new FakeKeyboardTarget();
+  const binding = createViewerCommandInputBinding(session.commands, { keyboardTarget });
+  session.editor.beginEditSession('drag-again')
+    .preview((editor) => {
+      editor.translate([1, 0, 0]);
+    });
+  assert.equal(binding.getState().shortcuts.escape, 'cancel-edit-session');
+
+  keyboardTarget.dispatchEvent(createKeyboardEvent('Escape'));
+
+  assert.equal(session.getState().editSession, null);
+  assert.equal(session.tools.getState().pendingCount, 1);
+  binding.dispose();
 });
 
 test('viewer command controller runs built-in commands and updates availability', async () => {

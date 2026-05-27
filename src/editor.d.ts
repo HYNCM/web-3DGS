@@ -157,6 +157,8 @@ export declare class ViewerEditorController<TState = unknown> extends EventTarge
     options?: Omit<ViewerEditorEditSessionOptions<TState>, 'label'>
   ): ViewerEditorEditSession<TState>;
   createEditSession(options?: ViewerEditorEditSessionOptions<TState>): ViewerEditorEditSession<TState>;
+  getEditSession(): ViewerEditorEditSession<TState> | null;
+  getEditSessionState(): ViewerEditorEditSessionState | null;
   setOptions(options: Record<string, unknown>, commandOptions?: ViewerEditorCommandOptions): unknown;
   load(source: unknown, commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;
   loadPlan(plan: SplatLoadPlan, commandOptions?: ViewerEditorCommandOptions): Promise<SplatLoadPlan>;

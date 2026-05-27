@@ -9,7 +9,12 @@ import type {
   ViewerCameraPathStoreSnapshot
 } from './camera-paths.js';
 import type { ViewerCommandController, ViewerCommandControllerOptions, ViewerCommandState } from './commands.js';
-import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
+import type {
+  ViewerEditorController,
+  ViewerEditorControllerOptions,
+  ViewerEditorEditSessionState,
+  ViewerLikeWithEditing
+} from './editor.js';
 import type { ViewerSessionEventHub, ViewerSessionEventHubOptions } from './events.js';
 import type { ViewerInteractionController, ViewerInteractionControllerOptions, ViewportLike } from './interactions.js';
 import type { ViewerLoadState, ViewerLoadStateController, ViewerLoadStateControllerOptions } from './load-state.js';
@@ -71,6 +76,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
   cameraPlayer: ViewerCameraPathPlayerState;
   cameraPaths: ViewerCameraPathStoreSnapshot;
   commands: ViewerCommandState;
+  editSession: ViewerEditorEditSessionState | null;
   history: ViewerStateHistorySnapshot;
   load: ViewerLoadState | null;
   measurements: ViewerMeasurementStoreSnapshot;

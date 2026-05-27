@@ -131,6 +131,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(exported.measurements.measurements[0].id, 'width');
   assert.equal(exported.presets.presets[0].id, 'hero');
   assert.equal(exported.snapping, null);
+  assert.equal(session.getState().editSession, null);
   assert.equal(session.getState().history.canUndo, false);
   assert.equal(session.getState().load.phase, 'idle');
   assert.equal(session.getState().overlays.length, 2);
@@ -146,6 +147,28 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(hubChanges.includes('assets:set'), true);
   assert.equal(hubChanges.includes('commands:run'), true);
   assert.equal(hubChanges.includes('session:save-preset'), true);
+});
+
+test('viewer session exposes active editor edit session state', async () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+
+  const editSession = session.editor.beginEditSession('drag-model');
+  editSession.preview((editor) => {
+    editor.translate([1, 0, 0]);
+  });
+
+  assert.deepEqual(session.getState().editSession, {
+    active: true,
+    capture: true,
+    dirty: true,
+    label: 'drag-model'
+  });
+  assert.equal(session.getState().commands.commands.find((command) => command.id === 'commit-edit-session').enabled, true);
+
+  await editSession.cancel();
+
+  assert.equal(session.getState().editSession, null);
 });
 
 test('viewer session exposes load state through snapshots and event hub', () => {

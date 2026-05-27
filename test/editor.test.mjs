@@ -196,11 +196,16 @@ test('viewer editor edit sessions preview changes and commit one history entry',
   editor.addEventListener('change', (event) => changes.push(event.detail.command));
 
   const editSession = editor.beginEditSession('drag-model');
+  assert.equal(editor.getEditSession(), editSession);
 
   editSession.preview((previewEditor) => {
     previewEditor.translate([1, 0, 0]);
     previewEditor.translate([0, 2, 0]);
   });
+  assert.throws(
+    () => editor.beginEditSession('nested'),
+    /already has an active edit session/
+  );
 
   assert.deepEqual(viewer.getTransform().position, [1, 2, 0]);
   assert.deepEqual(editSession.getState(), {
@@ -221,6 +226,7 @@ test('viewer editor edit sessions preview changes and commit one history entry',
 
   assert.deepEqual(committed.transform.position, [1, 2, 0]);
   assert.equal(editSession.getState().active, false);
+  assert.equal(editor.getEditSessionState(), null);
   assert.equal(editor.getHistoryState().length, 2);
   assert.deepEqual(changes.slice(-2), ['drag-model:preview', 'drag-model']);
   assert.throws(
