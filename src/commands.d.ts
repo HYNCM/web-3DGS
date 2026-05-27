@@ -45,6 +45,13 @@ export type ViewerCommandControllerOptions<TState = unknown> = {
   commands?: ViewerCommandInput<TState>[];
 };
 
+export type ViewerCommandInputBindingOptions = {
+  ignoreEditableTargets?: boolean;
+  keyboardTarget: EventTarget;
+  preventDefault?: boolean;
+  stopPropagation?: boolean;
+};
+
 export type ViewerCommandResult<TState = unknown> =
   | SplatLoadPlan
   | ViewerPreset<TState>
@@ -70,7 +77,27 @@ export declare class ViewerCommandController<TState = unknown> extends EventTarg
   dispose(): void;
 }
 
+export declare class ViewerCommandInputBinding<TState = unknown> extends EventTarget {
+  constructor(commands: ViewerCommandController<TState>, options?: ViewerCommandInputBindingOptions);
+  commands: ViewerCommandController<TState>;
+  connected: boolean;
+  keyboardTarget: EventTarget;
+  connect(): () => void;
+  disconnect(): void;
+  dispose(): void;
+  getShortcutMap(): Record<string, string>;
+  getState(): {
+    connected: boolean;
+    shortcuts: Record<string, string>;
+  };
+}
+
 export declare function createViewerCommandController<TState = unknown>(
   session: ViewerSessionController<TState>,
   options?: ViewerCommandControllerOptions<TState>
 ): ViewerCommandController<TState>;
+
+export declare function createViewerCommandInputBinding<TState = unknown>(
+  commands: ViewerCommandController<TState>,
+  options?: ViewerCommandInputBindingOptions
+): ViewerCommandInputBinding<TState>;

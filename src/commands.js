@@ -21,6 +21,81 @@ function normalizeShortcut(shortcut) {
   return text || null;
 }
 
+function normalizeShortcutParts(shortcut) {
+  return `${shortcut ?? ''}`
+    .toLowerCase()
+    .split('+')
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function getShortcutDescriptor(shortcut) {
+  const parts = normalizeShortcutParts(shortcut);
+  const key = parts.find((part) => !['alt', 'cmd', 'command', 'control', 'ctrl', 'meta', 'mod', 'option', 'shift'].includes(part));
+
+  if (!key) {
+    return null;
+  }
+
+  return {
+    alt: parts.includes('alt') || parts.includes('option'),
+    ctrl: parts.includes('ctrl') || parts.includes('control'),
+    key,
+    meta: parts.includes('cmd') || parts.includes('command') || parts.includes('meta'),
+    mod: parts.includes('mod'),
+    shift: parts.includes('shift')
+  };
+}
+
+function normalizeEventKey(event) {
+  const key = `${event?.key ?? ''}`.toLowerCase();
+  const code = `${event?.code ?? ''}`.toLowerCase();
+
+  if (key === ' ') {
+    return 'space';
+  }
+
+  if (key) {
+    return key;
+  }
+
+  if (code.startsWith('key')) {
+    return code.slice(3);
+  }
+
+  if (code.startsWith('digit')) {
+    return code.slice(5);
+  }
+
+  return code;
+}
+
+function shortcutMatchesEvent(shortcut, event) {
+  const descriptor = getShortcutDescriptor(shortcut);
+
+  if (!descriptor) {
+    return false;
+  }
+
+  const key = normalizeEventKey(event);
+  const code = `${event?.code ?? ''}`.toLowerCase();
+  const eventKeys = new Set([key, code].filter(Boolean));
+  const modPressed = event?.metaKey === true || event?.ctrlKey === true;
+
+  return eventKeys.has(descriptor.key)
+    && event?.altKey === descriptor.alt
+    && event?.shiftKey === descriptor.shift
+    && (descriptor.mod ? modPressed : event?.ctrlKey === descriptor.ctrl && event?.metaKey === descriptor.meta);
+}
+
+function isEditableTarget(target) {
+  const tagName = `${target?.tagName ?? ''}`.toLowerCase();
+  return tagName === 'input'
+    || tagName === 'select'
+    || tagName === 'textarea'
+    || target?.isContentEditable === true;
+}
+
 function isPromiseLike(value) {
   return value && typeof value.then === 'function';
 }
@@ -321,6 +396,127 @@ export class ViewerCommandController extends EventTarget {
   }
 }
 
+export class ViewerCommandInputBinding extends EventTarget {
+  constructor(commands, {
+    ignoreEditableTargets = true,
+    keyboardTarget,
+    preventDefault = true,
+    stopPropagation = false
+  } = {}) {
+    super();
+
+    if (!commands || typeof commands.run !== 'function' || typeof commands.list !== 'function') {
+      throw new Error('ViewerCommandInputBinding requires a viewer command controller.');
+    }
+
+    if (!keyboardTarget || typeof keyboardTarget.addEventListener !== 'function') {
+      throw new Error('ViewerCommandInputBinding requires a keyboard target with addEventListener().');
+    }
+
+    this.commands = commands;
+    this.connected = false;
+    this.ignoreEditableTargets = ignoreEditableTargets;
+    this.keyboardTarget = keyboardTarget;
+    this.preventDefault = preventDefault;
+    this.stopPropagation = stopPropagation;
+
+    this.handleCommandsChange = this.handleCommandsChange.bind(this);
+    this.handleKeyDown = this.handleKeyDown.bind(this);
+
+    commands.addEventListener?.('change', this.handleCommandsChange);
+    this.connect();
+  }
+
+  connect() {
+    if (this.connected) {
+      return () => this.disconnect();
+    }
+
+    this.keyboardTarget.addEventListener('keydown', this.handleKeyDown);
+    this.connected = true;
+    this.emit('connect');
+    return () => this.disconnect();
+  }
+
+  disconnect() {
+    if (!this.connected) {
+      return;
+    }
+
+    this.keyboardTarget.removeEventListener('keydown', this.handleKeyDown);
+    this.connected = false;
+    this.emit('disconnect');
+  }
+
+  dispose() {
+    this.disconnect();
+    this.commands.removeEventListener?.('change', this.handleCommandsChange);
+  }
+
+  getShortcutMap() {
+    return Object.fromEntries(this.commands.list()
+      .filter((command) => command.shortcut && command.enabled)
+      .map((command) => [command.shortcut, command.id]));
+  }
+
+  getState() {
+    return {
+      connected: this.connected,
+      shortcuts: this.getShortcutMap()
+    };
+  }
+
+  handleCommandsChange() {
+    this.emit('commands');
+  }
+
+  handleKeyDown(event) {
+    if (this.ignoreEditableTargets && isEditableTarget(event.target)) {
+      return null;
+    }
+
+    for (const command of this.commands.list()) {
+      if (!command.enabled || !command.shortcut || !shortcutMatchesEvent(command.shortcut, event)) {
+        continue;
+      }
+
+      const result = this.commands.run(command.id);
+      this.consume(event);
+      this.emit('shortcut', {
+        command,
+        event,
+        result,
+        shortcut: command.shortcut
+      });
+      return result;
+    }
+
+    return null;
+  }
+
+  consume(event) {
+    if (this.preventDefault && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
+
+    if (this.stopPropagation && typeof event.stopPropagation === 'function') {
+      event.stopPropagation();
+    }
+  }
+
+  emit(action, detail = {}) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      state: this.getState(),
+      ...detail
+    }));
+  }
+}
+
 export function createViewerCommandController(session, options) {
   return new ViewerCommandController(session, options);
+}
+
+export function createViewerCommandInputBinding(commands, options) {
+  return new ViewerCommandInputBinding(commands, options);
 }

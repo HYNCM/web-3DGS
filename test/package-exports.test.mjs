@@ -18,6 +18,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerAnnotationStore',
     'ViewerAssetCatalog',
     'ViewerCommandController',
+    'ViewerCommandInputBinding',
     'ViewerEditorController',
     'ViewerInteractionController',
     'ViewerJsonStorage',
@@ -48,6 +49,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerAssetCatalog',
     'createViewerCapabilityReport',
     'createViewerCommandController',
+    'createViewerCommandInputBinding',
     'createViewerEditor',
     'createViewerInteractionController',
     'createViewerJsonStorage',
@@ -180,7 +182,9 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(commands).sort(), [
     'DEFAULT_VIEWER_COMMANDS',
     'ViewerCommandController',
-    'createViewerCommandController'
+    'ViewerCommandInputBinding',
+    'createViewerCommandController',
+    'createViewerCommandInputBinding'
   ]);
 
   assert.deepEqual(Object.keys(capabilities).sort(), [
@@ -333,6 +337,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof catalog.createViewerAssetCatalog, 'function');
   assert.equal(typeof commands.createViewerCommandController, 'function');
+  assert.equal(typeof commands.createViewerCommandInputBinding, 'function');
   assert.equal(typeof capabilities.createViewerCapabilityReport, 'function');
   assert.equal(typeof quality.createViewerQualityProfile, 'function');
   assert.equal(typeof interactions.createViewerInteractionController, 'function');

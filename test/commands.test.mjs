@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DEFAULT_VIEWER_COMMANDS,
-  createViewerCommandController
+  createViewerCommandController,
+  createViewerCommandInputBinding
 } from '../src/commands.js';
 import { createViewerSession } from '../src/session.js';
 
@@ -92,6 +93,41 @@ function createViewer(initialState = {
       return this;
     }
   };
+}
+
+class FakeKeyboardTarget extends EventTarget {
+  constructor(tagName = 'section') {
+    super();
+    this.isContentEditable = false;
+    this.tagName = tagName.toUpperCase();
+  }
+}
+
+function createKeyboardEvent(key, options = {}) {
+  const { target, ...eventOptions } = options;
+  const event = new Event('keydown', {
+    bubbles: true,
+    cancelable: true
+  });
+
+  Object.assign(event, {
+    altKey: false,
+    code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+    ctrlKey: false,
+    key,
+    metaKey: false,
+    shiftKey: false,
+    ...eventOptions
+  });
+
+  if (target !== undefined) {
+    Object.defineProperty(event, 'target', {
+      configurable: true,
+      value: target
+    });
+  }
+
+  return event;
 }
 
 test('viewer command controller exposes default workspace commands', () => {
@@ -244,4 +280,66 @@ test('viewer command controller supports custom registration and errors', () => 
     () => commands.register({ id: 'bad' }),
     /requires run/
   );
+});
+
+test('viewer command input binding runs enabled shortcuts and refreshes dynamically', () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+  const keyboardTarget = new FakeKeyboardTarget();
+  const binding = createViewerCommandInputBinding(session.commands, {
+    keyboardTarget
+  });
+  const shortcutEvents = [];
+  binding.addEventListener('change', (event) => {
+    if (event.detail.action === 'shortcut') {
+      shortcutEvents.push(event.detail);
+    }
+  });
+
+  keyboardTarget.dispatchEvent(createKeyboardEvent('s', {
+    metaKey: true
+  }));
+  assert.equal(session.presets.getState().length, 1);
+  assert.equal(shortcutEvents[0].command.id, 'save-preset');
+  assert.equal(binding.getState().shortcuts['mod+s'], 'save-preset');
+
+  session.editor.translate([1, 0, 0]);
+  assert.equal(binding.getState().shortcuts['mod+z'], 'undo');
+
+  const undoEvent = createKeyboardEvent('z', {
+    ctrlKey: true
+  });
+  keyboardTarget.dispatchEvent(undoEvent);
+
+  assert.equal(undoEvent.defaultPrevented, true);
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  assert.equal(binding.getState().connected, true);
+});
+
+test('viewer command input binding ignores disabled commands, editable targets, and disconnects', () => {
+  const session = createViewerSession(createViewer());
+  const keyboardTarget = new FakeKeyboardTarget();
+  const binding = createViewerCommandInputBinding(session.commands, {
+    keyboardTarget
+  });
+  const input = new FakeKeyboardTarget('input');
+
+  const disabledUndo = createKeyboardEvent('z', {
+    metaKey: true
+  });
+  keyboardTarget.dispatchEvent(disabledUndo);
+  assert.equal(disabledUndo.defaultPrevented, false);
+
+  binding.handleKeyDown(createKeyboardEvent('s', {
+    metaKey: true,
+    target: input
+  }));
+  assert.equal(session.presets.getState().length, 0);
+
+  binding.dispose();
+  keyboardTarget.dispatchEvent(createKeyboardEvent('s', {
+    metaKey: true
+  }));
+  assert.equal(binding.getState().connected, false);
+  assert.equal(session.presets.getState().length, 0);
 });

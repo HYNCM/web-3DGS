@@ -512,9 +512,15 @@ unsubscribeLoad();
 Use the command controller when menus, shortcut systems, command palettes, or framework action bars need to share one source of truth for workspace operations:
 
 ```js
-import { createViewerCommandController } from '@web3dgs/core/commands';
+import {
+  createViewerCommandController,
+  createViewerCommandInputBinding
+} from '@web3dgs/core/commands';
 
 const commands = createViewerCommandController(session);
+const binding = createViewerCommandInputBinding(commands, {
+  keyboardTarget: window
+});
 
 renderCommandPalette(commands.list());
 
@@ -530,9 +536,10 @@ commands.run('save-preset', {
 commands.run('frame-active-selection', {
   capture: false
 });
+binding.dispose();
 ```
 
-`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, load active asset, cancel pending tool gestures, and export session. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
+`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, load active asset, cancel pending tool gestures, and export session. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `ViewerCommandInputBinding` maps enabled command shortcuts to keyboard events, understands `mod` as Command or Control, skips editable targets by default, and disconnects through `dispose()`. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
 
 ## Load State
 

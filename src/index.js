@@ -89,7 +89,9 @@ export {
 export {
   DEFAULT_VIEWER_COMMANDS,
   ViewerCommandController,
-  createViewerCommandController
+  ViewerCommandInputBinding,
+  createViewerCommandController,
+  createViewerCommandInputBinding
 } from './commands.js';
 
 export {

@@ -105,6 +105,11 @@ cancel pending tool gestures, and export session. Host applications can add
 their own commands while keeping enabled/disabled state, shortcuts, execution
 events, and errors outside renderer adapters and UI framework code.
 
+`ViewerCommandInputBinding` is the optional DOM edge for commands. It maps
+enabled command shortcuts such as `mod+z`, `mod+s`, `f`, and `escape` to the
+same controller used by menus and command palettes, skips editable fields by
+default, and tears down with `dispose()`.
+
 `ViewerOverlayProjector` sits beside the tool layer for read-side UI. It turns
 annotation, measurement, and selection stores into screen overlay models with
 visibility flags, anchor points, selection corners, and screen-space bounds. It
