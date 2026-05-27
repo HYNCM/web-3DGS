@@ -42,6 +42,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerTransformDragController',
     'ViewerTransformDragInputBinding',
     'ViewerTransformGestureInputBinding',
+    'ViewerTransformHandleController',
     'ViewerTransformRotateDragController',
     'ViewerTransformScaleDragController',
     'ViewerViewSyncController',
@@ -89,6 +90,8 @@ test('package root exposes stable library entry points', async () => {
     'createViewerTransformDragInputBinding',
     'createViewerTransformGestureController',
     'createViewerTransformGestureInputBinding',
+    'createViewerTransformHandleController',
+    'createViewerTransformHandleModel',
     'createViewerTransformRotateDragController',
     'createViewerTransformScaleDragController',
     'createViewerViewSyncController',
@@ -220,12 +223,15 @@ test('subpath exports expose focused API surfaces', async () => {
     'ViewerTransformDragController',
     'ViewerTransformDragInputBinding',
     'ViewerTransformGestureInputBinding',
+    'ViewerTransformHandleController',
     'ViewerTransformRotateDragController',
     'ViewerTransformScaleDragController',
     'createViewerTransformDragController',
     'createViewerTransformDragInputBinding',
     'createViewerTransformGestureController',
     'createViewerTransformGestureInputBinding',
+    'createViewerTransformHandleController',
+    'createViewerTransformHandleModel',
     'createViewerTransformRotateDragController',
     'createViewerTransformScaleDragController'
   ]);
@@ -426,11 +432,14 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editGestures.createViewerTransformDragInputBinding, 'function');
   assert.equal(typeof editGestures.createViewerTransformGestureController, 'function');
   assert.equal(typeof editGestures.createViewerTransformGestureInputBinding, 'function');
+  assert.equal(typeof editGestures.createViewerTransformHandleController, 'function');
+  assert.equal(typeof editGestures.createViewerTransformHandleModel, 'function');
   assert.equal(typeof editGestures.createViewerTransformRotateDragController, 'function');
   assert.equal(typeof editGestures.createViewerTransformScaleDragController, 'function');
   assert.equal(Array.isArray(editGestures.DEFAULT_VIEWER_TRANSFORM_HANDLES), true);
   assert.equal(typeof editGestures.ViewerTransformDragInputBinding, 'function');
   assert.equal(typeof editGestures.ViewerTransformGestureInputBinding, 'function');
+  assert.equal(typeof editGestures.ViewerTransformHandleController, 'function');
   assert.equal(typeof editGestures.ViewerTransformRotateDragController, 'function');
   assert.equal(typeof editGestures.ViewerTransformScaleDragController, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');

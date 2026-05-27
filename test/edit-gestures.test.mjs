@@ -5,12 +5,15 @@ import {
   DEFAULT_VIEWER_TRANSFORM_HANDLES,
   ViewerTransformDragController,
   ViewerTransformGestureInputBinding,
+  ViewerTransformHandleController,
   ViewerTransformRotateDragController,
   ViewerTransformScaleDragController,
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
   createViewerTransformGestureController,
   createViewerTransformGestureInputBinding,
+  createViewerTransformHandleController,
+  createViewerTransformHandleModel,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '../src/edit-gestures.js';
@@ -748,4 +751,122 @@ test('viewer transform gesture input binding cancels active resolved gestures', 
   assert.equal(binding.getState().activeHandleId, null);
   assert.equal(editor.getHistoryState().length, 1);
   binding.dispose();
+});
+
+test('viewer transform handle model normalizes groups and active state', () => {
+  const model = createViewerTransformHandleModel({
+    activeHandleId: 'custom-scale',
+    handles: [
+      {
+        axis: 'y',
+        group: 'translate',
+        id: 'custom-y',
+        label: 'Move Custom Y',
+        mode: 'translate',
+        order: 20
+      },
+      {
+        axis: 'uniform',
+        disabled: true,
+        group: 'scale',
+        id: 'custom-scale',
+        label: 'Scale Custom',
+        mode: 'scale',
+        order: 10
+      }
+    ]
+  });
+
+  assert.deepEqual(model.handles.map((handle) => handle.id), ['custom-scale', 'custom-y']);
+  assert.deepEqual(model.groups, [
+    {
+      handleIds: ['custom-scale'],
+      id: 'scale',
+      label: 'scale'
+    },
+    {
+      handleIds: ['custom-y'],
+      id: 'translate',
+      label: 'translate'
+    }
+  ]);
+  assert.equal(model.handles[0].active, true);
+  assert.equal(model.handles[0].ariaPressed, true);
+  assert.equal(model.handles[0].disabled, true);
+  assert.equal(model.handles[1].active, false);
+
+  assert.throws(
+    () => createViewerTransformHandleModel({
+      handles: [
+        { id: 'duplicate', mode: 'translate' },
+        { id: 'duplicate', mode: 'scale' }
+      ]
+    }),
+    /Duplicate viewer transform handle id/
+  );
+});
+
+test('viewer transform handle controller binds custom handle input and exposes active model', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const controller = createViewerTransformHandleController(editor, interaction, {
+    handles: [
+      {
+        axis: 'y',
+        id: 'custom-y',
+        label: 'Move Custom Y',
+        mode: 'translate'
+      }
+    ]
+  });
+  const target = new FakeTarget();
+  const handleTarget = target.appendChild(new FakeTarget('button'));
+  const changes = [];
+  handleTarget.setAttribute('data-transform-handle', 'custom-y');
+  controller.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  assert.ok(controller instanceof ViewerTransformHandleController);
+  assert.ok(controller.createController('custom-y') instanceof ViewerTransformDragController);
+  assert.equal(controller.getModel().handles[0].active, false);
+
+  const binding = controller.bindInput(target, {
+    pointerOptions: (_event, action) => action === 'pointer-down'
+      ? {
+          label: 'custom-y-handle'
+        }
+      : undefined
+  });
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0], {
+    pointerId: 23,
+    target: handleTarget
+  }));
+
+  assert.equal(controller.getModel().activeHandleId, 'custom-y');
+  assert.equal(controller.getModel().handles[0].active, true);
+
+  target.dispatchEvent(createPointerEvent('pointermove', [1, 2, 5], {
+    pointerId: 23,
+    target: handleTarget
+  }));
+  target.dispatchEvent(createPointerEvent('pointerup', [1, 3, 5], {
+    pointerId: 23,
+    target: handleTarget
+  }));
+
+  assert.deepEqual(viewer.getTransform().position, [0, 3, 0]);
+  assert.equal(controller.getModel().activeHandleId, null);
+  assert.equal(controller.getModel().handles[0].active, false);
+  assert.deepEqual(target.capturedPointers, [23]);
+  assert.deepEqual(target.releasedPointers, [23]);
+  assert.deepEqual(changes, ['bind-input', 'input', 'input', 'input']);
+  assert.equal(binding.getState().connected, true);
+  assert.equal(editor.getHistoryState().length, 2);
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+
+  controller.dispose();
+  assert.equal(binding.getState().connected, false);
 });

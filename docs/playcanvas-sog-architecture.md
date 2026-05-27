@@ -100,6 +100,10 @@ meshes, handle hit targets, and layout in application code.
 gizmo hit layers: it resolves a stable handle id from `data-transform-handle` or
 an application callback, creates the matching controller for the active pointer,
 and keeps the same cancel/rollback guarantees without drawing any UI.
+`ViewerTransformHandleController` is the higher-level UI-free coordinator for
+that layer. It normalizes default or custom handles into grouped render models,
+tracks the active handle exposed by bound input, and lets applications bind
+custom gizmo hit targets without duplicating handle lookup or lifecycle code.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so

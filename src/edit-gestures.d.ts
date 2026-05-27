@@ -18,11 +18,14 @@ export type ViewerTransformGestureHandle = {
   axis?: ViewerTransformDragAxis | ViewerTransformScaleAxis;
   capture?: boolean;
   degreesPerUnit?: number;
+  disabled?: boolean;
   direction?: Vector3;
+  group?: string;
   id: string;
   label?: string;
   minFactor?: number;
   mode: ViewerTransformGestureMode;
+  order?: number;
   plane?: PlaneOptions;
   sensitivity?: number;
   snap?: ViewerEditorTransformCommandOptions['snap'];
@@ -30,6 +33,37 @@ export type ViewerTransformGestureHandle = {
 
 export type ViewerTransformGestureControllerOptions = Partial<Omit<ViewerTransformGestureHandle, 'id' | 'mode'>>;
 export type ViewerTransformGestureHandleInput = string | ViewerTransformGestureHandle;
+export type ViewerTransformHandleListInput = readonly ViewerTransformGestureHandleInput[];
+
+export type ViewerTransformHandleModelItem = ViewerTransformGestureHandle & {
+  active: boolean;
+  ariaPressed: boolean;
+  disabled: boolean;
+  group: string;
+  label: string;
+  order: number;
+};
+
+export type ViewerTransformHandleModelGroup = {
+  handleIds: string[];
+  id: string;
+  label: string;
+};
+
+export type ViewerTransformHandleModel = {
+  activeHandleId: string | null;
+  groups: ViewerTransformHandleModelGroup[];
+  handles: ViewerTransformHandleModelItem[];
+};
+
+export type ViewerTransformHandleModelOptions = {
+  activeHandleId?: string | null;
+  handles?: ViewerTransformHandleListInput;
+};
+
+export type ViewerTransformHandleControllerOptions = {
+  handles?: ViewerTransformHandleListInput;
+};
 
 export declare const DEFAULT_VIEWER_TRANSFORM_HANDLES: readonly Readonly<ViewerTransformGestureHandle>[];
 
@@ -173,6 +207,9 @@ export type ViewerTransformGestureInputOptions<TState = unknown> = {
   stopPropagation?: boolean;
   target: EventTarget;
 };
+
+export type ViewerTransformHandleControllerInputOptions<TState = unknown> =
+  Omit<ViewerTransformGestureInputOptions<TState>, 'target'>;
 
 export type ViewerTransformDragState = {
   active: boolean;
@@ -329,6 +366,32 @@ export declare class ViewerTransformGestureInputBinding<TState = unknown> extend
   getState(): ViewerTransformGestureInputBindingState;
 }
 
+export declare class ViewerTransformHandleController<TState = unknown> extends EventTarget {
+  constructor(
+    editor: ViewerEditorController<TState>,
+    interaction: ViewerInteractionController,
+    options?: ViewerTransformHandleControllerOptions
+  );
+
+  readonly binding: ViewerTransformGestureInputBinding<TState> | null;
+  readonly editor: ViewerEditorController<TState>;
+  readonly interaction: ViewerInteractionController;
+
+  bindInput(
+    target: EventTarget,
+    options?: ViewerTransformHandleControllerInputOptions<TState>
+  ): ViewerTransformGestureInputBinding<TState>;
+  createController(
+    handleOrId: ViewerTransformGestureHandleInput,
+    options?: ViewerTransformGestureControllerOptions
+  ): ViewerTransformDragInputController<TState>;
+  dispose(): void;
+  getHandle(id: string): ViewerTransformGestureHandle | null;
+  getHandles(): ViewerTransformGestureHandle[];
+  getModel(): ViewerTransformHandleModel;
+  setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
+}
+
 export declare function createViewerTransformDragController<TState = unknown>(
   editor: ViewerEditorController<TState>,
   interaction: ViewerInteractionController,
@@ -364,3 +427,13 @@ export declare function createViewerTransformGestureInputBinding<TState = unknow
   interaction: ViewerInteractionController,
   options?: ViewerTransformGestureInputOptions<TState>
 ): ViewerTransformGestureInputBinding<TState>;
+
+export declare function createViewerTransformHandleController<TState = unknown>(
+  editor: ViewerEditorController<TState>,
+  interaction: ViewerInteractionController,
+  options?: ViewerTransformHandleControllerOptions
+): ViewerTransformHandleController<TState>;
+
+export declare function createViewerTransformHandleModel(
+  options?: ViewerTransformHandleModelOptions
+): ViewerTransformHandleModel;

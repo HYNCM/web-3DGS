@@ -262,7 +262,7 @@ import {
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
   createViewerTransformGestureController,
-  createViewerTransformGestureInputBinding,
+  createViewerTransformHandleController,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '@web3dgs/core/edit-gestures';
@@ -302,8 +302,9 @@ const handleDrag = createViewerTransformGestureController(editor, interaction, '
   snap: true
 });
 
-const handleInput = createViewerTransformGestureInputBinding(editor, interaction, {
-  target: gizmoLayer,
+const transformHandles = createViewerTransformHandleController(editor, interaction);
+const handleModel = transformHandles.getModel();
+const handleInput = transformHandles.bindInput(gizmoLayer, {
   pointerOptions: (_event, _action, handle) => ({
     label: `transform-${typeof handle === 'string' ? handle : handle.id}`,
     snap: true
@@ -311,7 +312,7 @@ const handleInput = createViewerTransformGestureInputBinding(editor, interaction
 });
 ```
 
-`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformScaleDragController` follows the same lifecycle for scale handles: it derives a scale factor from pointer movement along a configurable `direction`, applies it uniformly or to selected scale axes, supports `minFactor`, and previews `setTransform({ scale })` with snapping. `ViewerTransformRotateDragController` captures the starting Euler rotation, derives an angle from projected pointer movement and `degreesPerUnit`, then previews absolute `setRotation({ euler })` updates so high-frequency move events do not compound. `DEFAULT_VIEWER_TRANSFORM_HANDLES` lists stable, UI-free handle descriptors for translate, scale, and rotate axes; `createViewerTransformGestureController(...)` turns those descriptors or ids into the matching controller, so apps can build gizmo handles without duplicating controller selection. `ViewerTransformDragInputBinding` is the optional DOM layer for one controller. `ViewerTransformGestureInputBinding` sits above it for multi-handle hit layers: it resolves a handle from `data-transform-handle` or a custom callback, creates the matching controller for the active pointer, supports per-handle controller and pointer options, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
+`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformScaleDragController` follows the same lifecycle for scale handles: it derives a scale factor from pointer movement along a configurable `direction`, applies it uniformly or to selected scale axes, supports `minFactor`, and previews `setTransform({ scale })` with snapping. `ViewerTransformRotateDragController` captures the starting Euler rotation, derives an angle from projected pointer movement and `degreesPerUnit`, then previews absolute `setRotation({ euler })` updates so high-frequency move events do not compound. `DEFAULT_VIEWER_TRANSFORM_HANDLES` lists stable, UI-free handle descriptors for translate, scale, and rotate axes; `createViewerTransformGestureController(...)` turns those descriptors or ids into the matching controller, so apps can build gizmo handles without duplicating controller selection. `createViewerTransformHandleModel(...)` and `ViewerTransformHandleController` provide grouped handle render models, active handle state, custom handle ids, and a `bindInput(...)` helper for hit layers. `ViewerTransformDragInputBinding` is the optional DOM layer for one controller. `ViewerTransformGestureInputBinding` sits below the handle controller for multi-handle hit layers: it resolves a handle from `data-transform-handle` or a custom callback, creates the matching controller for the active pointer, supports per-handle controller and pointer options, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
 
 ## Snapping
 

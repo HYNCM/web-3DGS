@@ -307,6 +307,62 @@ function findTargetAttribute(target, attribute, boundary) {
   return null;
 }
 
+function cloneTransformHandle(handle) {
+  const next = { ...handle };
+
+  if (Array.isArray(next.axis)) {
+    next.axis = [...next.axis];
+  }
+
+  if (Array.isArray(next.direction)) {
+    next.direction = [...next.direction];
+  }
+
+  if (next.plane !== undefined) {
+    next.plane = cloneValue(next.plane);
+  }
+
+  if (next.snap && typeof next.snap === 'object') {
+    next.snap = cloneValue(next.snap);
+  }
+
+  return next;
+}
+
+function normalizeTransformHandleItem(handle, index) {
+  const resolved = resolveTransformHandle(handle);
+  const id = getTransformHandleId(resolved);
+
+  if (!id) {
+    throw new Error('Viewer transform handle requires an id.');
+  }
+
+  return freezeTransformHandle({
+    ...resolved,
+    disabled: !!resolved.disabled,
+    group: `${resolved.group ?? resolved.mode}`.trim() || resolved.mode,
+    id,
+    label: `${resolved.label ?? id}`.trim() || id,
+    order: Number.isFinite(Number(resolved.order)) ? Number(resolved.order) : index
+  });
+}
+
+function normalizeTransformHandleList(handles = DEFAULT_VIEWER_TRANSFORM_HANDLES) {
+  const seen = new Set();
+
+  return handles
+    .map(normalizeTransformHandleItem)
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
+    .map((handle) => {
+      if (seen.has(handle.id)) {
+        throw new Error(`Duplicate viewer transform handle id: ${handle.id}`);
+      }
+
+      seen.add(handle.id);
+      return handle;
+    });
+}
+
 export class ViewerTransformDragController extends EventTarget {
   constructor(editor, interaction, {
     axis,
@@ -1502,6 +1558,158 @@ export class ViewerTransformGestureInputBinding extends EventTarget {
   }
 }
 
+export function createViewerTransformHandleModel({
+  activeHandleId = null,
+  handles = DEFAULT_VIEWER_TRANSFORM_HANDLES
+} = {}) {
+  const normalizedHandles = normalizeTransformHandleList(handles);
+  const activeId = activeHandleId === undefined || activeHandleId === null
+    ? null
+    : `${activeHandleId}`.trim() || null;
+  const groups = new Map();
+
+  const modelHandles = normalizedHandles.map((handle) => {
+    const active = handle.id === activeId;
+    const item = {
+      ...cloneTransformHandle(handle),
+      active,
+      ariaPressed: active,
+      disabled: !!handle.disabled
+    };
+
+    if (!groups.has(item.group)) {
+      groups.set(item.group, {
+        handleIds: [],
+        id: item.group,
+        label: item.group
+      });
+    }
+
+    groups.get(item.group).handleIds.push(item.id);
+    return item;
+  });
+
+  return {
+    activeHandleId: activeId,
+    groups: [...groups.values()],
+    handles: modelHandles
+  };
+}
+
+export class ViewerTransformHandleController extends EventTarget {
+  constructor(editor, interaction, {
+    handles = DEFAULT_VIEWER_TRANSFORM_HANDLES
+  } = {}) {
+    super();
+
+    this.binding = null;
+    this.editor = editor;
+    this.handles = normalizeTransformHandleList(handles);
+    this.interaction = interaction;
+
+    this.handleBindingChange = this.handleBindingChange.bind(this);
+  }
+
+  getModel() {
+    return createViewerTransformHandleModel({
+      activeHandleId: this.binding?.getState?.().activeHandleId ?? null,
+      handles: this.handles
+    });
+  }
+
+  getHandles() {
+    return this.handles.map(cloneTransformHandle);
+  }
+
+  getHandle(id) {
+    const normalizedId = `${id ?? ''}`.trim();
+    return this.handles.find((handle) => handle.id === normalizedId) ?? null;
+  }
+
+  setHandles(handles) {
+    this.handles = normalizeTransformHandleList(handles);
+    this.emitChange('handles');
+    return this.getModel();
+  }
+
+  resolveHandle(handle) {
+    if (typeof handle === 'string') {
+      return this.getHandle(handle) ?? handle;
+    }
+
+    return handle ?? null;
+  }
+
+  resolveEventHandle(event, handle, handleAttribute, target) {
+    if (typeof handle === 'function') {
+      return this.resolveHandle(handle(event));
+    }
+
+    if (handle !== undefined) {
+      return this.resolveHandle(handle);
+    }
+
+    const id = findTargetAttribute(
+      event.target ?? event.currentTarget ?? target,
+      handleAttribute,
+      target
+    );
+
+    return id ? this.resolveHandle(id) : null;
+  }
+
+  createController(handleOrId, options) {
+    const handle = this.resolveHandle(handleOrId);
+
+    if (!handle) {
+      throw new Error(`Viewer transform handle not found: ${handleOrId}`);
+    }
+
+    return createViewerTransformGestureController(this.editor, this.interaction, handle, options);
+  }
+
+  bindInput(target, options = {}) {
+    const {
+      handle,
+      handleAttribute = 'data-transform-handle',
+      ...bindingOptions
+    } = options;
+
+    this.binding?.removeEventListener?.('change', this.handleBindingChange);
+    this.binding?.dispose?.();
+    this.binding = createViewerTransformGestureInputBinding(this.editor, this.interaction, {
+      ...bindingOptions,
+      handle: (event) => this.resolveEventHandle(event, handle, handleAttribute, target),
+      handleAttribute: false,
+      target
+    });
+    this.binding.addEventListener('change', this.handleBindingChange);
+    this.emitChange('bind-input', { binding: this.binding });
+    return this.binding;
+  }
+
+  dispose() {
+    this.binding?.removeEventListener?.('change', this.handleBindingChange);
+    this.binding?.dispose?.();
+    this.binding = null;
+    this.emitChange('dispose');
+  }
+
+  handleBindingChange(event) {
+    this.emitChange('input', {
+      inputEvent: event?.detail
+    });
+  }
+
+  emitChange(action, detail = {}) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      model: this.getModel(),
+      ...detail
+    }));
+  }
+}
+
 export function createViewerTransformDragController(editor, interaction, options) {
   return new ViewerTransformDragController(editor, interaction, options);
 }
@@ -1562,4 +1770,8 @@ export function createViewerTransformDragInputBinding(transformDrag, options) {
 
 export function createViewerTransformGestureInputBinding(editor, interaction, options) {
   return new ViewerTransformGestureInputBinding(editor, interaction, options);
+}
+
+export function createViewerTransformHandleController(editor, interaction, options) {
+  return new ViewerTransformHandleController(editor, interaction, options);
 }
