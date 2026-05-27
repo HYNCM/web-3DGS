@@ -600,6 +600,7 @@ session.tools.setTool('select-bounds', {
     id: 'focus-region'
   }
 });
+const transformHandleModel = session.transformHandles.getModel();
 session.commands.run('save-preset', {
   id: 'inspection-start',
   name: 'Inspection start'
@@ -617,7 +618,7 @@ unsubscribe();
 unsubscribeLoad();
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, camera path store/player, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores plus editor snapping settings to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `getState()` includes active edit-session state for gesture-aware UI controls. `export()` returns one portable session payload containing viewer state, shared Store collections, and editor snapping settings; `import(...)` restores those collections and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerTransformHandleController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, camera path store/player, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores plus editor snapping settings to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `getState()` includes active edit-session state and `transformHandles` for gesture-aware UI controls. `session.transformHandles.bindInput(...)` can attach custom gizmo hit layers to the same editor and interaction controllers. `export()` returns one portable session payload containing viewer state, shared Store collections, and editor snapping settings; `import(...)` restores those collections and can apply the viewer snapshot through the editor command path.
 
 ## Viewer Commands
 
@@ -721,7 +722,7 @@ const unsubscribe = events.subscribe(({ source, action, state, snapshot }) => {
 });
 ```
 
-The default `session.events` listens to the session itself, viewer `load/status/metrics/error`, load state, editor, interaction, command, annotation, asset, measurement, overlay, preset, selection, tool, and toolbar controllers. Each forwarded event carries the original `detail`, a source-specific `state`, and a full session `snapshot`; custom sources can provide their own event types and state reader for streaming loaders or collaboration transports.
+The default `session.events` listens to the session itself, viewer `load/status/metrics/error`, load state, editor, interaction, command, annotation, asset, measurement, overlay, preset, selection, tool, transform handle, and toolbar controllers. Each forwarded event carries the original `detail`, a source-specific `state`, and a full session `snapshot`; custom sources can provide their own event types and state reader for streaming loaders or collaboration transports.
 
 ## Asset Catalog
 

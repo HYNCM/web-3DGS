@@ -198,8 +198,8 @@ canvas shortcut bindings aligned with the same `ViewerToolController`.
 
 `ViewerSessionEventHub` is the read-side event bus for this workspace layer. It
 listens to the session, viewer lifecycle events, load state, editor,
-interaction, stores, commands, tools, toolbar, and overlays, then forwards
-normalized `{ source, action, state, snapshot }` records. Host UIs can subscribe
+interaction, stores, commands, tools, transform handles, toolbar, and overlays,
+then forwards normalized `{ source, action, state, snapshot }` records. Host UIs can subscribe
 once for panels, inspectors, command palettes, and streaming status indicators
 while still accessing the original event detail when they need lower-level data.
 

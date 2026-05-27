@@ -31,6 +31,7 @@ const DEFAULT_SESSION_EVENT_SOURCES = [
   'presets',
   'selections',
   'tools',
+  'transformHandles',
   'toolbar'
 ];
 

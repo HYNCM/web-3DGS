@@ -3,6 +3,7 @@ import { createViewerAssetCatalog } from './catalog.js';
 import { createViewerCameraPathPlayer, createViewerCameraPathStore } from './camera-paths.js';
 import { createViewerCommandController } from './commands.js';
 import { createViewerEditor } from './editor.js';
+import { createViewerTransformHandleController } from './edit-gestures.js';
 import { createViewerInteractionController } from './interactions.js';
 import { createViewerMeasurementStore } from './measurements.js';
 import { createViewerOverlayProjector } from './overlays.js';
@@ -137,6 +138,8 @@ export class ViewerSessionController extends EventTarget {
     storageOptions,
     toolController,
     toolOptions,
+    transformHandleController,
+    transformHandleOptions,
     toolbarController,
     toolbarOptions,
     viewport
@@ -162,6 +165,7 @@ export class ViewerSessionController extends EventTarget {
       ...interactionOptions
     });
     this.tools = toolController ?? createViewerToolController(this.interaction, toolOptions);
+    this.transformHandles = transformHandleController ?? createViewerTransformHandleController(this.editor, this.interaction, transformHandleOptions);
     this.toolbar = toolbarController ?? createViewerToolbarController(this.tools, toolbarOptions);
     this.overlays = overlayProjector ?? createViewerOverlayProjector(this.interaction, overlayOptions);
     this.commands = commandController ?? createViewerCommandController(this, commandOptions);
@@ -218,6 +222,7 @@ export class ViewerSessionController extends EventTarget {
     this.disposeStorage();
     this.toolbar?.dispose?.();
     this.commands?.dispose?.();
+    this.transformHandles?.dispose?.();
     this.cameraPlayer?.dispose?.();
     this.overlays?.dispose?.();
     this.emitChange('dispose');
@@ -242,6 +247,7 @@ export class ViewerSessionController extends EventTarget {
       snapping: getEditorSnappingState(this.editor),
       toolbar: this.toolbar.getModel(),
       tools: this.tools.getState(),
+      transformHandles: this.transformHandles.getModel(),
       viewer: this.viewer.getState()
     };
   }

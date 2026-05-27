@@ -15,6 +15,11 @@ import type {
   ViewerEditorEditSessionState,
   ViewerLikeWithEditing
 } from './editor.js';
+import type {
+  ViewerTransformHandleController,
+  ViewerTransformHandleControllerOptions,
+  ViewerTransformHandleModel
+} from './edit-gestures.js';
 import type { ViewerSessionEventHub, ViewerSessionEventHubOptions } from './events.js';
 import type { ViewerInteractionController, ViewerInteractionControllerOptions, ViewportLike } from './interactions.js';
 import type { ViewerLoadState, ViewerLoadStateController, ViewerLoadStateControllerOptions } from './load-state.js';
@@ -65,6 +70,8 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
   storageOptions?: ViewerJsonStorageOptions;
   toolController?: ViewerToolController;
   toolOptions?: ViewerToolControllerOptions;
+  transformHandleController?: ViewerTransformHandleController<TState>;
+  transformHandleOptions?: ViewerTransformHandleControllerOptions;
   toolbarController?: ViewerToolbarController;
   toolbarOptions?: ViewerToolbarControllerOptions;
   viewport?: ViewportLike;
@@ -86,6 +93,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
   snapping: ViewerSnapControllerSettings | null;
   toolbar: ViewerToolbarModel;
   tools: ViewerToolState;
+  transformHandles: ViewerTransformHandleModel;
   viewer: TState;
 };
 
@@ -126,6 +134,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   storageKeys: Required<ViewerSessionStorageKeys>;
   toolbar: ViewerToolbarController;
   tools: ViewerToolController;
+  transformHandles: ViewerTransformHandleController<TState>;
   viewer: ViewerLikeWithEditing<TState>;
   bindStorage(storage?: ViewerJsonStorage | null, keys?: ViewerSessionStorageKeys): () => void;
   disposeStorage(): void;

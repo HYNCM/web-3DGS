@@ -118,6 +118,13 @@ test('session event hub forwards store, tool, and toolbar changes with session s
     id: 'camera-tour'
   });
   session.cameraPlayer.seek(0);
+  session.transformHandles.setHandles([
+    {
+      axis: 'z',
+      id: 'custom-z',
+      mode: 'translate'
+    }
+  ]);
   session.toolbar.activate('measure-distance', {
     measurement: {
       unit: 'm'
@@ -130,6 +137,7 @@ test('session event hub forwards store, tool, and toolbar changes with session s
   const overlayEvent = findEvent(events, 'overlays', 'set');
   const commandEvent = findEvent(events, 'commands', 'run');
   const toolEvent = findEvent(events, 'tools', 'tool');
+  const transformHandlesEvent = findEvent(events, 'transformHandles', 'handles');
   const toolbarEvent = findEvent(events, 'toolbar', 'activate');
 
   assert.equal(annotationEvent.type, 'change');
@@ -143,6 +151,8 @@ test('session event hub forwards store, tool, and toolbar changes with session s
   assert.equal(commandEvent.detail.id, 'save-preset');
   assert.equal(commandEvent.snapshot.presets.length, 1);
   assert.equal(toolEvent.state.activeTool, 'measure-distance');
+  assert.equal(transformHandlesEvent.state.handles[0].id, 'custom-z');
+  assert.equal(transformHandlesEvent.snapshot.transformHandles.handles[0].id, 'custom-z');
   assert.equal(toolbarEvent.state.activeTool, 'measure-distance');
   assert.equal(toolbarEvent.detail.tool, 'measure-distance');
 

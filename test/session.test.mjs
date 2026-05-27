@@ -118,6 +118,14 @@ test('viewer session creates editor, interaction, and portable stores', () => {
     id: 'hero',
     name: 'Hero'
   });
+  session.transformHandles.setHandles([
+    {
+      axis: 'y',
+      id: 'custom-y',
+      label: 'Move Custom Y',
+      mode: 'translate'
+    }
+  ]);
   const exported = session.export();
 
   assert.equal(annotation.id, 'center-note');
@@ -136,6 +144,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(session.getState().load.phase, 'idle');
   assert.equal(session.getState().overlays.length, 2);
   assert.equal(session.getState().tools.activeTool, 'inspect');
+  assert.equal(session.getState().transformHandles.handles[0].id, 'custom-y');
   assert.equal(session.getState().commands.length > 0, true);
   assert.equal(session.getState().cameraPaths.length, 0);
   assert.equal(session.getState().cameraPlayer.hasPath, false);
@@ -147,6 +156,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(hubChanges.includes('assets:set'), true);
   assert.equal(hubChanges.includes('commands:run'), true);
   assert.equal(hubChanges.includes('session:save-preset'), true);
+  assert.equal(hubChanges.includes('transformHandles:handles'), true);
 });
 
 test('viewer session exposes active editor edit session state', async () => {
@@ -538,6 +548,7 @@ test('viewer session disposes overlay listeners', () => {
   const session = createViewerSession(createViewer());
   const overlayChanges = [];
   const sessionChanges = [];
+  const transformBinding = session.transformHandles.bindInput(new EventTarget());
   session.overlays.addEventListener('change', (event) => overlayChanges.push(event.detail.action));
   session.addEventListener('change', (event) => sessionChanges.push(event.detail.action));
 
@@ -547,5 +558,6 @@ test('viewer session disposes overlay listeners', () => {
   });
 
   assert.deepEqual(overlayChanges, []);
+  assert.equal(transformBinding.getState().connected, false);
   assert.deepEqual(sessionChanges, ['dispose']);
 });

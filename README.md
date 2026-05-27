@@ -559,6 +559,7 @@ session.tools.setTool('measure-distance', {
     unit: 'm'
   }
 });
+const transformHandleModel = session.transformHandles.getModel();
 session.commands.run('save-preset', { id: 'hero', name: 'Hero view' });
 const overlays = session.overlays.project({ visibleOnly: true });
 
@@ -568,7 +569,7 @@ unsubscribe();
 unsubscribeLoad();
 ```
 
-Viewer sessions assemble the editor controller, interaction controller, load state controller, event hub, tool controller, toolbar controller, command controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. `session.commands` exposes menu-ready workspace commands, `session.getState().editSession` reports active gesture edits, `session.loadState` normalizes viewer `status/progress/metrics/load/error` into a stable loading snapshot for progress bars, stream indicators, and diagnostics, and `session.events` normalizes `change`, viewer lifecycle, load state, and child-controller events into `{ source, action, state, snapshot }` records. `session.export()` includes viewer state, shared Store collections, and editor snapping settings so portable review/editing workspaces keep their precision controls. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
+Viewer sessions assemble the editor controller, interaction controller, load state controller, event hub, tool controller, toolbar controller, transform handle controller, command controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. `session.commands` exposes menu-ready workspace commands, `session.transformHandles` exposes grouped transform gizmo handle models and binding helpers, `session.getState().editSession` reports active gesture edits, `session.loadState` normalizes viewer `status/progress/metrics/load/error` into a stable loading snapshot for progress bars, stream indicators, and diagnostics, and `session.events` normalizes `change`, viewer lifecycle, load state, and child-controller events into `{ source, action, state, snapshot }` records. `session.export()` includes viewer state, shared Store collections, and editor snapping settings so portable review/editing workspaces keep their precision controls. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
 
 ## Viewer Runtime
 
