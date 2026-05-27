@@ -126,6 +126,9 @@ host-app decisions rather than core library assumptions.
 the same model. It maps arrow keys, Tab / Shift+Tab, or application shortcuts to
 adjacent focus movement, skips editable targets, and still leaves roving
 tabindex, DOM focus, meshes, and styling to host code.
+`createViewerTransformHandleCommand` bridges that focus model to the session
+command layer by turning translate, rotate, and scale handle descriptors into
+`nudge-model`, `rotate-model`, or axis-aware `scale-model` command bindings.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so

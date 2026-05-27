@@ -337,6 +337,47 @@ function resolveTransformHandle(handle) {
   };
 }
 
+const TRANSFORM_HANDLE_COMMANDS = Object.freeze({
+  rotate: 'rotate-model',
+  scale: 'scale-model',
+  translate: 'nudge-model'
+});
+
+function normalizeTransformHandleCommandAxis(axis, mode) {
+  if (typeof axis !== 'string') {
+    return null;
+  }
+
+  const normalized = axis.trim().toLowerCase();
+  const validAxes = mode === 'scale'
+    ? ['x', 'y', 'z', 'uniform', 'all']
+    : ['x', 'y', 'z'];
+  return validAxes.includes(normalized) ? normalized : null;
+}
+
+function normalizeTransformHandleCommandOptions(handle, options = {}) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error('Viewer transform handle command options must be an object.');
+  }
+
+  const { commandId: _commandId, ...commandOptions } = options;
+  const axis = normalizeTransformHandleCommandAxis(handle.axis, handle.mode);
+  const resolved = {};
+
+  if (axis) {
+    resolved.axis = axis;
+  }
+
+  if (handle.snap !== undefined) {
+    resolved.snap = handle.snap;
+  }
+
+  return {
+    ...resolved,
+    ...Object.fromEntries(Object.entries(commandOptions).filter(([, value]) => value !== undefined))
+  };
+}
+
 function pickOptions(source, keys) {
   return Object.fromEntries(keys
     .filter((key) => source[key] !== undefined)
@@ -2461,6 +2502,17 @@ export function createViewerTransformGestureController(editor, interaction, hand
     'plane',
     'snap'
   ]));
+}
+
+export function createViewerTransformHandleCommand(handle, options = {}) {
+  const descriptor = resolveTransformHandle(handle);
+  const commandId = normalizeOptionalText(options?.commandId) ?? TRANSFORM_HANDLE_COMMANDS[descriptor.mode];
+
+  return {
+    command: commandId,
+    commandId,
+    options: normalizeTransformHandleCommandOptions(descriptor, options)
+  };
 }
 
 export function createViewerTransformDragInputBinding(transformDrag, options) {

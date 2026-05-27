@@ -69,6 +69,7 @@ export {
   createViewerTransformDragInputBinding,
   createViewerTransformGestureController,
   createViewerTransformGestureInputBinding,
+  createViewerTransformHandleCommand,
   createViewerTransformHandleController,
   createViewerTransformHandleKeyboardBinding,
   createViewerTransformHandleModel,

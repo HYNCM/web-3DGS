@@ -13,6 +13,7 @@ import {
   createViewerTransformDragInputBinding,
   createViewerTransformGestureController,
   createViewerTransformGestureInputBinding,
+  createViewerTransformHandleCommand,
   createViewerTransformHandleController,
   createViewerTransformHandleKeyboardBinding,
   createViewerTransformHandleModel,
@@ -361,6 +362,57 @@ test('viewer transform gesture factory creates controllers from default handles'
     () => createViewerTransformGestureController(editor, interaction, { id: 'bad', mode: 'skew' }),
     /requires mode/
   );
+});
+
+test('viewer transform handle command helper maps handles to edit commands', () => {
+  assert.deepEqual(createViewerTransformHandleCommand('translate-x', {
+    direction: -1,
+    snap: true
+  }), {
+    command: 'nudge-model',
+    commandId: 'nudge-model',
+    options: {
+      axis: 'x',
+      direction: -1,
+      snap: true
+    }
+  });
+  assert.deepEqual(createViewerTransformHandleCommand('scale-x', {
+    command: 'scale-focused-handle',
+    direction: 1
+  }), {
+    command: 'scale-model',
+    commandId: 'scale-model',
+    options: {
+      axis: 'x',
+      command: 'scale-focused-handle',
+      direction: 1
+    }
+  });
+  assert.deepEqual(createViewerTransformHandleCommand('rotate-y', {
+    amount: 15,
+    commandId: 'custom-rotate'
+  }), {
+    command: 'custom-rotate',
+    commandId: 'custom-rotate',
+    options: {
+      amount: 15,
+      axis: 'y'
+    }
+  });
+  assert.deepEqual(createViewerTransformHandleCommand({
+    axis: 'uniform',
+    id: 'custom-scale',
+    mode: 'scale',
+    snap: false
+  }), {
+    command: 'scale-model',
+    commandId: 'scale-model',
+    options: {
+      axis: 'uniform',
+      snap: false
+    }
+  });
 });
 
 test('viewer transform scale drag previews scale and commits one history entry', async () => {

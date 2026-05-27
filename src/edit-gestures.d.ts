@@ -138,6 +138,22 @@ export type ViewerTransformHandleFocusAdjacentOptions = {
   wrap?: boolean;
 };
 
+export type ViewerTransformHandleCommandOptions = ViewerEditorTransformCommandOptions & {
+  amount?: number;
+  axis?: 'x' | 'y' | 'z' | 'uniform' | 'all';
+  commandId?: string | null;
+  delta?: Vector3;
+  deltaEuler?: Vector3;
+  direction?: number;
+  factor?: number | Vector3;
+};
+
+export type ViewerTransformHandleCommand = {
+  command: string;
+  commandId: string;
+  options: ViewerTransformHandleCommandOptions;
+};
+
 export type ViewerTransformHandleKeyboardShortcut = number | false | null | undefined | {
   offset?: number;
   shiftOffset?: number;
@@ -547,6 +563,11 @@ export declare function createViewerTransformGestureController<TState = unknown>
   handle: string | ViewerTransformGestureHandle,
   options?: ViewerTransformGestureControllerOptions
 ): ViewerTransformDragInputController<TState>;
+
+export declare function createViewerTransformHandleCommand(
+  handle: string | ViewerTransformGestureHandle,
+  options?: ViewerTransformHandleCommandOptions
+): ViewerTransformHandleCommand;
 
 export declare function createViewerTransformDragInputBinding<TState = unknown>(
   transformDrag: ViewerTransformDragInputController<TState>,

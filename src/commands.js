@@ -247,6 +247,11 @@ function normalizeAxis(axis = 'x') {
   return ['x', 'y', 'z'].includes(normalized) ? normalized : 'x';
 }
 
+function normalizeScaleAxis(axis = 'uniform') {
+  const normalized = `${axis ?? 'uniform'}`.trim().toLowerCase();
+  return ['x', 'y', 'z', 'uniform', 'all'].includes(normalized) ? normalized : 'uniform';
+}
+
 function getAxisIndex(axis) {
   return { x: 0, y: 1, z: 2 }[normalizeAxis(axis)];
 }
@@ -254,6 +259,12 @@ function getAxisIndex(axis) {
 function getAxisVector(axis, amount) {
   const vector = [0, 0, 0];
   vector[getAxisIndex(axis)] = amount;
+  return vector;
+}
+
+function getAxisScaleVector(axis, factor) {
+  const vector = [1, 1, 1];
+  vector[getAxisIndex(axis)] = factor;
   return vector;
 }
 
@@ -312,18 +323,23 @@ function getRotationDelta(session, options = {}) {
 }
 
 function getScaleFactor(session, options = {}) {
+  const axis = normalizeScaleAxis(options.axis);
+  const axisSpecific = ['x', 'y', 'z'].includes(axis);
+
   if (Array.isArray(options.factor)) {
     return options.factor;
   }
 
   if (options.factor !== undefined) {
-    return normalizeNumber(options.factor, 1);
+    const factor = normalizeNumber(options.factor, 1);
+    return axisSpecific ? getAxisScaleVector(axis, factor) : factor;
   }
 
   const snapping = getSnappingState(session);
-  const amount = getPositiveStep(snapping?.scaleStep, 'x', 0.1);
+  const amount = getPositiveStep(snapping?.scaleStep, axisSpecific ? axis : 'x', 0.1);
   const factor = 1 + amount;
-  return normalizeDirection(options.direction) < 0 ? 1 / factor : factor;
+  const resolvedFactor = normalizeDirection(options.direction) < 0 ? 1 / factor : factor;
+  return axisSpecific ? getAxisScaleVector(axis, resolvedFactor) : resolvedFactor;
 }
 
 function normalizeError(error) {

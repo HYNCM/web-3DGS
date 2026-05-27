@@ -208,6 +208,17 @@ test('viewer command controller runs snap-aware edit commands', () => {
   });
 
   assert.deepEqual(viewer.getTransform().position, [0.25, 0, -0.5]);
+  session.commands.run('scale-model', {
+    axis: 'z',
+    direction: -1,
+    snap: true
+  });
+  assert.deepEqual(viewer.getTransform().scale, [1.25, 1.25, 1]);
+  session.commands.run('scale-model', {
+    axis: 'x',
+    factor: 2
+  });
+  assert.deepEqual(viewer.getTransform().scale, [2.5, 1.25, 1]);
   assert.equal(session.commands.canRun('undo'), true);
 });
 
