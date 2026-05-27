@@ -1185,6 +1185,56 @@ test('viewer transform handle controller tracks focused handle state', () => {
   assert.equal(changes.includes('handles'), true);
 });
 
+test('viewer transform handle controller focuses adjacent enabled handles', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const controller = createViewerTransformHandleController(editor, interaction, {
+    handles: [
+      {
+        axis: 'x',
+        id: 'custom-x',
+        label: 'Move Custom X',
+        mode: 'translate',
+        order: 0
+      },
+      {
+        axis: 'y',
+        disabled: true,
+        id: 'custom-y',
+        label: 'Move Custom Y',
+        mode: 'translate',
+        order: 1
+      },
+      {
+        axis: 'z',
+        id: 'custom-z',
+        label: 'Move Custom Z',
+        mode: 'translate',
+        order: 2
+      }
+    ]
+  });
+  const changes = [];
+  controller.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  assert.equal(controller.focusAdjacentHandle().focusedHandleId, 'custom-x');
+  assert.equal(controller.focusAdjacentHandle().focusedHandleId, 'custom-z');
+  assert.equal(controller.focusAdjacentHandle().focusedHandleId, 'custom-x');
+  assert.equal(controller.focusAdjacentHandle(-1, { wrap: false }).focusedHandleId, 'custom-x');
+  assert.equal(controller.focusAdjacentHandle(-1).focusedHandleId, 'custom-z');
+  assert.equal(controller.focusAdjacentHandle(0).focusedHandleId, 'custom-z');
+  assert.equal(controller.focusAdjacentHandle(1, { wrap: false }).focusedHandleId, 'custom-z');
+
+  controller.setHandlesDisabled({
+    'custom-x': true,
+    'custom-z': true
+  });
+
+  assert.equal(controller.focusAdjacentHandle().focusedHandleId, null);
+  assert.deepEqual(changes.filter((action) => action === 'focus').length, 4);
+});
+
 test('viewer transform handle controller batches disabled handle updates', () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);

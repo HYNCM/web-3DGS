@@ -134,6 +134,10 @@ export type ViewerTransformHandleControllerOptions = {
   handles?: ViewerTransformHandleListInput;
 };
 
+export type ViewerTransformHandleFocusAdjacentOptions = {
+  wrap?: boolean;
+};
+
 export declare const DEFAULT_VIEWER_TRANSFORM_HANDLES: readonly Readonly<ViewerTransformGestureHandle>[];
 
 export type ViewerTransformDragControllerOptions = {
@@ -455,6 +459,7 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
     options?: ViewerTransformGestureControllerOptions
   ): ViewerTransformDragInputController<TState>;
   dispose(): void;
+  focusAdjacentHandle(offset?: number, options?: ViewerTransformHandleFocusAdjacentOptions): ViewerTransformHandleModel;
   getHandle(id: string): ViewerTransformGestureHandle | null;
   getHandles(): ViewerTransformGestureHandle[];
   getModel(): ViewerTransformHandleModel;

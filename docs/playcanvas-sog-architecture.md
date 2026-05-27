@@ -103,9 +103,10 @@ and keeps the same cancel/rollback guarantees without drawing any UI.
 `ViewerTransformHandleController` is the higher-level UI-free coordinator for
 that layer. It normalizes default or custom handles into grouped render models,
 tracks the active handle exposed by bound input, tracks keyboard focus and
-hover separately, exposes ARIA pressed/disabled state, and lets applications
-bind custom gizmo hit targets without duplicating handle lookup or lifecycle
-code. Its projection model maps those handles through
+hover separately, provides adjacent focus movement across enabled handles,
+exposes ARIA pressed/disabled state, and lets applications bind custom gizmo
+hit targets without duplicating handle lookup or lifecycle code. Its projection
+model maps those handles through
 `ViewerInteractionController` screen projection, returning world anchor points,
 normalized axis vectors, screen positions, focus and hover state, and visibility
 flags that app-owned DOM or canvas gizmos can layout from. A paired screen

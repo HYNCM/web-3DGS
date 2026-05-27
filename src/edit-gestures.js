@@ -2049,6 +2049,33 @@ export class ViewerTransformHandleController extends EventTarget {
     return this.getModel();
   }
 
+  focusAdjacentHandle(offset = 1, { wrap = true } = {}) {
+    const step = Math.trunc(normalizeNumber(offset, 1));
+
+    if (step === 0) {
+      return this.getModel();
+    }
+
+    const focusableHandles = this.handles.filter((handle) => !handle.disabled);
+
+    if (!focusableHandles.length) {
+      return this.setFocusedHandleId(null);
+    }
+
+    const currentIndex = focusableHandles.findIndex((handle) => handle.id === this.focusedHandleId);
+    let nextIndex = currentIndex === -1
+      ? (step < 0 ? focusableHandles.length - 1 : 0)
+      : currentIndex + step;
+
+    if (wrap) {
+      nextIndex = ((nextIndex % focusableHandles.length) + focusableHandles.length) % focusableHandles.length;
+    } else {
+      nextIndex = Math.max(0, Math.min(focusableHandles.length - 1, nextIndex));
+    }
+
+    return this.setFocusedHandleId(focusableHandles[nextIndex].id);
+  }
+
   setHoveredHandleId(handleId) {
     const hoveredId = normalizeOptionalHandleId(handleId);
 
