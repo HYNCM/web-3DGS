@@ -744,6 +744,36 @@ test('viewer transform gesture input binding resolves handle attributes and comm
   binding.dispose();
 });
 
+test('viewer transform gesture input binding ignores disabled handle descriptors', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const target = new FakeTarget();
+  const binding = createViewerTransformGestureInputBinding(editor, interaction, {
+    handle: {
+      axis: 'y',
+      disabled: true,
+      disabledReason: 'Selection is locked',
+      id: 'locked-y',
+      label: 'Locked Y',
+      mode: 'translate'
+    },
+    target
+  });
+
+  const pointerDown = createPointerEvent('pointerdown', [0, 2, 0]);
+  target.dispatchEvent(pointerDown);
+
+  assert.equal(pointerDown.defaultPrevented, false);
+  assert.equal(binding.getState().active, false);
+  assert.equal(binding.getState().activeHandleId, null);
+  assert.deepEqual(interaction.calls, []);
+  assert.deepEqual(target.capturedPointers, []);
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  assert.equal(editor.getHistoryState().length, 1);
+  binding.dispose();
+});
+
 test('viewer transform gesture input binding cancels active resolved gestures', () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);
@@ -1064,4 +1094,69 @@ test('viewer transform handle controller binds custom handle input and exposes a
 
   controller.dispose();
   assert.equal(binding.getState().connected, false);
+});
+
+test('viewer transform handle controller skips disabled handles in bound input', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const controller = createViewerTransformHandleController(editor, interaction, {
+    handles: [
+      {
+        axis: 'y',
+        disabled: true,
+        disabledReason: 'Selection is locked',
+        id: 'custom-y',
+        label: 'Move Custom Y',
+        mode: 'translate'
+      }
+    ]
+  });
+  const target = new FakeTarget();
+  const handleTarget = target.appendChild(new FakeTarget('button'));
+  handleTarget.setAttribute('data-transform-handle', 'custom-y');
+  const binding = controller.bindInput(target);
+
+  const disabledDown = createPointerEvent('pointerdown', [0, 0, 0], {
+    pointerId: 29,
+    target: handleTarget
+  });
+  target.dispatchEvent(disabledDown);
+
+  assert.equal(disabledDown.defaultPrevented, false);
+  assert.equal(binding.getState().active, false);
+  assert.equal(binding.getState().activeHandleId, null);
+  assert.deepEqual(target.capturedPointers, []);
+  assert.deepEqual(interaction.calls, []);
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  assert.throws(() => controller.createController('custom-y'), /disabled/);
+
+  const enabledModel = controller.setHandleDisabled('custom-y', false);
+  assert.equal(enabledModel.handles[0].disabled, false);
+  assert.equal(enabledModel.handles[0].disabledReason, null);
+
+  const enabledDown = createPointerEvent('pointerdown', [0, 0, 0], {
+    pointerId: 30,
+    target: handleTarget
+  });
+  target.dispatchEvent(enabledDown);
+
+  assert.equal(enabledDown.defaultPrevented, true);
+  assert.equal(binding.getState().active, true);
+  assert.equal(binding.getState().activeHandleId, 'custom-y');
+
+  target.dispatchEvent(createPointerEvent('pointermove', [0, 1, 0], {
+    pointerId: 30,
+    target: handleTarget
+  }));
+  target.dispatchEvent(createPointerEvent('pointerup', [0, 2, 0], {
+    pointerId: 30,
+    target: handleTarget
+  }));
+
+  assert.deepEqual(viewer.getTransform().position, [0, 2, 0]);
+  assert.deepEqual(target.capturedPointers, [30]);
+  assert.deepEqual(target.releasedPointers, [30]);
+  assert.equal(editor.getHistoryState().length, 2);
+  binding.dispose();
 });

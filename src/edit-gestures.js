@@ -281,6 +281,10 @@ function getTransformHandleId(handle) {
   return id || null;
 }
 
+function isTransformHandleDisabled(handle) {
+  return !!(handle && typeof handle === 'object' && handle.disabled);
+}
+
 function normalizeOptionalHandleId(id) {
   return id === undefined || id === null
     ? null
@@ -1517,6 +1521,10 @@ export class ViewerTransformGestureInputBinding extends EventTarget {
       return null;
     }
 
+    if (isTransformHandleDisabled(handle)) {
+      return null;
+    }
+
     const controller = this.createController(handle, event);
     const result = controller.start(event, this.getPointerOptions(event, 'pointer-down', handle));
 
@@ -1912,12 +1920,16 @@ export class ViewerTransformHandleController extends EventTarget {
     return this.getModel();
   }
 
-  resolveHandle(handle) {
-    if (typeof handle === 'string') {
-      return this.getHandle(handle) ?? handle;
+  resolveHandle(handle, { includeDisabled = false } = {}) {
+    const resolved = typeof handle === 'string'
+      ? this.getHandle(handle) ?? handle
+      : handle ?? null;
+
+    if (!includeDisabled && isTransformHandleDisabled(resolved)) {
+      return null;
     }
 
-    return handle ?? null;
+    return resolved;
   }
 
   resolveEventHandle(event, handle, handleAttribute, target) {
@@ -1939,10 +1951,14 @@ export class ViewerTransformHandleController extends EventTarget {
   }
 
   createController(handleOrId, options) {
-    const handle = this.resolveHandle(handleOrId);
+    const handle = this.resolveHandle(handleOrId, { includeDisabled: true });
 
     if (!handle) {
       throw new Error(`Viewer transform handle not found: ${handleOrId}`);
+    }
+
+    if (isTransformHandleDisabled(handle)) {
+      throw new Error(`Viewer transform handle is disabled: ${getTransformHandleId(handle)}`);
     }
 
     return createViewerTransformGestureController(this.editor, this.interaction, handle, options);
