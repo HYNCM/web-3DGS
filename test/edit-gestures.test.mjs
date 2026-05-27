@@ -4,11 +4,13 @@ import { createViewerEditor } from '../src/editor.js';
 import {
   DEFAULT_VIEWER_TRANSFORM_HANDLES,
   ViewerTransformDragController,
+  ViewerTransformGestureInputBinding,
   ViewerTransformRotateDragController,
   ViewerTransformScaleDragController,
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
   createViewerTransformGestureController,
+  createViewerTransformGestureInputBinding,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '../src/edit-gestures.js';
@@ -83,14 +85,31 @@ function createInteraction() {
 class FakeTarget extends EventTarget {
   constructor(tagName = 'canvas') {
     super();
+    this.attributes = new Map();
     this.capturedPointers = [];
     this.isContentEditable = false;
+    this.parentElement = null;
+    this.parentNode = null;
     this.releasedPointers = [];
     this.tagName = tagName.toUpperCase();
   }
 
+  appendChild(child) {
+    child.parentElement = this;
+    child.parentNode = this;
+    return child;
+  }
+
+  getAttribute(name) {
+    return this.attributes.has(name) ? this.attributes.get(name) : null;
+  }
+
   releasePointerCapture(pointerId) {
     this.releasedPointers.push(pointerId);
+  }
+
+  setAttribute(name, value) {
+    this.attributes.set(name, `${value}`);
   }
 
   setPointerCapture(pointerId) {
@@ -625,4 +644,108 @@ test('viewer transform drag input binding can dispose without capturing history'
   assert.equal(editor.getEditSessionState(), null);
   assert.equal(editor.getHistoryState().length, 1);
   assert.deepEqual(target.releasedPointers, [1]);
+});
+
+test('viewer transform gesture input binding resolves handle attributes and commits active gestures', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const target = new FakeTarget();
+  const handleTarget = target.appendChild(new FakeTarget('button'));
+  handleTarget.setAttribute('data-transform-handle', 'translate-z');
+  const pointerCalls = [];
+  const binding = createViewerTransformGestureInputBinding(editor, interaction, {
+    controllerOptions: (_event, handle) => {
+      pointerCalls.push(['controller', handle]);
+      return {
+        label: 'bound-handle'
+      };
+    },
+    pointerOptions: (_event, action, handle) => {
+      pointerCalls.push([action, handle]);
+      return action === 'pointer-down'
+        ? {
+            label: 'bound-handle-z'
+          }
+        : undefined;
+    },
+    target
+  });
+  const changes = [];
+  binding.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  assert.ok(binding instanceof ViewerTransformGestureInputBinding);
+
+  const noHandle = createPointerEvent('pointerdown', [0, 0, 0], {
+    target: new FakeTarget('span')
+  });
+  target.dispatchEvent(noHandle);
+  assert.equal(noHandle.defaultPrevented, false);
+  assert.equal(binding.getState().active, false);
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0], {
+    pointerId: 17,
+    target: handleTarget
+  }));
+  assert.equal(binding.getState().active, true);
+  assert.equal(binding.getState().activeHandleId, 'translate-z');
+
+  target.dispatchEvent(createPointerEvent('pointermove', [1, 2, 3], {
+    pointerId: 17,
+    target: handleTarget
+  }));
+  target.dispatchEvent(createPointerEvent('pointerup', [1, 2, 4], {
+    pointerId: 17,
+    target: handleTarget
+  }));
+
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 4]);
+  assert.deepEqual(target.capturedPointers, [17]);
+  assert.deepEqual(target.releasedPointers, [17]);
+  assert.deepEqual(changes, ['pointer-down', 'pointer-move', 'pointer-up']);
+  assert.deepEqual(pointerCalls, [
+    ['controller', 'translate-z'],
+    ['pointer-down', 'translate-z'],
+    ['pointer-move', 'translate-z'],
+    ['pointer-up', 'translate-z']
+  ]);
+  assert.equal(binding.getState().active, false);
+  assert.equal(binding.getState().activeHandleId, null);
+  assert.equal(editor.getHistoryState().length, 2);
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  binding.dispose();
+});
+
+test('viewer transform gesture input binding cancels active resolved gestures', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const target = new FakeTarget();
+  const keyboardTarget = new FakeTarget('section');
+  const binding = createViewerTransformGestureInputBinding(editor, createInteraction(), {
+    controllerOptions: {
+      sensitivity: 0.5
+    },
+    handle: () => 'scale-uniform',
+    keyboardTarget,
+    target
+  });
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0]));
+  target.dispatchEvent(createPointerEvent('pointermove', [2, 0, 0]));
+
+  assert.deepEqual(viewer.getTransform().scale, [2, 2, 2]);
+  assert.equal(binding.getState().activeHandleId, 'scale-uniform');
+
+  const escape = createKeyboardEvent('Escape');
+  keyboardTarget.dispatchEvent(escape);
+
+  assert.equal(escape.defaultPrevented, true);
+  assert.deepEqual(viewer.getTransform().scale, [1, 1, 1]);
+  assert.deepEqual(target.releasedPointers, [1]);
+  assert.equal(binding.getState().active, false);
+  assert.equal(binding.getState().activeHandleId, null);
+  assert.equal(editor.getHistoryState().length, 1);
+  binding.dispose();
 });

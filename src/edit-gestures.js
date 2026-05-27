@@ -272,6 +272,41 @@ function pickOptions(source, keys) {
     .map((key) => [key, source[key]]));
 }
 
+function getTransformHandleId(handle) {
+  if (typeof handle === 'string') {
+    return handle;
+  }
+
+  const id = `${handle?.id ?? ''}`.trim();
+  return id || null;
+}
+
+function findTargetAttribute(target, attribute, boundary) {
+  if (!attribute) {
+    return null;
+  }
+
+  let node = target;
+
+  while (node) {
+    if (typeof node.getAttribute === 'function') {
+      const value = node.getAttribute(attribute);
+
+      if (value !== null && value !== undefined && `${value}`.trim()) {
+        return `${value}`.trim();
+      }
+    }
+
+    if (node === boundary) {
+      break;
+    }
+
+    node = node.parentElement ?? node.parentNode ?? null;
+  }
+
+  return null;
+}
+
 export class ViewerTransformDragController extends EventTarget {
   constructor(editor, interaction, {
     axis,
@@ -1109,6 +1144,364 @@ export class ViewerTransformDragInputBinding extends EventTarget {
   }
 }
 
+export class ViewerTransformGestureInputBinding extends EventTarget {
+  constructor(editor, interaction, {
+    cancelKey = 'Escape',
+    capturePointer = true,
+    controllerOptions,
+    handle,
+    handleAttribute = 'data-transform-handle',
+    ignoreEditableTargets = true,
+    keyboardTarget,
+    pointerOptions,
+    preventDefault = true,
+    primaryButtonOnly = true,
+    stopPropagation = false,
+    target
+  } = {}) {
+    super();
+
+    if (!target || typeof target.addEventListener !== 'function') {
+      throw new Error('ViewerTransformGestureInputBinding requires a target with addEventListener().');
+    }
+
+    this.activeController = null;
+    this.activeHandle = null;
+    this.activeHandleId = null;
+    this.activePointerId = null;
+    this.cancelKeys = normalizeKeyList(cancelKey);
+    this.capturePointer = capturePointer;
+    this.connected = false;
+    this.controllerOptions = controllerOptions;
+    this.editor = editor;
+    this.handle = handle;
+    this.handleAttribute = handleAttribute;
+    this.ignoreEditableTargets = ignoreEditableTargets;
+    this.interaction = interaction;
+    this.keyboardTarget = keyboardTarget === undefined ? target : keyboardTarget;
+    this.pointerCaptureTarget = null;
+    this.pointerOptions = pointerOptions;
+    this.preventDefault = preventDefault;
+    this.primaryButtonOnly = primaryButtonOnly;
+    this.stopPropagation = stopPropagation;
+    this.target = target;
+
+    this.handleKeyDown = this.handleKeyDown.bind(this);
+    this.handlePointerDown = this.handlePointerDown.bind(this);
+    this.handlePointerMove = this.handlePointerMove.bind(this);
+    this.handlePointerCancel = this.handlePointerCancel.bind(this);
+    this.handlePointerUp = this.handlePointerUp.bind(this);
+
+    this.connect();
+  }
+
+  connect() {
+    if (this.connected) {
+      return () => this.disconnect();
+    }
+
+    this.target.addEventListener('pointerdown', this.handlePointerDown);
+    this.target.addEventListener('pointermove', this.handlePointerMove);
+    this.target.addEventListener('pointercancel', this.handlePointerCancel);
+    this.target.addEventListener('pointerup', this.handlePointerUp);
+
+    if (this.keyboardTarget?.addEventListener) {
+      this.keyboardTarget.addEventListener('keydown', this.handleKeyDown);
+    }
+
+    this.connected = true;
+    this.emit('connect');
+    return () => this.disconnect();
+  }
+
+  disconnect() {
+    if (!this.connected) {
+      return;
+    }
+
+    this.target.removeEventListener('pointerdown', this.handlePointerDown);
+    this.target.removeEventListener('pointermove', this.handlePointerMove);
+    this.target.removeEventListener('pointercancel', this.handlePointerCancel);
+    this.target.removeEventListener('pointerup', this.handlePointerUp);
+
+    if (this.keyboardTarget?.removeEventListener) {
+      this.keyboardTarget.removeEventListener('keydown', this.handleKeyDown);
+    }
+
+    this.connected = false;
+    this.emit('disconnect');
+  }
+
+  dispose({ cancel = true } = {}) {
+    const result = this.closeActiveDrag(cancel ? 'cancel' : 'dispose');
+    this.disconnect();
+    return result;
+  }
+
+  getState() {
+    return {
+      active: !!this.activeController?.active,
+      activeHandleId: this.activeHandleId,
+      activePointerId: this.activePointerId,
+      cancelKeys: [...this.cancelKeys],
+      connected: this.connected
+    };
+  }
+
+  resolveHandle(event) {
+    if (typeof this.handle === 'function') {
+      return this.handle(event) ?? null;
+    }
+
+    if (this.handle !== undefined) {
+      return this.handle ?? null;
+    }
+
+    return findTargetAttribute(
+      event.target ?? event.currentTarget ?? this.target,
+      this.handleAttribute,
+      this.target
+    );
+  }
+
+  getControllerOptions(event, handle) {
+    return typeof this.controllerOptions === 'function'
+      ? this.controllerOptions(event, handle)
+      : this.controllerOptions;
+  }
+
+  getPointerOptions(event, action, handle = this.activeHandle) {
+    return typeof this.pointerOptions === 'function'
+      ? this.pointerOptions(event, action, handle)
+      : this.pointerOptions;
+  }
+
+  createController(handle, event) {
+    return createViewerTransformGestureController(
+      this.editor,
+      this.interaction,
+      handle,
+      this.getControllerOptions(event, handle)
+    );
+  }
+
+  isActivePointer(event) {
+    return this.activePointerId === null
+      || event.pointerId === undefined
+      || event.pointerId === this.activePointerId;
+  }
+
+  captureActivePointer(event) {
+    this.activePointerId = event.pointerId ?? null;
+    this.pointerCaptureTarget = null;
+
+    const captureTarget = event.currentTarget ?? this.target;
+
+    if (
+      this.capturePointer
+      && event.pointerId !== undefined
+      && isPointerCaptureTarget(captureTarget)
+    ) {
+      try {
+        captureTarget.setPointerCapture(event.pointerId);
+        this.pointerCaptureTarget = captureTarget;
+      } catch {
+        this.pointerCaptureTarget = null;
+      }
+    }
+  }
+
+  releaseActivePointer() {
+    const pointerId = this.activePointerId;
+    const captureTarget = this.pointerCaptureTarget;
+
+    this.activePointerId = null;
+    this.pointerCaptureTarget = null;
+
+    if (pointerId !== null && isPointerCaptureTarget(captureTarget)) {
+      try {
+        captureTarget.releasePointerCapture(pointerId);
+      } catch {
+        // Pointer capture may already be released after pointerup or pointercancel.
+      }
+    }
+  }
+
+  clearActiveController() {
+    this.activeController = null;
+    this.activeHandle = null;
+    this.activeHandleId = null;
+  }
+
+  closeActiveDrag(action) {
+    const controller = this.activeController;
+
+    if (!controller?.active) {
+      this.clearActiveController();
+      this.releaseActivePointer();
+      return null;
+    }
+
+    try {
+      if (action === 'dispose' && typeof controller.dispose === 'function') {
+        return controller.dispose({ cancel: false });
+      }
+
+      return controller.cancel();
+    } finally {
+      this.clearActiveController();
+      this.releaseActivePointer();
+    }
+  }
+
+  handlePointerDown(event) {
+    if (!isPrimaryPointer(event, this.primaryButtonOnly) || this.activeController?.active) {
+      return null;
+    }
+
+    const handle = this.resolveHandle(event);
+
+    if (!handle) {
+      return null;
+    }
+
+    const controller = this.createController(handle, event);
+    const result = controller.start(event, this.getPointerOptions(event, 'pointer-down', handle));
+
+    this.activeController = controller;
+    this.activeHandle = handle;
+    this.activeHandleId = getTransformHandleId(handle);
+    this.captureActivePointer(event);
+
+    this.consume(event);
+    this.emit('pointer-down', {
+      controller,
+      event,
+      handle,
+      handleId: this.activeHandleId,
+      result
+    });
+    return result;
+  }
+
+  handlePointerMove(event) {
+    if (!this.activeController?.active || !this.isActivePointer(event)) {
+      return null;
+    }
+
+    const result = this.activeController.move(
+      event,
+      this.getPointerOptions(event, 'pointer-move')
+    );
+    this.consume(event);
+    this.emit('pointer-move', {
+      controller: this.activeController,
+      event,
+      handle: this.activeHandle,
+      handleId: this.activeHandleId,
+      result
+    });
+    return result;
+  }
+
+  handlePointerUp(event) {
+    if (
+      !isPrimaryPointer(event, this.primaryButtonOnly)
+      || !this.activeController?.active
+      || !this.isActivePointer(event)
+    ) {
+      return null;
+    }
+
+    const controller = this.activeController;
+    const handle = this.activeHandle;
+    const handleId = this.activeHandleId;
+    let result;
+    let committed = false;
+
+    try {
+      controller.move(event, this.getPointerOptions(event, 'pointer-up'));
+      result = controller.commit();
+      committed = true;
+    } finally {
+      if (committed || !controller.active) {
+        this.clearActiveController();
+      }
+
+      this.releaseActivePointer();
+    }
+
+    this.consume(event);
+    this.emit('pointer-up', {
+      controller,
+      event,
+      handle,
+      handleId,
+      result
+    });
+    return result;
+  }
+
+  handlePointerCancel(event) {
+    if (!this.activeController?.active || !this.isActivePointer(event)) {
+      return null;
+    }
+
+    const handle = this.activeHandle;
+    const handleId = this.activeHandleId;
+    const result = this.closeActiveDrag('cancel');
+    this.consume(event);
+    this.emit('pointer-cancel', {
+      event,
+      handle,
+      handleId,
+      result
+    });
+    return result;
+  }
+
+  handleKeyDown(event) {
+    if (this.ignoreEditableTargets && isEditableTarget(event.target)) {
+      return null;
+    }
+
+    if (!this.activeController?.active || !matchesKey(event, this.cancelKeys)) {
+      return null;
+    }
+
+    const handle = this.activeHandle;
+    const handleId = this.activeHandleId;
+    const result = this.closeActiveDrag('cancel');
+    this.consume(event);
+    this.emit('shortcut', {
+      event,
+      handle,
+      handleId,
+      result,
+      shortcutAction: 'cancel'
+    });
+    return result;
+  }
+
+  consume(event) {
+    if (this.preventDefault && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
+
+    if (this.stopPropagation && typeof event.stopPropagation === 'function') {
+      event.stopPropagation();
+    }
+  }
+
+  emit(action, detail = {}) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      state: this.getState(),
+      ...detail
+    }));
+  }
+}
+
 export function createViewerTransformDragController(editor, interaction, options) {
   return new ViewerTransformDragController(editor, interaction, options);
 }
@@ -1165,4 +1558,8 @@ export function createViewerTransformGestureController(editor, interaction, hand
 
 export function createViewerTransformDragInputBinding(transformDrag, options) {
   return new ViewerTransformDragInputBinding(transformDrag, options);
+}
+
+export function createViewerTransformGestureInputBinding(editor, interaction, options) {
+  return new ViewerTransformGestureInputBinding(editor, interaction, options);
 }

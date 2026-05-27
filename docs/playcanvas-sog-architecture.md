@@ -96,6 +96,10 @@ stable ids without reimplementing mode-to-controller selection.
 layer. It owns pointer down/move/up wiring, active pointer filtering, pointer
 capture, Escape and pointer-cancel rollback, and cleanup, while keeping gizmo
 meshes, handle hit targets, and layout in application code.
+`ViewerTransformGestureInputBinding` adds a multi-handle DOM edge for custom
+gizmo hit layers: it resolves a stable handle id from `data-transform-handle` or
+an application callback, creates the matching controller for the active pointer,
+and keeps the same cancel/rollback guarantees without drawing any UI.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so

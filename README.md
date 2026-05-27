@@ -225,6 +225,7 @@ import {
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
   createViewerTransformGestureController,
+  createViewerTransformGestureInputBinding,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '@web3dgs/core/edit-gestures';
@@ -260,9 +261,17 @@ const handleIds = DEFAULT_VIEWER_TRANSFORM_HANDLES.map((handle) => handle.id);
 const handleDrag = createViewerTransformGestureController(editor, interaction, 'rotate-y', {
   snap: true
 });
+
+const handleInput = createViewerTransformGestureInputBinding(editor, interaction, {
+  target: gizmoLayer,
+  pointerOptions: (_event, _action, handle) => ({
+    label: `transform-${typeof handle === 'string' ? handle : handle.id}`,
+    snap: true
+  })
+});
 ```
 
-Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformRotateDragController` converts projected pointer movement into absolute Euler previews for axis-constrained rotation handles, so repeated move events do not accumulate drift. `DEFAULT_VIEWER_TRANSFORM_HANDLES` and `createViewerTransformGestureController(...)` provide stable handle ids such as `translate-x`, `scale-uniform`, and `rotate-y` for apps that want a ready transform gizmo model without accepting any visual UI. `ViewerTransformDragInputBinding` is the optional DOM adapter for pointer down/move/up, pointer capture, Escape-to-cancel, pointer-cancel rollback, and clean teardown through `dragInput.dispose()`. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, and styling to the app.
+Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformRotateDragController` converts projected pointer movement into absolute Euler previews for axis-constrained rotation handles, so repeated move events do not accumulate drift. `DEFAULT_VIEWER_TRANSFORM_HANDLES` and `createViewerTransformGestureController(...)` provide stable handle ids such as `translate-x`, `scale-uniform`, and `rotate-y` for apps that want a ready transform gizmo model without accepting any visual UI. `ViewerTransformDragInputBinding` is the optional DOM adapter for one controller; `ViewerTransformGestureInputBinding` is the multi-handle adapter that resolves a handle from `data-transform-handle` or a custom resolver, creates the matching controller, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, and clean teardown reusable. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, and styling to the app.
 
 ## Snapping
 

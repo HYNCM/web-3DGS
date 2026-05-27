@@ -29,6 +29,7 @@ export type ViewerTransformGestureHandle = {
 };
 
 export type ViewerTransformGestureControllerOptions = Partial<Omit<ViewerTransformGestureHandle, 'id' | 'mode'>>;
+export type ViewerTransformGestureHandleInput = string | ViewerTransformGestureHandle;
 
 export declare const DEFAULT_VIEWER_TRANSFORM_HANDLES: readonly Readonly<ViewerTransformGestureHandle>[];
 
@@ -138,6 +139,41 @@ export type ViewerTransformDragInputOptions<TState = unknown> = {
   target: EventTarget;
 };
 
+export type ViewerTransformGestureInputOptions<TState = unknown> = {
+  cancelKey?: string | string[] | false | null;
+  capturePointer?: boolean;
+  controllerOptions?:
+    | ViewerTransformGestureControllerOptions
+    | ((event: PointerEvent, handle: ViewerTransformGestureHandleInput) =>
+        | ViewerTransformGestureControllerOptions
+        | undefined);
+  handle?:
+    | ViewerTransformGestureHandleInput
+    | ((event: PointerEvent) => ViewerTransformGestureHandleInput | null | undefined);
+  handleAttribute?: string | false | null;
+  ignoreEditableTargets?: boolean;
+  keyboardTarget?: EventTarget | null;
+  pointerOptions?:
+    | ViewerTransformDragStartOptions<TState>
+    | ViewerTransformDragMoveOptions
+    | ViewerTransformRotateDragStartOptions<TState>
+    | ViewerTransformRotateDragMoveOptions
+    | ViewerTransformScaleDragStartOptions<TState>
+    | ViewerTransformScaleDragMoveOptions
+    | ((event: PointerEvent, action: ViewerTransformDragInputAction, handle: ViewerTransformGestureHandleInput | null) =>
+        | ViewerTransformDragStartOptions<TState>
+        | ViewerTransformDragMoveOptions
+        | ViewerTransformRotateDragStartOptions<TState>
+        | ViewerTransformRotateDragMoveOptions
+        | ViewerTransformScaleDragStartOptions<TState>
+        | ViewerTransformScaleDragMoveOptions
+        | undefined);
+  preventDefault?: boolean;
+  primaryButtonOnly?: boolean;
+  stopPropagation?: boolean;
+  target: EventTarget;
+};
+
 export type ViewerTransformDragState = {
   active: boolean;
   drag: null | {
@@ -191,6 +227,10 @@ export type ViewerTransformDragInputBindingState = {
   activePointerId: number | null;
   cancelKeys: string[];
   connected: boolean;
+};
+
+export type ViewerTransformGestureInputBindingState = ViewerTransformDragInputBindingState & {
+  activeHandleId: string | null;
 };
 
 export declare class ViewerTransformDragController<TState = unknown> extends EventTarget {
@@ -269,6 +309,26 @@ export declare class ViewerTransformDragInputBinding<TState = unknown> extends E
   getState(): ViewerTransformDragInputBindingState;
 }
 
+export declare class ViewerTransformGestureInputBinding<TState = unknown> extends EventTarget {
+  constructor(
+    editor: ViewerEditorController<TState>,
+    interaction: ViewerInteractionController,
+    options?: ViewerTransformGestureInputOptions<TState>
+  );
+
+  readonly activeController: ViewerTransformDragInputController<TState> | null;
+  readonly activeHandleId: string | null;
+  readonly connected: boolean;
+  readonly editor: ViewerEditorController<TState>;
+  readonly interaction: ViewerInteractionController;
+  readonly target: EventTarget;
+
+  connect(): () => void;
+  disconnect(): void;
+  dispose(options?: { cancel?: boolean }): Promise<unknown> | unknown | null;
+  getState(): ViewerTransformGestureInputBindingState;
+}
+
 export declare function createViewerTransformDragController<TState = unknown>(
   editor: ViewerEditorController<TState>,
   interaction: ViewerInteractionController,
@@ -298,3 +358,9 @@ export declare function createViewerTransformDragInputBinding<TState = unknown>(
   transformDrag: ViewerTransformDragInputController<TState>,
   options?: ViewerTransformDragInputOptions<TState>
 ): ViewerTransformDragInputBinding<TState>;
+
+export declare function createViewerTransformGestureInputBinding<TState = unknown>(
+  editor: ViewerEditorController<TState>,
+  interaction: ViewerInteractionController,
+  options?: ViewerTransformGestureInputOptions<TState>
+): ViewerTransformGestureInputBinding<TState>;

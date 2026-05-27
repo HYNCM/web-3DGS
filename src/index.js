@@ -60,11 +60,13 @@ export {
   DEFAULT_VIEWER_TRANSFORM_HANDLES,
   ViewerTransformDragController,
   ViewerTransformDragInputBinding,
+  ViewerTransformGestureInputBinding,
   ViewerTransformRotateDragController,
   ViewerTransformScaleDragController,
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
   createViewerTransformGestureController,
+  createViewerTransformGestureInputBinding,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from './edit-gestures.js';
