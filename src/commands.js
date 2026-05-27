@@ -259,6 +259,27 @@ export const DEFAULT_VIEWER_COMMANDS = [
     )
   },
   {
+    disabledReason: 'No active camera path',
+    enabled: hasActiveCameraPath,
+    group: 'camera',
+    id: 'play-active-camera-path',
+    label: 'Play Camera Path',
+    order: 56,
+    run: (session, options = {}) => session.cameraPlayer.play({
+      pathId: options.id ?? session.cameraPaths.activeId,
+      ...options
+    })
+  },
+  {
+    disabledReason: 'Camera path is not playing',
+    enabled: (session) => session.cameraPlayer?.getState?.().playing === true,
+    group: 'camera',
+    id: 'pause-camera-path',
+    label: 'Pause Camera Path',
+    order: 57,
+    run: (session) => session.cameraPlayer.pause()
+  },
+  {
     disabledReason: 'No pending tool gesture',
     enabled: (session) => getPendingToolCount(session) > 0,
     group: 'tools',

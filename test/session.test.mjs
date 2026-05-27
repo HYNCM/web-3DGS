@@ -136,6 +136,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(session.getState().tools.activeTool, 'inspect');
   assert.equal(session.getState().commands.length > 0, true);
   assert.equal(session.getState().cameraPaths.length, 0);
+  assert.equal(session.getState().cameraPlayer.hasPath, false);
   assert.deepEqual(changes, ['save-preset']);
   assert.equal(hubChanges.includes('interaction:annotate-point'), true);
   assert.equal(hubChanges.includes('annotations:set'), true);
@@ -346,6 +347,7 @@ test('viewer session saves, appends, and applies camera paths through the editor
 
   assert.equal(path.id, 'tour');
   assert.equal(session.cameraPaths.get('tour').keyframes.length, 2);
+  assert.equal(session.cameraPlayer.getState().pathId, 'tour');
   assert.equal(viewer.getCamera().position[0], 3);
   assert.equal(session.getState().history.canUndo, true);
   assert.deepEqual(changes, ['save-camera-path', 'append-camera-path', 'apply-camera-path']);

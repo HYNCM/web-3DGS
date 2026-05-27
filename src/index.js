@@ -88,7 +88,9 @@ export {
 
 export {
   WEB3DGS_CAMERA_EASINGS,
+  ViewerCameraPathPlayer,
   ViewerCameraPathStore,
+  createViewerCameraPathPlayer,
   createViewerCameraPathStore,
   getCameraPathDuration,
   interpolateCameraState,

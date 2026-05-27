@@ -223,6 +223,10 @@ async function verifyEntrypoints() {
     throw new Error('Prepared Web 3DGS library entry is missing the camera path re-export.');
   }
 
+  if (!librarySource.includes('createViewerCameraPathPlayer')) {
+    throw new Error('Prepared Web 3DGS library entry is missing the camera path player export.');
+  }
+
   if (!librarySource.includes("from './commands.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the commands re-export.');
   }

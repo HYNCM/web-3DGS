@@ -201,7 +201,10 @@ The editor controller wraps a viewer plus a history stack. It provides renderer-
 ## Camera Paths
 
 ```js
-import { createViewerCameraPathStore } from '@web3dgs/core/camera-paths';
+import {
+  createViewerCameraPathPlayer,
+  createViewerCameraPathStore
+} from '@web3dgs/core/camera-paths';
 
 const cameraPaths = createViewerCameraPathStore({ defaultSegmentDuration: 2 });
 
@@ -211,9 +214,15 @@ cameraPaths.appendFrom(viewer, 'hero-tour', { easing: 'easeInOut' });
 
 const previewCamera = cameraPaths.sample('hero-tour', 1);
 viewer.setCamera(previewCamera);
+
+const player = createViewerCameraPathPlayer(viewer, {
+  pathId: 'hero-tour',
+  store: cameraPaths
+});
+player.play({ rate: 1 });
 ```
 
-Camera paths store named, serializable camera keyframes for tours, review flows, before/after walkthroughs, and demo beats. They normalize camera objects, interpolate numeric fields and vectors, support `linear`, `easeIn`, `easeOut`, and `easeInOut` segment easing, and can apply sampled camera states to any viewer with `setCamera()`. `createViewerSession(...)` includes `session.cameraPaths`, persists it through `ViewerJsonStorage`, exports it with the session payload, and exposes `saveCameraPath(...)`, `appendCameraPath(...)`, and `applyCameraPath(...)`.
+Camera paths store named, serializable camera keyframes for tours, review flows, before/after walkthroughs, and demo beats. They normalize camera objects, interpolate numeric fields and vectors, support `linear`, `easeIn`, `easeOut`, and `easeInOut` segment easing, and can apply sampled camera states to any viewer with `setCamera()`. The player adds renderer-agnostic `play()`, `pause()`, `stop()`, `seek()`, `tick()`, loop, and rate controls, with injectable frame scheduling for tests or custom render loops. `createViewerSession(...)` includes `session.cameraPaths` and `session.cameraPlayer`, persists paths through `ViewerJsonStorage`, exports them with the session payload, and exposes `saveCameraPath(...)`, `appendCameraPath(...)`, and `applyCameraPath(...)`.
 
 ## Shareable State
 

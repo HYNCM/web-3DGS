@@ -1,6 +1,6 @@
 import { createViewerAnnotationStore } from './annotations.js';
 import { createViewerAssetCatalog } from './catalog.js';
-import { createViewerCameraPathStore } from './camera-paths.js';
+import { createViewerCameraPathPlayer, createViewerCameraPathStore } from './camera-paths.js';
 import { createViewerCommandController } from './commands.js';
 import { createViewerEditor } from './editor.js';
 import { createViewerInteractionController } from './interactions.js';
@@ -58,6 +58,8 @@ function shouldLoadState(currentState, nextState, explicitLoad) {
 export class ViewerSessionController extends EventTarget {
   constructor(viewer, {
     annotationStore,
+    cameraPathPlayer,
+    cameraPathPlayerOptions,
     assetCatalog,
     cameraPathStore,
     commandController,
@@ -89,6 +91,10 @@ export class ViewerSessionController extends EventTarget {
     this.annotations = annotationStore ?? createViewerAnnotationStore();
     this.assets = assetCatalog ?? createViewerAssetCatalog();
     this.cameraPaths = cameraPathStore ?? createViewerCameraPathStore();
+    this.cameraPlayer = cameraPathPlayer ?? createViewerCameraPathPlayer(viewer, {
+      store: this.cameraPaths,
+      ...cameraPathPlayerOptions
+    });
     this.measurements = measurementStore ?? createViewerMeasurementStore();
     this.presets = presetStore ?? createViewerPresetStore();
     this.selections = selectionStore ?? createViewerSelectionStore();
@@ -155,6 +161,7 @@ export class ViewerSessionController extends EventTarget {
     this.disposeStorage();
     this.toolbar?.dispose?.();
     this.commands?.dispose?.();
+    this.cameraPlayer?.dispose?.();
     this.overlays?.dispose?.();
     this.emitChange('dispose');
     this.events?.dispose?.();
@@ -166,6 +173,7 @@ export class ViewerSessionController extends EventTarget {
       annotations: this.annotations.getState(),
       assets: this.assets.getState(),
       cameraPaths: this.cameraPaths.getState(),
+      cameraPlayer: this.cameraPlayer.getState(),
       commands: this.commands.getState(),
       history: this.editor.getHistoryState(),
       load: this.loadState?.getState() ?? null,
@@ -288,6 +296,10 @@ export class ViewerSessionController extends EventTarget {
     ...sampleOptions
   } = {}) {
     const camera = this.cameraPaths.sample(id, time, sampleOptions);
+    this.cameraPlayer.seek(time, {
+      pathId: id,
+      ...sampleOptions
+    });
     const result = this.editor.setCamera(camera, { capture, command });
     this.emitChange('apply-camera-path', { camera, id, time });
     return result;

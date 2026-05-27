@@ -17,6 +17,7 @@ test('package root exposes stable library entry points', async () => {
     'VIEWER_SHARE_PARAM',
     'ViewerAnnotationStore',
     'ViewerAssetCatalog',
+    'ViewerCameraPathPlayer',
     'ViewerCameraPathStore',
     'ViewerCommandController',
     'ViewerCommandInputBinding',
@@ -49,6 +50,7 @@ test('package root exposes stable library entry points', async () => {
     'createSplatLoadPlan',
     'createViewerAnnotationStore',
     'createViewerAssetCatalog',
+    'createViewerCameraPathPlayer',
     'createViewerCameraPathStore',
     'createViewerCapabilityReport',
     'createViewerCommandController',
@@ -188,8 +190,10 @@ test('subpath exports expose focused API surfaces', async () => {
   ]);
 
   assert.deepEqual(Object.keys(cameraPaths).sort(), [
+    'ViewerCameraPathPlayer',
     'ViewerCameraPathStore',
     'WEB3DGS_CAMERA_EASINGS',
+    'createViewerCameraPathPlayer',
     'createViewerCameraPathStore',
     'getCameraPathDuration',
     'interpolateCameraState',
@@ -353,6 +357,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
+  assert.equal(typeof cameraPaths.createViewerCameraPathPlayer, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathStore, 'function');
   assert.equal(typeof cameraPaths.sampleCameraPath, 'function');
   assert.equal(typeof catalog.createViewerAssetCatalog, 'function');

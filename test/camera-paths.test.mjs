@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  createViewerCameraPathPlayer,
   createViewerCameraPathStore,
   getCameraPathDuration,
   interpolateCameraState,
@@ -173,6 +174,110 @@ test('camera path store saves, appends, exports, imports, and applies paths', ()
   assert.deepEqual(changes, ['set', 'set']);
 });
 
+test('camera path player seeks, plays, ticks, pauses, and completes paths', () => {
+  const viewer = createViewer();
+  const store = createViewerCameraPathStore();
+  const changes = [];
+  let now = 0;
+  const requestedFrames = [];
+  const player = createViewerCameraPathPlayer(viewer, {
+    clock: () => now,
+    requestFrame: (callback) => {
+      requestedFrames.push(callback);
+      return requestedFrames.length;
+    },
+    store
+  });
+
+  player.addEventListener('change', (event) => changes.push(event.detail.action));
+  store.set({
+    id: 'tour',
+    keyframes: [
+      {
+        camera: {
+          fov: 60,
+          position: [0, 2, 5],
+          target: [0, 0, 0]
+        },
+        time: 0
+      },
+      {
+        camera: {
+          fov: 45,
+          position: [6, 2, 0],
+          target: [0, 0, 0]
+        },
+        time: 6
+      }
+    ]
+  });
+
+  player.seek(3);
+  assert.deepEqual(viewer.getCamera().position, [3, 2, 2.5]);
+  assert.equal(player.getState().progress, 0.5);
+
+  player.play({ startTime: 3, rate: 2 });
+  assert.equal(player.getState().playing, true);
+  assert.equal(requestedFrames.length, 1);
+
+  now = 4000;
+  player.tick(now);
+  assert.deepEqual(viewer.getCamera().position, [6, 2, 0]);
+  assert.equal(player.getState().playing, false);
+  assert.equal(player.getState().time, 6);
+
+  player.play({ startTime: 1 });
+  player.pause();
+  assert.equal(player.getState().playing, false);
+  assert.equal(changes.includes('seek'), true);
+  assert.equal(changes.includes('play'), true);
+  assert.equal(changes.includes('complete'), true);
+  assert.equal(changes.includes('pause'), true);
+});
+
+test('camera path player supports looped playback and manual ticking without requestAnimationFrame', () => {
+  const viewer = createViewer();
+  const store = createViewerCameraPathStore({
+    paths: [{
+      id: 'loop',
+      keyframes: [
+        {
+          camera: {
+            position: [0, 0, 0],
+            target: [0, 0, 0]
+          },
+          time: 0
+        },
+        {
+          camera: {
+            position: [4, 0, 0],
+            target: [0, 0, 0]
+          },
+          time: 4
+        }
+      ],
+      loop: true
+    }],
+    activeId: 'loop'
+  });
+  const player = createViewerCameraPathPlayer(viewer, {
+    clock: () => 0,
+    requestFrame: false,
+    store
+  });
+
+  player.play({ startTime: 3 });
+  player.tick(1000);
+  assert.equal(player.getState().playing, true);
+  assert.equal(player.getState().time, 0);
+  player.tick(2000);
+  assert.deepEqual(viewer.getCamera().position, [1, 0, 0]);
+
+  player.stop();
+  assert.equal(player.getState().playing, false);
+  assert.deepEqual(viewer.getCamera().position, [0, 0, 0]);
+});
+
 test('camera paths report invalid inputs clearly', () => {
   const store = createViewerCameraPathStore();
 
@@ -188,4 +293,6 @@ test('camera paths report invalid inputs clearly', () => {
   assert.throws(() => store.appendFrom(createViewer(), 'missing'), /not found/);
   assert.throws(() => store.applyTo({}, 'missing'), /requires a viewer with setCamera/);
   assert.throws(() => store.import({}), /requires an array/);
+  assert.throws(() => createViewerCameraPathPlayer({}, { store }), /requires a viewer with setCamera/);
+  assert.throws(() => createViewerCameraPathPlayer(createViewer()).play(), /not found/);
 });

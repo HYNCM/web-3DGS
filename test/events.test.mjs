@@ -117,6 +117,7 @@ test('session event hub forwards store, tool, and toolbar changes with session s
   session.saveCameraPath({
     id: 'camera-tour'
   });
+  session.cameraPlayer.seek(0);
   session.toolbar.activate('measure-distance', {
     measurement: {
       unit: 'm'
@@ -125,6 +126,7 @@ test('session event hub forwards store, tool, and toolbar changes with session s
 
   const annotationEvent = findEvent(events, 'annotations', 'set');
   const cameraPathEvent = findEvent(events, 'cameraPaths', 'set');
+  const cameraPlayerEvent = findEvent(events, 'cameraPlayer', 'seek');
   const overlayEvent = findEvent(events, 'overlays', 'set');
   const commandEvent = findEvent(events, 'commands', 'run');
   const toolEvent = findEvent(events, 'tools', 'tool');
@@ -135,6 +137,8 @@ test('session event hub forwards store, tool, and toolbar changes with session s
   assert.equal(annotationEvent.snapshot.annotations.activeId, 'surface-note');
   assert.equal(cameraPathEvent.state.activeId, 'camera-tour');
   assert.equal(cameraPathEvent.snapshot.cameraPaths.activeId, 'camera-tour');
+  assert.equal(cameraPlayerEvent.state.pathId, 'camera-tour');
+  assert.equal(cameraPlayerEvent.snapshot.cameraPlayer.hasPath, true);
   assert.equal(overlayEvent.snapshot.overlays.length, 1);
   assert.equal(commandEvent.detail.id, 'save-preset');
   assert.equal(commandEvent.snapshot.presets.length, 1);

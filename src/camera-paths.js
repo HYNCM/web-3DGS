@@ -292,6 +292,43 @@ function createPathEntry(input, fallbackId, options = {}) {
   });
 }
 
+function normalizePlaybackRate(value, fallback = 1) {
+  const rate = Number(value);
+  return Number.isFinite(rate) && rate !== 0 ? rate : fallback;
+}
+
+function getDefaultClock() {
+  if (typeof globalThis.performance?.now === 'function') {
+    return () => globalThis.performance.now();
+  }
+
+  return () => Date.now();
+}
+
+function getDefaultRequestFrame() {
+  return typeof globalThis.requestAnimationFrame === 'function'
+    ? globalThis.requestAnimationFrame.bind(globalThis)
+    : null;
+}
+
+function getDefaultCancelFrame() {
+  return typeof globalThis.cancelAnimationFrame === 'function'
+    ? globalThis.cancelAnimationFrame.bind(globalThis)
+    : null;
+}
+
+function normalizePlayerTime(time, path, loop) {
+  const duration = getCameraPathDuration(path);
+  const rawTime = normalizeFiniteNumber(time, 0) ?? 0;
+  const shouldLoop = loop ?? path.loop;
+
+  if (shouldLoop && duration > 0) {
+    return getLoopedTime(rawTime, duration);
+  }
+
+  return clamp(rawTime, 0, duration);
+}
+
 export class ViewerCameraPathStore extends EventTarget {
   constructor({ activeId = null, defaultSegmentDuration = 1, paths = [] } = {}) {
     super();
@@ -525,6 +562,302 @@ export class ViewerCameraPathStore extends EventTarget {
   }
 }
 
+export class ViewerCameraPathPlayer extends EventTarget {
+  constructor(viewer, {
+    autoplay = false,
+    cancelFrame,
+    clock,
+    loop,
+    path = null,
+    pathId = null,
+    rate = 1,
+    requestFrame,
+    store = null
+  } = {}) {
+    super();
+
+    if (!viewer?.setCamera) {
+      throw new Error('ViewerCameraPathPlayer requires a viewer with setCamera().');
+    }
+
+    this.cancelFrame = cancelFrame ?? getDefaultCancelFrame();
+    this.clock = clock ?? getDefaultClock();
+    this.frameId = null;
+    this.lastTimestamp = null;
+    this.loop = loop;
+    this.path = path ? normalizeCameraPath(path) : null;
+    this.pathId = pathId ?? this.path?.id ?? null;
+    this.playing = false;
+    this.rate = normalizePlaybackRate(rate);
+    this.requestFrame = requestFrame === false ? null : requestFrame ?? getDefaultRequestFrame();
+    this.store = store;
+    this.time = 0;
+    this.viewer = viewer;
+
+    if (autoplay) {
+      this.play();
+    }
+  }
+
+  setStore(store, { pathId = this.pathId } = {}) {
+    this.store = store;
+    this.path = null;
+    this.pathId = pathId;
+    this.time = normalizePlayerTime(this.time, this.resolvePath(true), this.loop);
+    this.emitChange('set-store');
+    return this.getState();
+  }
+
+  setPath(path, { pathId } = {}) {
+    this.path = normalizeCameraPath(path);
+    this.pathId = pathId ?? this.path.id;
+    this.time = normalizePlayerTime(this.time, this.path, this.loop);
+    this.emitChange('set-path');
+    return this.getState();
+  }
+
+  setPathId(pathId) {
+    this.path = null;
+    this.pathId = pathId;
+    this.time = normalizePlayerTime(this.time, this.resolvePath(true), this.loop);
+    this.emitChange('set-path-id');
+    return this.getState();
+  }
+
+  setLoop(loop) {
+    this.loop = loop === undefined ? undefined : loop === true;
+    this.time = normalizePlayerTime(this.time, this.resolvePath(true), this.loop);
+    this.emitChange('set-loop');
+    return this.getState();
+  }
+
+  setRate(rate) {
+    this.rate = normalizePlaybackRate(rate, this.rate);
+    this.emitChange('set-rate');
+    return this.getState();
+  }
+
+  play({
+    loop,
+    pathId,
+    rate,
+    startTime,
+    time
+  } = {}) {
+    if (pathId !== undefined) {
+      this.path = null;
+      this.pathId = pathId;
+    }
+
+    if (loop !== undefined) {
+      this.loop = loop === true;
+    }
+
+    if (rate !== undefined) {
+      this.rate = normalizePlaybackRate(rate, this.rate);
+    }
+
+    const path = this.resolvePath(true);
+    const nextTime = startTime ?? time;
+
+    if (nextTime !== undefined) {
+      this.time = normalizePlayerTime(nextTime, path, this.loop);
+    } else {
+      this.time = normalizePlayerTime(this.time, path, this.loop);
+    }
+
+    this.playing = true;
+    this.lastTimestamp = this.clock();
+    this.apply(path);
+
+    if (getCameraPathDuration(path) <= 0) {
+      this.playing = false;
+      this.lastTimestamp = null;
+      this.emitChange('complete');
+      return this.getState();
+    }
+
+    this.emitChange('play');
+    this.scheduleFrame();
+    return this.getState();
+  }
+
+  pause() {
+    if (!this.playing) {
+      return this.getState();
+    }
+
+    this.playing = false;
+    this.lastTimestamp = null;
+    this.cancelScheduledFrame();
+    this.emitChange('pause');
+    return this.getState();
+  }
+
+  stop() {
+    const path = this.resolvePath(true);
+    this.playing = false;
+    this.lastTimestamp = null;
+    this.cancelScheduledFrame();
+    this.time = 0;
+    this.apply(path);
+    this.emitChange('stop');
+    return this.getState();
+  }
+
+  seek(time = 0, { loop, pathId } = {}) {
+    if (pathId !== undefined) {
+      this.path = null;
+      this.pathId = pathId;
+    }
+
+    if (loop !== undefined) {
+      this.loop = loop === true;
+    }
+
+    const path = this.resolvePath(true);
+    this.time = normalizePlayerTime(time, path, this.loop);
+    this.apply(path);
+    this.emitChange('seek');
+    return this.getState();
+  }
+
+  tick(timestamp = this.clock()) {
+    if (!this.playing) {
+      return this.getState();
+    }
+
+    const path = this.resolvePath(true);
+    const duration = getCameraPathDuration(path);
+
+    if (duration <= 0) {
+      this.playing = false;
+      this.lastTimestamp = null;
+      this.cancelScheduledFrame();
+      this.apply(path);
+      this.emitChange('complete');
+      return this.getState();
+    }
+
+    if (this.lastTimestamp === null) {
+      this.lastTimestamp = timestamp;
+    }
+
+    const deltaSeconds = ((timestamp - this.lastTimestamp) / 1000) * this.rate;
+    const shouldLoop = this.loop ?? path.loop;
+    let completed = false;
+    let nextTime = this.time + deltaSeconds;
+    this.lastTimestamp = timestamp;
+
+    if (shouldLoop) {
+      nextTime = getLoopedTime(nextTime, duration);
+    } else if (this.rate >= 0 && nextTime >= duration) {
+      nextTime = duration;
+      completed = true;
+    } else if (this.rate < 0 && nextTime <= 0) {
+      nextTime = 0;
+      completed = true;
+    } else {
+      nextTime = clamp(nextTime, 0, duration);
+    }
+
+    this.time = nextTime;
+    this.apply(path);
+
+    if (completed) {
+      this.playing = false;
+      this.lastTimestamp = null;
+      this.cancelScheduledFrame();
+      this.emitChange('complete');
+      return this.getState();
+    }
+
+    this.emitChange('tick');
+    this.scheduleFrame();
+    return this.getState();
+  }
+
+  dispose() {
+    this.playing = false;
+    this.lastTimestamp = null;
+    this.cancelScheduledFrame();
+    this.emitChange('dispose');
+  }
+
+  resolvePath(required = false) {
+    if (this.path) {
+      return this.path;
+    }
+
+    const id = this.pathId ?? this.store?.activeId ?? null;
+    const path = id ? this.store?.get?.(id) : this.store?.getActive?.();
+
+    if (!path && required) {
+      throw new Error(`Camera path not found: ${id ?? 'active'}`);
+    }
+
+    return path ?? null;
+  }
+
+  apply(path = this.resolvePath(true)) {
+    const camera = sampleCameraPath(path, this.time, {
+      loop: this.loop
+    });
+    this.viewer.setCamera(camera);
+    return camera;
+  }
+
+  scheduleFrame() {
+    if (!this.playing || this.frameId !== null || !this.requestFrame) {
+      return;
+    }
+
+    this.frameId = this.requestFrame((timestamp) => {
+      this.frameId = null;
+      this.tick(timestamp);
+    });
+  }
+
+  cancelScheduledFrame() {
+    if (this.frameId === null) {
+      return;
+    }
+
+    if (this.cancelFrame) {
+      this.cancelFrame(this.frameId);
+    }
+
+    this.frameId = null;
+  }
+
+  getState() {
+    const path = this.resolvePath(false);
+    const duration = path ? getCameraPathDuration(path) : 0;
+
+    return {
+      duration,
+      hasPath: !!path,
+      loop: this.loop ?? path?.loop ?? false,
+      pathId: this.pathId ?? path?.id ?? null,
+      playing: this.playing,
+      progress: duration > 0 ? this.time / duration : 0,
+      rate: this.rate,
+      time: this.time
+    };
+  }
+
+  emitChange(action) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      state: this.getState()
+    }));
+  }
+}
+
 export function createViewerCameraPathStore(options) {
   return new ViewerCameraPathStore(options);
+}
+
+export function createViewerCameraPathPlayer(viewer, options) {
+  return new ViewerCameraPathPlayer(viewer, options);
 }

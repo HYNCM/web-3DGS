@@ -141,6 +141,8 @@ test('viewer command controller exposes default workspace commands', () => {
     'frame-active-selection',
     'load-active-asset',
     'apply-active-camera-path',
+    'play-active-camera-path',
+    'pause-camera-path',
     'clear-tool-pointers',
     'export-session'
   ]);
@@ -263,6 +265,49 @@ test('viewer command controller applies active camera paths', () => {
     time: 3
   });
   assert.deepEqual(viewer.getCamera().position, [3, 2, 2.5]);
+});
+
+test('viewer command controller plays and pauses active camera paths', () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer, {
+    cameraPathPlayerOptions: {
+      requestFrame: false
+    }
+  });
+
+  assert.equal(session.commands.canRun('play-active-camera-path'), false);
+  assert.equal(session.commands.canRun('pause-camera-path'), false);
+  session.cameraPaths.set({
+    id: 'tour',
+    keyframes: [
+      {
+        camera: {
+          position: [0, 2, 5],
+          target: [0, 0, 0]
+        },
+        time: 0
+      },
+      {
+        camera: {
+          position: [6, 2, 0],
+          target: [0, 0, 0]
+        },
+        time: 6
+      }
+    ]
+  });
+
+  assert.equal(session.commands.canRun('play-active-camera-path'), true);
+  const playState = session.commands.run('play-active-camera-path', {
+    startTime: 2
+  });
+  assert.equal(playState.playing, true);
+  assert.equal(session.commands.canRun('pause-camera-path'), true);
+  assert.deepEqual(viewer.getCamera().position, [2, 2, 10 / 3]);
+
+  const pauseState = session.commands.run('pause-camera-path');
+  assert.equal(pauseState.playing, false);
+  assert.equal(session.commands.canRun('pause-camera-path'), false);
 });
 
 test('viewer command controller cancels pending tool gestures and exports sessions', () => {

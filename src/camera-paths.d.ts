@@ -92,6 +92,37 @@ export type CameraPathSampleOptions = {
   loop?: boolean;
 };
 
+export type ViewerCameraPathPlayerOptions = {
+  autoplay?: boolean;
+  cancelFrame?: ((id: unknown) => void) | null;
+  clock?: () => number;
+  loop?: boolean;
+  path?: ViewerCameraPathInput | null;
+  pathId?: string | null;
+  rate?: number;
+  requestFrame?: ((callback: (timestamp: number) => void) => unknown) | false | null;
+  store?: ViewerCameraPathStore | null;
+};
+
+export type ViewerCameraPathPlaybackOptions = {
+  loop?: boolean;
+  pathId?: string | null;
+  rate?: number;
+  startTime?: number;
+  time?: number;
+};
+
+export type ViewerCameraPathPlayerState = {
+  duration: number;
+  hasPath: boolean;
+  loop: boolean;
+  pathId: string | null;
+  playing: boolean;
+  progress: number;
+  rate: number;
+  time: number;
+};
+
 export declare const WEB3DGS_CAMERA_EASINGS: CameraPathEasing[];
 
 export declare function normalizeCameraPath(
@@ -164,4 +195,33 @@ export declare class ViewerCameraPathStore extends EventTarget {
   import(data: ViewerCameraPathExport | ViewerCameraPathInput[], options?: { replace?: boolean }): ViewerCameraPathStoreSnapshot;
 }
 
+export declare class ViewerCameraPathPlayer extends EventTarget {
+  constructor(viewer: Pick<ViewerWithCameraPathState, 'setCamera'>, options?: ViewerCameraPathPlayerOptions);
+  loop: boolean | undefined;
+  pathId: string | null;
+  playing: boolean;
+  rate: number;
+  time: number;
+  readonly store: ViewerCameraPathStore | null;
+  readonly viewer: Pick<ViewerWithCameraPathState, 'setCamera'>;
+  setStore(store: ViewerCameraPathStore, options?: { pathId?: string | null }): ViewerCameraPathPlayerState;
+  setPath(path: ViewerCameraPathInput, options?: { pathId?: string | null }): ViewerCameraPathPlayerState;
+  setPathId(pathId: string | null): ViewerCameraPathPlayerState;
+  setLoop(loop?: boolean): ViewerCameraPathPlayerState;
+  setRate(rate: number): ViewerCameraPathPlayerState;
+  play(options?: ViewerCameraPathPlaybackOptions): ViewerCameraPathPlayerState;
+  pause(): ViewerCameraPathPlayerState;
+  stop(): ViewerCameraPathPlayerState;
+  seek(time?: number, options?: { loop?: boolean; pathId?: string | null }): ViewerCameraPathPlayerState;
+  tick(timestamp?: number): ViewerCameraPathPlayerState;
+  dispose(): void;
+  resolvePath(required?: boolean): ViewerCameraPath | null;
+  apply(path?: ViewerCameraPathInput): CameraStateLike;
+  getState(): ViewerCameraPathPlayerState;
+}
+
 export declare function createViewerCameraPathStore(options?: ViewerCameraPathStoreOptions): ViewerCameraPathStore;
+export declare function createViewerCameraPathPlayer(
+  viewer: Pick<ViewerWithCameraPathState, 'setCamera'>,
+  options?: ViewerCameraPathPlayerOptions
+): ViewerCameraPathPlayer;

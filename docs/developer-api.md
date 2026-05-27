@@ -506,7 +506,7 @@ unsubscribe();
 unsubscribeLoad();
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, camera path store, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, camera path store/player, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
 
 ## Viewer Commands
 
@@ -540,7 +540,7 @@ commands.run('frame-active-selection', {
 binding.dispose();
 ```
 
-`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, load active asset, apply active camera path, cancel pending tool gestures, and export session. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `ViewerCommandInputBinding` maps enabled command shortcuts to keyboard events, understands `mod` as Command or Control, skips editable targets by default, and disconnects through `dispose()`. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
+`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, load active asset, apply/play/pause camera path, cancel pending tool gestures, and export session. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `ViewerCommandInputBinding` maps enabled command shortcuts to keyboard events, understands `mod` as Command or Control, skips editable targets by default, and disconnects through `dispose()`. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
 
 ## Load State
 
@@ -840,6 +840,7 @@ Use camera paths when a 3DGS application needs reusable tours, comparison flythr
 
 ```js
 import {
+  createViewerCameraPathPlayer,
   createViewerCameraPathStore,
   sampleCameraPath
 } from '@web3dgs/core/camera-paths';
@@ -864,9 +865,19 @@ cameraPaths.appendFrom(viewer, 'review-tour', {
 });
 
 viewer.setCamera(sampleCameraPath(cameraPaths.get('review-tour'), 1));
+
+const player = createViewerCameraPathPlayer(viewer, {
+  pathId: 'review-tour',
+  store: cameraPaths
+});
+
+player.addEventListener('change', (event) => {
+  renderPlaybackTimeline(event.detail.state);
+});
+player.play({ rate: 0.75 });
 ```
 
-`ViewerCameraPathStore` stores named paths with normalized keyframes, metadata, active path state, import/export, and change events. `sampleCameraPath(...)` interpolates numeric camera fields and vector fields such as `position`, `target`, and `up`; unsupported fields are carried from the current or next keyframe. Segment easing supports `linear`, `easeIn`, `easeOut`, and `easeInOut`. Sessions expose the same capability through `session.cameraPaths`, `session.saveCameraPath(...)`, `session.appendCameraPath(...)`, and `session.applyCameraPath(...)`, with optional history capture through the editor.
+`ViewerCameraPathStore` stores named paths with normalized keyframes, metadata, active path state, import/export, and change events. `sampleCameraPath(...)` interpolates numeric camera fields and vector fields such as `position`, `target`, and `up`; unsupported fields are carried from the current or next keyframe. Segment easing supports `linear`, `easeIn`, `easeOut`, and `easeInOut`. `ViewerCameraPathPlayer` adds `play()`, `pause()`, `stop()`, `seek()`, `tick()`, loop, and playback-rate controls. It defaults to `requestAnimationFrame`, but accepts injected `clock`, `requestFrame`, and `cancelFrame` adapters for deterministic tests, media-synchronized playback, or host-owned render loops. Sessions expose the same capability through `session.cameraPaths`, `session.cameraPlayer`, `session.saveCameraPath(...)`, `session.appendCameraPath(...)`, and `session.applyCameraPath(...)`, with optional history capture through the editor.
 
 `createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindCameraPathStore(...)`, `bindSelectionStore(...)`, `bindAnnotationStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
 

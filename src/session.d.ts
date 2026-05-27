@@ -1,6 +1,13 @@
 import type { ViewerAnnotationExport, ViewerAnnotationStore, ViewerAnnotationStoreSnapshot } from './annotations.js';
 import type { ViewerAssetCatalog, ViewerAssetCatalogExport, ViewerAssetCatalogSnapshot } from './catalog.js';
-import type { ViewerCameraPathExport, ViewerCameraPathStore, ViewerCameraPathStoreSnapshot } from './camera-paths.js';
+import type {
+  ViewerCameraPathExport,
+  ViewerCameraPathPlayer,
+  ViewerCameraPathPlayerOptions,
+  ViewerCameraPathPlayerState,
+  ViewerCameraPathStore,
+  ViewerCameraPathStoreSnapshot
+} from './camera-paths.js';
 import type { ViewerCommandController, ViewerCommandControllerOptions, ViewerCommandState } from './commands.js';
 import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
 import type { ViewerSessionEventHub, ViewerSessionEventHubOptions } from './events.js';
@@ -28,6 +35,8 @@ export type ViewerSessionStorageKeys = {
 export type ViewerSessionControllerOptions<TState = unknown> = {
   annotationStore?: ViewerAnnotationStore;
   assetCatalog?: ViewerAssetCatalog;
+  cameraPathPlayer?: ViewerCameraPathPlayer;
+  cameraPathPlayerOptions?: Omit<ViewerCameraPathPlayerOptions, 'store'>;
   cameraPathStore?: ViewerCameraPathStore;
   commandController?: ViewerCommandController<TState>;
   commandOptions?: ViewerCommandControllerOptions<TState>;
@@ -57,6 +66,7 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
 export type ViewerSessionSnapshot<TState = unknown> = {
   annotations: ViewerAnnotationStoreSnapshot;
   assets: ViewerAssetCatalogSnapshot;
+  cameraPlayer: ViewerCameraPathPlayerState;
   cameraPaths: ViewerCameraPathStoreSnapshot;
   commands: ViewerCommandState;
   history: ViewerStateHistorySnapshot;
@@ -91,6 +101,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   constructor(viewer: ViewerLikeWithEditing<TState>, options?: ViewerSessionControllerOptions<TState>);
   annotations: ViewerAnnotationStore;
   assets: ViewerAssetCatalog;
+  cameraPlayer: ViewerCameraPathPlayer;
   cameraPaths: ViewerCameraPathStore;
   commands: ViewerCommandController<TState>;
   editor: ViewerEditorController<TState>;
