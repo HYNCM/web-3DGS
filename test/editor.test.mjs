@@ -116,6 +116,79 @@ test('viewer editor captures initial state and emits command changes', () => {
   });
 });
 
+test('viewer editor groups sync edits into one transaction history entry', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const changes = [];
+  editor.addEventListener('change', (event) => changes.push(event.detail.command));
+
+  const result = editor.transaction('align-model', (transactionEditor) => {
+    assert.equal(transactionEditor, editor);
+    transactionEditor.translate([1, 2, 3]);
+    transactionEditor.rotateEuler([0, 45, 0]);
+    transactionEditor.scaleBy(2);
+    return 'aligned';
+  });
+
+  assert.equal(result, 'aligned');
+  assert.deepEqual(viewer.getTransform(), {
+    euler: [0, 45, 0],
+    position: [1, 2, 3],
+    scale: [2, 2, 2]
+  });
+  assert.deepEqual(changes, [
+    'translate',
+    'rotate-euler',
+    'scale-by',
+    'align-model'
+  ]);
+  assert.deepEqual(editor.getHistoryState(), {
+    canRedo: false,
+    canUndo: true,
+    index: 1,
+    length: 2,
+    limit: 50
+  });
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform(), {
+    euler: [0, 0, 0],
+    position: [0, 0, 0],
+    scale: [1, 1, 1]
+  });
+});
+
+test('viewer editor batches async edits and can suppress transaction capture', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+
+  const result = await editor.batch('load-and-frame', async (transactionEditor) => {
+    await transactionEditor.loadUrl('assets/scene.sog');
+    transactionEditor.frameBounds({
+      center: [1, 1, 1],
+      size: [2, 2, 2]
+    });
+    return 'loaded';
+  });
+
+  assert.equal(result, 'loaded');
+  assert.deepEqual(viewer.loadedUrls, ['assets/scene.sog']);
+  assert.deepEqual(viewer.getCamera().target, [1, 1, 1]);
+  assert.equal(editor.getHistoryState().length, 2);
+
+  editor.batch('preview-only', (transactionEditor) => {
+    transactionEditor.translate([4, 0, 0]);
+    transactionEditor.setScale(3);
+  }, { capture: false });
+
+  assert.deepEqual(viewer.getTransform(), {
+    euler: [0, 0, 0],
+    position: [4, 0, 0],
+    scale: [3, 3, 3]
+  });
+  assert.equal(editor.getHistoryState().length, 2);
+});
+
 test('viewer editor rotates Euler transform state', () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);
@@ -340,6 +413,10 @@ test('viewer editor reports invalid load plans clearly', () => {
   assert.throws(
     () => editor.loadPlan(null),
     /loadPlan requires a splat load plan/
+  );
+  assert.throws(
+    () => editor.transaction('invalid', null),
+    /transaction requires an action function/
   );
 });
 

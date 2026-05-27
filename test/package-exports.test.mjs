@@ -364,6 +364,8 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof spark.SparkGsplatViewer.prototype.applyState, 'function');
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
+  assert.equal(typeof editor.ViewerEditorController.prototype.transaction, 'function');
+  assert.equal(typeof editor.ViewerEditorController.prototype.batch, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathPlayer, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathStore, 'function');

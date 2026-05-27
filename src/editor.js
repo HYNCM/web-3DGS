@@ -70,6 +70,8 @@ export class ViewerEditorController extends EventTarget {
 
     this.viewer = viewer;
     this.history = history ?? createViewerStateHistory({ limit: historyLimit });
+    this.transactionDepth = 0;
+    this.transactionDirty = false;
 
     if (captureInitial) {
       this.capture('initial');
@@ -85,7 +87,12 @@ export class ViewerEditorController extends EventTarget {
   run(label, action, { capture = true } = {}) {
     const finish = (result) => {
       if (capture) {
-        this.capture(label);
+        if (this.transactionDepth > 0) {
+          this.transactionDirty = true;
+          this.emitChange(label);
+        } else {
+          this.capture(label);
+        }
       } else {
         this.emitChange(label);
       }
@@ -95,6 +102,58 @@ export class ViewerEditorController extends EventTarget {
 
     const result = action(this.viewer);
     return isPromiseLike(result) ? result.then(finish) : finish(result);
+  }
+
+  transaction(label, action, { capture = true } = {}) {
+    if (typeof action !== 'function') {
+      throw new Error('ViewerEditorController.transaction requires an action function.');
+    }
+
+    const isRootTransaction = this.transactionDepth === 0;
+
+    if (isRootTransaction) {
+      this.transactionDirty = false;
+    }
+
+    this.transactionDepth += 1;
+
+    const finish = (result) => {
+      this.transactionDepth -= 1;
+
+      if (isRootTransaction) {
+        const dirty = this.transactionDirty;
+        this.transactionDirty = false;
+
+        if (capture && dirty) {
+          this.capture(label);
+        } else {
+          this.emitChange(label);
+        }
+      }
+
+      return result;
+    };
+
+    const fail = (error) => {
+      this.transactionDepth -= 1;
+
+      if (isRootTransaction) {
+        this.transactionDirty = false;
+      }
+
+      throw error;
+    };
+
+    try {
+      const result = action(this);
+      return isPromiseLike(result) ? result.then(finish, fail) : finish(result);
+    } catch (error) {
+      return fail(error);
+    }
+  }
+
+  batch(label, action, options) {
+    return this.transaction(label, action, options);
   }
 
   setOptions(options, { capture = true, command = 'set-options' } = {}) {

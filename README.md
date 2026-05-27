@@ -192,11 +192,17 @@ editor.scaleBy(1.1);
 editor.moveCamera([0, 0, -0.5]);
 editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
 
+editor.transaction('align-and-frame', (batch) => {
+  batch.translate([0.5, 0, 0]);
+  batch.rotateEuler([0, 30, 0]);
+  batch.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
+});
+
 await editor.undo();
 await editor.redo();
 ```
 
-The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. `loadInput(...)` accepts a URL or `File`, uses the shared load planner, applies recommended viewer options, and records the result in history. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
+The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. `transaction(...)` and its `batch(...)` alias group multiple commands into one history entry, which is useful for gizmo commits, inspector forms, and scripted setup steps. `loadInput(...)` accepts a URL or `File`, uses the shared load planner, applies recommended viewer options, and records the result in history. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
 
 ## Camera Paths
 

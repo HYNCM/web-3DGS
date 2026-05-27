@@ -58,6 +58,10 @@ export type ViewerEditorFrameOptions = ViewerEditorCommandOptions & {
   camera?: FrameCameraOptions;
 };
 
+export type ViewerEditorTransactionOptions = {
+  capture?: boolean;
+};
+
 export declare class ViewerEditorController<TState = unknown> extends EventTarget {
   constructor(
     viewer: ViewerLikeWithEditing<TState>,
@@ -72,6 +76,16 @@ export declare class ViewerEditorController<TState = unknown> extends EventTarge
     label: string,
     action: (viewer: ViewerLikeWithEditing<TState>) => TResult,
     options?: { capture?: boolean }
+  ): TResult;
+  transaction<TResult>(
+    label: string,
+    action: (editor: ViewerEditorController<TState>) => TResult,
+    options?: ViewerEditorTransactionOptions
+  ): TResult;
+  batch<TResult>(
+    label: string,
+    action: (editor: ViewerEditorController<TState>) => TResult,
+    options?: ViewerEditorTransactionOptions
   ): TResult;
   setOptions(options: Record<string, unknown>, commandOptions?: ViewerEditorCommandOptions): unknown;
   load(source: unknown, commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;

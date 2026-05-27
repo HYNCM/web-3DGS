@@ -71,7 +71,9 @@ history mutation plus state application to host apps.
 `ViewerEditorController` sits one level higher. It turns the shared state,
 transform, camera, and options APIs into reusable editor commands such as
 load, translate, scale, rotate, frame selection, move camera, apply state,
-undo, and redo. Demo pages use it as a thin adapter, while production applications can
+undo, and redo. It also supports history transactions so multi-step tool commits
+can become one undo entry without changing the lower-level history store.
+Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so
 undo/redo can restore the model asset as well as its view and edit state.

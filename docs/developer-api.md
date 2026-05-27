@@ -230,11 +230,17 @@ editor.moveCamera([0, 0, -0.5]);
 editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
 editor.setOptions({ splatBudget: 1500000 });
 
+await editor.transaction('place-model', async (batch) => {
+  batch.translate([0.25, 0, 0]);
+  batch.rotateEuler([0, 20, 0]);
+  await batch.reload();
+});
+
 await editor.undo();
 await editor.redo();
 ```
 
-The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `loadInput(...)` accepts a URL or `File`, calls the shared load planner, applies recommended viewer options, loads the planned source, returns the plan, and captures the load in history. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `loadInput(...)` accepts a URL or `File`, calls the shared load planner, applies recommended viewer options, loads the planned source, returns the plan, and captures the load in history. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. `transaction(label, action)` and `batch(label, action)` keep command events visible while deferring history capture until the outer transaction completes, producing one undo entry for multi-step edits. They group history; they do not automatically roll back viewer mutations if the action throws. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
 
 ## Quality Profiles
 
