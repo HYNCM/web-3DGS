@@ -82,6 +82,10 @@ menus and Escape handling without knowing the gesture implementation.
 projection for reusable transform handles: host apps provide DOM pointer events
 and visuals, while the library owns world-space deltas, snapping, rollback, and
 history capture.
+`ViewerTransformDragInputBinding` is the optional DOM edge for that gesture
+layer. It owns pointer down/move/up wiring, active pointer filtering, pointer
+capture, Escape and pointer-cancel rollback, and cleanup, while keeping gizmo
+meshes, handle hit targets, and layout in application code.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so

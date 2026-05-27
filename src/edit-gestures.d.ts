@@ -33,6 +33,24 @@ export type ViewerTransformDragMoveOptions = {
   snap?: ViewerEditorTransformCommandOptions['snap'];
 };
 
+export type ViewerTransformDragInputAction = 'pointer-down' | 'pointer-move' | 'pointer-up';
+
+export type ViewerTransformDragInputOptions<TState = unknown> = {
+  cancelKey?: string | string[] | false | null;
+  capturePointer?: boolean;
+  ignoreEditableTargets?: boolean;
+  keyboardTarget?: EventTarget | null;
+  pointerOptions?:
+    | ViewerTransformDragStartOptions<TState>
+    | ViewerTransformDragMoveOptions
+    | ((event: PointerEvent, action: ViewerTransformDragInputAction) =>
+        ViewerTransformDragStartOptions<TState> | ViewerTransformDragMoveOptions | undefined);
+  preventDefault?: boolean;
+  primaryButtonOnly?: boolean;
+  stopPropagation?: boolean;
+  target: EventTarget;
+};
+
 export type ViewerTransformDragState = {
   active: boolean;
   drag: null | {
@@ -45,6 +63,13 @@ export type ViewerTransformDragState = {
     startPoint: Vector3;
     startPosition: Vector3;
   };
+};
+
+export type ViewerTransformDragInputBindingState = {
+  active: boolean;
+  activePointerId: number | null;
+  cancelKeys: string[];
+  connected: boolean;
 };
 
 export declare class ViewerTransformDragController<TState = unknown> extends EventTarget {
@@ -67,8 +92,29 @@ export declare class ViewerTransformDragController<TState = unknown> extends Eve
   getState(): ViewerTransformDragState;
 }
 
+export declare class ViewerTransformDragInputBinding<TState = unknown> extends EventTarget {
+  constructor(
+    transformDrag: ViewerTransformDragController<TState>,
+    options?: ViewerTransformDragInputOptions<TState>
+  );
+
+  readonly connected: boolean;
+  readonly target: EventTarget;
+  readonly transformDrag: ViewerTransformDragController<TState>;
+
+  connect(): () => void;
+  disconnect(): void;
+  dispose(options?: { cancel?: boolean }): Promise<unknown> | unknown | null;
+  getState(): ViewerTransformDragInputBindingState;
+}
+
 export declare function createViewerTransformDragController<TState = unknown>(
   editor: ViewerEditorController<TState>,
   interaction: ViewerInteractionController,
   options?: ViewerTransformDragControllerOptions
 ): ViewerTransformDragController<TState>;
+
+export declare function createViewerTransformDragInputBinding<TState = unknown>(
+  transformDrag: ViewerTransformDragController<TState>,
+  options?: ViewerTransformDragInputOptions<TState>
+): ViewerTransformDragInputBinding<TState>;

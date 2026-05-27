@@ -257,7 +257,10 @@ The controller expects the viewer to expose the shared editing surface: `getStat
 Use edit gesture controllers when an application wants reusable transform handles without owning projection, preview, history, and snapping policy:
 
 ```js
-import { createViewerTransformDragController } from '@web3dgs/core/edit-gestures';
+import {
+  createViewerTransformDragController,
+  createViewerTransformDragInputBinding
+} from '@web3dgs/core/edit-gestures';
 
 const transformDrag = createViewerTransformDragController(editor, interaction, {
   axis: 'x',
@@ -265,12 +268,15 @@ const transformDrag = createViewerTransformDragController(editor, interaction, {
   snap: true
 });
 
-transformDrag.start(pointerDownEvent);
-transformDrag.move(pointerMoveEvent);
-transformDrag.commit();
+const dragInput = createViewerTransformDragInputBinding(transformDrag, {
+  target: canvas,
+  pointerOptions: (_event, action) => action === 'pointer-down'
+    ? { axis: 'x', label: 'drag-model-x', snap: true }
+    : { axis: 'x', snap: true }
+});
 ```
 
-`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session.
+`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformDragInputBinding` is the optional DOM layer for canvas or handle elements: it wires pointer down/move/up, active pointer filtering, pointer capture and release, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
 
 ## Snapping
 

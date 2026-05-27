@@ -39,6 +39,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerToolInputBinding',
     'ViewerToolbarController',
     'ViewerTransformDragController',
+    'ViewerTransformDragInputBinding',
     'ViewerViewSyncController',
     'WEB3DGS_ASSET_PROFILES',
     'WEB3DGS_CAMERA_EASINGS',
@@ -81,6 +82,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerToolbarController',
     'createViewerToolbarModel',
     'createViewerTransformDragController',
+    'createViewerTransformDragInputBinding',
     'createViewerViewSyncController',
     'decodeViewerShareState',
     'degreesToRadians',
@@ -207,7 +209,9 @@ test('subpath exports expose focused API surfaces', async () => {
 
   assert.deepEqual(Object.keys(editGestures).sort(), [
     'ViewerTransformDragController',
-    'createViewerTransformDragController'
+    'ViewerTransformDragInputBinding',
+    'createViewerTransformDragController',
+    'createViewerTransformDragInputBinding'
   ]);
 
   assert.deepEqual(Object.keys(annotations).sort(), [
@@ -403,6 +407,8 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapping, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapEnabled, 'function');
   assert.equal(typeof editGestures.createViewerTransformDragController, 'function');
+  assert.equal(typeof editGestures.createViewerTransformDragInputBinding, 'function');
+  assert.equal(typeof editGestures.ViewerTransformDragInputBinding, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathPlayer, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathStore, 'function');

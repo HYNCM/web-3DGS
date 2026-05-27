@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createViewerEditor } from '../src/editor.js';
-import { createViewerTransformDragController } from '../src/edit-gestures.js';
+import {
+  createViewerTransformDragController,
+  createViewerTransformDragInputBinding
+} from '../src/edit-gestures.js';
 
 function cloneValue(value) {
   return typeof globalThis.structuredClone === 'function'
@@ -68,6 +71,71 @@ function createInteraction() {
       return Array.isArray(pointer) ? pointer : pointer.point;
     }
   };
+}
+
+class FakeTarget extends EventTarget {
+  constructor(tagName = 'canvas') {
+    super();
+    this.capturedPointers = [];
+    this.isContentEditable = false;
+    this.releasedPointers = [];
+    this.tagName = tagName.toUpperCase();
+  }
+
+  releasePointerCapture(pointerId) {
+    this.releasedPointers.push(pointerId);
+  }
+
+  setPointerCapture(pointerId) {
+    this.capturedPointers.push(pointerId);
+  }
+}
+
+function createPointerEvent(type, point, options = {}) {
+  const { target, ...eventOptions } = options;
+  const event = new Event(type, {
+    bubbles: true,
+    cancelable: true
+  });
+
+  Object.assign(event, {
+    button: 0,
+    pointerId: 1,
+    point,
+    ...eventOptions
+  });
+
+  if (target !== undefined) {
+    Object.defineProperty(event, 'target', {
+      configurable: true,
+      value: target
+    });
+  }
+
+  return event;
+}
+
+function createKeyboardEvent(key, options = {}) {
+  const { target, ...eventOptions } = options;
+  const event = new Event('keydown', {
+    bubbles: true,
+    cancelable: true
+  });
+
+  Object.assign(event, {
+    code: key,
+    key,
+    ...eventOptions
+  });
+
+  if (target !== undefined) {
+    Object.defineProperty(event, 'target', {
+      configurable: true,
+      value: target
+    });
+  }
+
+  return event;
 }
 
 test('viewer transform drag previews model translation and commits one history entry', async () => {
@@ -161,4 +229,116 @@ test('viewer transform drag reports invalid gesture order clearly', () => {
   drag.dispose({ cancel: false });
   assert.equal(drag.getState().active, false);
   assert.equal(editor.getEditSessionState(), null);
+});
+
+test('viewer transform drag input binding wires pointer gestures to commit', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const drag = createViewerTransformDragController(editor, createInteraction(), {
+    label: 'bound-drag'
+  });
+  const target = new FakeTarget();
+  const binding = createViewerTransformDragInputBinding(drag, {
+    pointerOptions: (_event, action) => action === 'pointer-down'
+      ? {
+          axis: 'x',
+          label: 'bound-drag-x'
+        }
+      : {
+          axis: 'x'
+        },
+    target
+  });
+  const changes = [];
+  binding.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0], { pointerId: 7 }));
+  target.dispatchEvent(createPointerEvent('pointermove', [1, 2, 3], { pointerId: 7 }));
+  target.dispatchEvent(createPointerEvent('pointermove', [9, 9, 9], { pointerId: 8 }));
+  target.dispatchEvent(createPointerEvent('pointerup', [2, 5, 6], { pointerId: 7 }));
+
+  assert.deepEqual(viewer.getTransform().position, [2, 0, 0]);
+  assert.deepEqual(target.capturedPointers, [7]);
+  assert.deepEqual(target.releasedPointers, [7]);
+  assert.equal(binding.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 2);
+  assert.deepEqual(changes, ['pointer-down', 'pointer-move', 'pointer-up']);
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  binding.dispose();
+});
+
+test('viewer transform drag input binding cancels active drags from keyboard', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const drag = createViewerTransformDragController(editor, createInteraction());
+  const target = new FakeTarget();
+  const binding = createViewerTransformDragInputBinding(drag, { target });
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0]));
+  target.dispatchEvent(createPointerEvent('pointermove', [1, 0, 0]));
+  assert.deepEqual(viewer.getTransform().position, [1, 0, 0]);
+
+  const inputTarget = new FakeTarget('input');
+  const ignoredEscape = createKeyboardEvent('Escape', { target: inputTarget });
+  target.dispatchEvent(ignoredEscape);
+
+  assert.equal(ignoredEscape.defaultPrevented, false);
+  assert.equal(binding.getState().active, true);
+  assert.deepEqual(viewer.getTransform().position, [1, 0, 0]);
+
+  const escape = createKeyboardEvent('Escape');
+  target.dispatchEvent(escape);
+
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  assert.equal(escape.defaultPrevented, true);
+  assert.deepEqual(target.releasedPointers, [1]);
+  assert.equal(binding.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 1);
+  binding.dispose();
+});
+
+test('viewer transform drag input binding rolls back pointer cancellations', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const drag = createViewerTransformDragController(editor, createInteraction());
+  const target = new FakeTarget();
+  const binding = createViewerTransformDragInputBinding(drag, { target });
+  const changes = [];
+  binding.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0]));
+  target.dispatchEvent(createPointerEvent('pointermove', [1, 0, 0]));
+  const pointerCancel = createPointerEvent('pointercancel', [1, 0, 0]);
+  target.dispatchEvent(pointerCancel);
+
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  assert.equal(pointerCancel.defaultPrevented, true);
+  assert.equal(binding.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 1);
+  assert.deepEqual(target.releasedPointers, [1]);
+  assert.deepEqual(changes, ['pointer-down', 'pointer-move', 'pointer-cancel']);
+  binding.dispose();
+});
+
+test('viewer transform drag input binding can dispose without capturing history', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const drag = createViewerTransformDragController(editor, createInteraction());
+  const target = new FakeTarget();
+  const binding = createViewerTransformDragInputBinding(drag, { target });
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0]));
+  target.dispatchEvent(createPointerEvent('pointermove', [1, 0, 0]));
+
+  const result = binding.dispose({ cancel: false });
+
+  assert.deepEqual(viewer.getTransform().position, [1, 0, 0]);
+  assert.equal(result.transform.position[0], 1);
+  assert.equal(binding.getState().active, false);
+  assert.equal(binding.getState().connected, false);
+  assert.equal(editor.getEditSessionState(), null);
+  assert.equal(editor.getHistoryState().length, 1);
+  assert.deepEqual(target.releasedPointers, [1]);
 });
