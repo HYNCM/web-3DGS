@@ -41,6 +41,16 @@ export {
 } from './state-history.js';
 
 export {
+  VIEWER_SNAP_MODES,
+  ViewerSnapController,
+  createViewerSnapController,
+  snapCamera,
+  snapNumber,
+  snapTransform,
+  snapVector3
+} from './snapping.js';
+
+export {
   ViewerEditorController,
   createViewerEditor
 } from './editor.js';

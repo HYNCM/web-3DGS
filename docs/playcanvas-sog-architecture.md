@@ -78,6 +78,10 @@ attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so
 undo/redo can restore the model asset as well as its view and edit state.
 
+Snapping helpers sit beside the editor layer. They quantize numbers, vectors,
+transforms, and camera fields for grid, angle, scale, and property-panel edits
+without requiring renderer-specific gizmo code.
+
 `ViewerInteractionController` bridges pointer gestures and portable app data. It
 uses `getCamera()` plus a viewport to build camera rays, projects them onto a
 configurable plane, and writes the resulting picks into annotation, measurement,

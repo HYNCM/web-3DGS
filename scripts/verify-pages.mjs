@@ -41,6 +41,7 @@ const requiredFiles = [
   'vendor/web3dgs/selections.js',
   'vendor/web3dgs/session.js',
   'vendor/web3dgs/share.js',
+  'vendor/web3dgs/snapping.js',
   'vendor/web3dgs/spark-viewer.js',
   'vendor/web3dgs/storage.js',
   'vendor/web3dgs/state-history.js',
@@ -296,6 +297,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './state-history.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the state history re-export.');
+  }
+
+  if (!librarySource.includes("from './snapping.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the snapping re-export.');
   }
 
   if (!librarySource.includes("from './editor.js'")) {

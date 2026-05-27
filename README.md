@@ -204,6 +204,28 @@ await editor.redo();
 
 The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. `transaction(...)` and its `batch(...)` alias group multiple commands into one history entry, which is useful for gizmo commits, inspector forms, and scripted setup steps. `loadInput(...)` accepts a URL or `File`, uses the shared load planner, applies recommended viewer options, and records the result in history. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
 
+## Snapping
+
+```js
+import { createViewerSnapController } from '@web3dgs/core/snapping';
+
+const snapping = createViewerSnapController({
+  positionStep: 0.25,
+  rotationStep: 15,
+  scaleStep: 0.1
+});
+
+editor.transaction('snap-transform', (batch) => {
+  batch.setTransform(snapping.snapTransform({
+    euler: [3, 17, 0],
+    position: [0.33, 1.12, -0.08],
+    scale: [1.04, 1.04, 1.04]
+  }));
+});
+```
+
+Snapping helpers keep precision editing out of UI code. Use `snapNumber(...)`, `snapVector3(...)`, `snapTransform(...)`, and `snapCamera(...)` directly for property panels, drag previews, and keyboard nudges, or keep shared settings in `ViewerSnapController`. The controller emits `change` events when snap settings or enabled state change, so toolbars can toggle grid/angle snapping without coupling to a renderer.
+
 ## Camera Paths
 
 ```js
@@ -633,6 +655,7 @@ import { createViewerAssetCatalog } from '@web3dgs/core/catalog';
 import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
 import { createViewerCameraPathStore } from '@web3dgs/core/camera-paths';
 import { createViewerViewSyncController } from '@web3dgs/core/view-sync';
+import { createViewerSnapController } from '@web3dgs/core/snapping';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';

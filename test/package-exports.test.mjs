@@ -15,6 +15,7 @@ test('package root exposes stable library entry points', async () => {
     'SPARK_SPLAT_EXTENSIONS',
     'SparkGsplatViewer',
     'VIEWER_SHARE_PARAM',
+    'VIEWER_SNAP_MODES',
     'ViewerAnnotationStore',
     'ViewerAssetCatalog',
     'ViewerCameraPathPlayer',
@@ -31,6 +32,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerSelectionStore',
     'ViewerSessionController',
     'ViewerSessionEventHub',
+    'ViewerSnapController',
     'ViewerStateHistory',
     'ViewerToolController',
     'ViewerToolInputBinding',
@@ -70,6 +72,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerSession',
     'createViewerSessionEventHub',
     'createViewerShareUrl',
+    'createViewerSnapController',
     'createViewerStateHistory',
     'createViewerToolController',
     'createViewerToolInputBinding',
@@ -126,6 +129,10 @@ test('package root exposes stable library entry points', async () => {
     'sampleCameraPath',
     'sanitizeAssetUrl',
     'scaleVector3',
+    'snapCamera',
+    'snapNumber',
+    'snapTransform',
+    'snapVector3',
     'subtractVector3'
   ]);
 });
@@ -134,6 +141,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const playcanvas = await import('@web3dgs/core/playcanvas');
   const spark = await import('@web3dgs/core/spark');
   const stateHistory = await import('@web3dgs/core/state-history');
+  const snapping = await import('@web3dgs/core/snapping');
   const editor = await import('@web3dgs/core/editor');
   const annotations = await import('@web3dgs/core/annotations');
   const cameraPaths = await import('@web3dgs/core/camera-paths');
@@ -175,6 +183,16 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(stateHistory).sort(), [
     'ViewerStateHistory',
     'createViewerStateHistory'
+  ]);
+
+  assert.deepEqual(Object.keys(snapping).sort(), [
+    'VIEWER_SNAP_MODES',
+    'ViewerSnapController',
+    'createViewerSnapController',
+    'snapCamera',
+    'snapNumber',
+    'snapTransform',
+    'snapVector3'
   ]);
 
   assert.deepEqual(Object.keys(editor).sort(), [
@@ -363,6 +381,8 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof spark.SparkGsplatViewer.prototype.getState, 'function');
   assert.equal(typeof spark.SparkGsplatViewer.prototype.applyState, 'function');
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
+  assert.equal(typeof snapping.createViewerSnapController, 'function');
+  assert.equal(typeof snapping.snapTransform, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.transaction, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.batch, 'function');
