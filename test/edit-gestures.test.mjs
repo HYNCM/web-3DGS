@@ -5,6 +5,7 @@ import {
   DEFAULT_VIEWER_TRANSFORM_HANDLES,
   ViewerTransformDragController,
   ViewerTransformGestureInputBinding,
+  ViewerTransformHandleCommandKeyboardBinding,
   ViewerTransformHandleController,
   ViewerTransformHandleKeyboardBinding,
   ViewerTransformRotateDragController,
@@ -14,6 +15,7 @@ import {
   createViewerTransformGestureController,
   createViewerTransformGestureInputBinding,
   createViewerTransformHandleCommand,
+  createViewerTransformHandleCommandKeyboardBinding,
   createViewerTransformHandleController,
   createViewerTransformHandleKeyboardBinding,
   createViewerTransformHandleModel,
@@ -1426,6 +1428,113 @@ test('viewer transform handle keyboard binding focuses handles from shortcuts', 
   assert.equal(binding.getState().connected, false);
   assert.equal(controller.getModel().focusedHandleId, 'custom-x');
   assert.deepEqual(shortcuts.map((detail) => detail.offset), [1, -1, 1, 1, -1]);
+});
+
+test('viewer transform handle command keyboard binding runs focused handle shortcuts', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const target = new FakeTarget();
+  const inputTarget = new FakeTarget('input');
+  const controller = createViewerTransformHandleController(editor, interaction);
+  const commandEvents = new EventTarget();
+  const commands = Object.assign(commandEvents, {
+    canRunCalls: [],
+    enabled: true,
+    runCalls: [],
+    canRun(command, options) {
+      this.canRunCalls.push({ command, options });
+      return this.enabled && command === 'scale-model';
+    },
+    run(command, options) {
+      this.runCalls.push({ command, options });
+      return { command, options };
+    }
+  });
+  const binding = createViewerTransformHandleCommandKeyboardBinding(controller, commands, {
+    shortcuts: {
+      Equal: {
+        direction: 1,
+        snap: true
+      },
+      KeyX: false,
+      Minus: {
+        direction: -1
+      }
+    },
+    target
+  });
+  const changes = [];
+  binding.addEventListener('change', (event) => changes.push(event.detail));
+
+  assert.ok(binding instanceof ViewerTransformHandleCommandKeyboardBinding);
+  assert.deepEqual(binding.getState().shortcuts.Equal, {
+    direction: 1,
+    snap: true
+  });
+
+  target.dispatchEvent(createKeyboardEvent('KeyX'));
+  assert.equal(commands.runCalls.length, 0);
+
+  const noFocus = createKeyboardEvent('Equal');
+  target.dispatchEvent(noFocus);
+  assert.equal(noFocus.defaultPrevented, false);
+  assert.equal(commands.runCalls.length, 0);
+
+  controller.setFocusedHandleId('scale-x');
+  const plus = createKeyboardEvent('Equal');
+  target.dispatchEvent(plus);
+  assert.equal(plus.defaultPrevented, true);
+  assert.deepEqual(commands.canRunCalls.at(-1), {
+    command: 'scale-model',
+    options: {
+      axis: 'x',
+      direction: 1,
+      snap: true
+    }
+  });
+  assert.deepEqual(commands.runCalls.at(-1), {
+    command: 'scale-model',
+    options: {
+      axis: 'x',
+      direction: 1,
+      snap: true
+    }
+  });
+
+  const minus = createKeyboardEvent('Minus');
+  assert.deepEqual(binding.handleKeyDown(minus), {
+    command: 'scale-model',
+    options: {
+      axis: 'x',
+      direction: -1
+    }
+  });
+  assert.equal(minus.defaultPrevented, true);
+
+  const ignoredInput = createKeyboardEvent('Equal', { target: inputTarget });
+  assert.equal(binding.handleKeyDown(ignoredInput), null);
+  assert.equal(ignoredInput.defaultPrevented, false);
+
+  commands.enabled = false;
+  const disabled = createKeyboardEvent('Equal');
+  target.dispatchEvent(disabled);
+  assert.equal(disabled.defaultPrevented, false);
+  assert.equal(commands.runCalls.length, 2);
+
+  assert.equal(binding.setShortcuts({ KeyR: { direction: 1 } }).shortcuts.KeyR.direction, 1);
+  commandEvents.dispatchEvent(new Event('change'));
+  assert.equal(changes.at(-1).action, 'commands');
+
+  binding.dispose();
+  commands.enabled = true;
+  target.dispatchEvent(createKeyboardEvent('KeyR'));
+  assert.equal(binding.getState().connected, false);
+  assert.equal(commands.runCalls.length, 2);
+  assert.deepEqual(
+    changes.filter((detail) => detail.action === 'shortcut').map((detail) => detail.shortcut),
+    ['Equal', 'Minus']
+  );
 });
 
 test('viewer transform handle controller batches disabled handle updates', () => {

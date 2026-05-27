@@ -129,9 +129,13 @@ tabindex, DOM focus, meshes, and styling to host code.
 `createViewerTransformHandleCommand` bridges that focus model to the session
 command layer by turning translate, rotate, and scale handle descriptors into
 `nudge-model`, `rotate-model`, or axis-aware `scale-model` command bindings.
-Demo pages use it as a thin adapter, while production applications can
-attach the same command surface to toolbars, inspectors, shortcuts, or
-collaborative editing flows. URL-backed history entries are load-aware, so
+`ViewerTransformHandleCommandKeyboardBinding` is the optional DOM edge for
+application-defined shortcuts that should run the currently focused handle
+through the host command controller, with editable-target guards and command
+availability checks but no fixed keyboard layout. Demo pages use the command
+helpers as thin adapters, while production applications can attach the same
+command surface to toolbars, inspectors, shortcuts, or collaborative editing
+flows. URL-backed history entries are load-aware, so
 undo/redo can restore the model asset as well as its view and edit state.
 
 Snapping helpers sit beside the editor layer. They quantize numbers, vectors,
