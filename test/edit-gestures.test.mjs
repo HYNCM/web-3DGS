@@ -1191,6 +1191,18 @@ test('viewer transform handle controller tracks focused handle state', () => {
   const focusedModel = controller.setFocusedHandleId('custom-y');
   assert.equal(focusedModel.focusedHandleId, 'custom-y');
   assert.equal(controller.getFocusedHandle().id, 'custom-y');
+  const commands = {
+    canRunCalls: [],
+    runCalls: [],
+    canRun(command, options) {
+      this.canRunCalls.push({ command, options });
+      return command === 'nudge-model';
+    },
+    run(command, options) {
+      this.runCalls.push({ command, options });
+      return { command, options };
+    }
+  };
   assert.deepEqual(controller.createFocusedHandleCommand({
     direction: -1,
     snap: true
@@ -1201,6 +1213,28 @@ test('viewer transform handle controller tracks focused handle state', () => {
       axis: 'y',
       direction: -1,
       snap: true
+    }
+  });
+  assert.equal(controller.canRunFocusedHandleCommand(commands, { direction: -1 }), true);
+  assert.deepEqual(commands.canRunCalls[0], {
+    command: 'nudge-model',
+    options: {
+      axis: 'y',
+      direction: -1
+    }
+  });
+  assert.deepEqual(controller.runFocusedHandleCommand(commands, { direction: 1 }), {
+    command: 'nudge-model',
+    options: {
+      axis: 'y',
+      direction: 1
+    }
+  });
+  assert.deepEqual(commands.runCalls[0], {
+    command: 'nudge-model',
+    options: {
+      axis: 'y',
+      direction: 1
     }
   });
   assert.equal(getHandle(focusedModel, 'custom-y').focused, true);
@@ -1214,6 +1248,10 @@ test('viewer transform handle controller tracks focused handle state', () => {
   assert.equal(disabledModel.focusedHandleId, null);
   assert.equal(controller.getFocusedHandle(), null);
   assert.equal(controller.createFocusedHandleCommand(), null);
+  assert.equal(controller.canRunFocusedHandleCommand(commands), false);
+  assert.equal(controller.runFocusedHandleCommand(commands), null);
+  assert.equal(controller.canRunFocusedHandleCommand(null), false);
+  assert.equal(controller.runFocusedHandleCommand(null), null);
   assert.equal(getHandle(disabledModel, 'custom-y').focused, false);
   assert.throws(() => controller.setFocusedHandleId('custom-y'), /disabled/);
 

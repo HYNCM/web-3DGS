@@ -2130,6 +2130,26 @@ export class ViewerTransformHandleController extends EventTarget {
     return handle ? createViewerTransformHandleCommand(handle, options) : null;
   }
 
+  canRunFocusedHandleCommand(commands, options = {}) {
+    const command = this.createFocusedHandleCommand(options);
+    if (!command) {
+      return false;
+    }
+
+    assertMethod(commands, 'canRun', 'ViewerTransformHandleController');
+    return commands.canRun(command.command, command.options);
+  }
+
+  runFocusedHandleCommand(commands, options = {}) {
+    const command = this.createFocusedHandleCommand(options);
+    if (!command) {
+      return null;
+    }
+
+    assertMethod(commands, 'run', 'ViewerTransformHandleController');
+    return commands.run(command.command, command.options);
+  }
+
   setHandleDisabled(handleId, disabled = true, reason = null) {
     const normalizedId = normalizeOptionalHandleId(handleId);
 

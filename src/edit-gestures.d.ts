@@ -517,6 +517,10 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
     target: EventTarget,
     options?: ViewerTransformHandleControllerInputOptions<TState>
   ): ViewerTransformGestureInputBinding<TState>;
+  canRunFocusedHandleCommand(
+    commands: { canRun(command: string, options?: ViewerTransformHandleCommandOptions): boolean },
+    options?: ViewerTransformHandleCommandOptions
+  ): boolean;
   createController(
     handleOrId: ViewerTransformGestureHandleInput,
     options?: ViewerTransformGestureControllerOptions
@@ -530,6 +534,10 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   getModel(): ViewerTransformHandleModel;
   hitTest(pointer: PointerLike, options?: ViewerTransformHandleControllerHitTestOptions): ViewerTransformHandleScreenHit | null;
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
+  runFocusedHandleCommand(
+    commands: { run(command: string, options?: ViewerTransformHandleCommandOptions): unknown },
+    options?: ViewerTransformHandleCommandOptions
+  ): unknown | null;
   setHandleDisabled(handleId: string, disabled?: boolean, reason?: string | null): ViewerTransformHandleModel;
   setHandlesDisabled(updates: ViewerTransformHandleDisabledUpdates): ViewerTransformHandleModel;
   setFocusedHandleId(handleId?: string | null): ViewerTransformHandleModel;
