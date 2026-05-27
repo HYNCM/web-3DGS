@@ -242,6 +242,50 @@ test('viewer editor moves camera and can suppress capture for transient edits', 
   assert.equal(editor.getHistoryState().length, 2);
 });
 
+test('viewer editor applies configured snapping to transform and camera commands', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer, {
+    snapping: {
+      cameraStep: 0.5,
+      fovStep: 5,
+      positionStep: 0.5,
+      rotationStep: 15,
+      scaleStep: 0.25,
+      targetStep: 0.25
+    }
+  });
+  const changes = [];
+  editor.addEventListener('change', (event) => changes.push(event.detail.command));
+
+  editor.translate([0.26, 0.24, -0.26], { snap: true });
+  editor.rotateEuler([0, 17, 0], { snap: true });
+  editor.setScale([1.12, 0.88, 2.01], { snap: true });
+  editor.setCamera({
+    fov: 57.6,
+    position: [1.24, 2.26, 3.74],
+    target: [0.12, -0.12, 0.49]
+  }, { snap: true });
+
+  assert.deepEqual(viewer.getTransform(), {
+    euler: [0, 15, 0],
+    position: [0.5, 0, -0.5],
+    scale: [1, 1, 2]
+  });
+  assert.deepEqual(viewer.getCamera(), {
+    fov: 60,
+    position: [1, 2.5, 3.5],
+    target: [0, 0, 0.5]
+  });
+
+  editor.setSnapSettings({ positionStep: 1 });
+  editor.setSnapEnabled(false);
+  editor.translate([0.26, 0, 0], { snap: true });
+
+  assert.deepEqual(viewer.getTransform().position, [0.76, 0, -0.5]);
+  assert.equal(editor.getSnappingState().enabled, false);
+  assert.deepEqual(changes.slice(-3), ['snapping', 'snapping', 'translate']);
+});
+
 test('viewer editor frames bounds and selections through shared camera math', () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);

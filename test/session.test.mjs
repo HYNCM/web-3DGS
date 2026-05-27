@@ -137,6 +137,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(session.getState().commands.length > 0, true);
   assert.equal(session.getState().cameraPaths.length, 0);
   assert.equal(session.getState().cameraPlayer.hasPath, false);
+  assert.equal(session.getState().snapping, null);
   assert.deepEqual(changes, ['save-preset']);
   assert.equal(hubChanges.includes('interaction:annotate-point'), true);
   assert.equal(hubChanges.includes('annotations:set'), true);
@@ -176,6 +177,25 @@ test('viewer session exposes load state through snapshots and event hub', () => 
   assert.equal(session.getState().load.phase, 'loading');
   assert.equal(session.getState().load.progress.percent, 50);
   assert.equal(changes.some((detail) => detail.source === 'loadState' && detail.action === 'progress'), true);
+});
+
+test('viewer session exposes editor snapping state', () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer, {
+    editorOptions: {
+      snapping: {
+        positionStep: 0.5
+      }
+    }
+  });
+
+  assert.equal(session.getState().snapping.positionStep, 0.5);
+
+  session.editor.translate([0.26, 0, 0], { snap: true });
+  assert.deepEqual(viewer.getTransform().position, [0.5, 0, 0]);
+
+  session.editor.setSnapEnabled(false);
+  assert.equal(session.getState().snapping.enabled, false);
 });
 
 test('viewer session imports full workspace state and applies viewer snapshot', async () => {

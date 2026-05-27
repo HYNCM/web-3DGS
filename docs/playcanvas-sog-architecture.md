@@ -80,7 +80,9 @@ undo/redo can restore the model asset as well as its view and edit state.
 
 Snapping helpers sit beside the editor layer. They quantize numbers, vectors,
 transforms, and camera fields for grid, angle, scale, and property-panel edits
-without requiring renderer-specific gizmo code.
+without requiring renderer-specific gizmo code. Editors and sessions can own the
+same snap controller, so UI toggles and command execution share one snapping
+state.
 
 `ViewerInteractionController` bridges pointer gestures and portable app data. It
 uses `getCamera()` plus a viewport to build camera rays, projects them onto a

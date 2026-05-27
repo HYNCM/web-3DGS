@@ -183,11 +183,18 @@ The history helper stores cloned viewer states and applies them through `applySt
 ```js
 import { createViewerEditor } from '@web3dgs/core/editor';
 
-const editor = createViewerEditor(viewer, { historyLimit: 80 });
+const editor = createViewerEditor(viewer, {
+  historyLimit: 80,
+  snapping: {
+    positionStep: 0.25,
+    rotationStep: 15,
+    scaleStep: 0.1
+  }
+});
 
 await editor.loadInput('/assets/model.sog', { renderer: 'playcanvas' });
-editor.translate([0, 0.2, 0]);
-editor.rotateEuler([0, 15, 0]);
+editor.translate([0, 0.2, 0], { snap: true });
+editor.rotateEuler([0, 15, 0], { snap: true });
 editor.scaleBy(1.1);
 editor.moveCamera([0, 0, -0.5]);
 editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
@@ -216,15 +223,16 @@ const snapping = createViewerSnapController({
 });
 
 editor.transaction('snap-transform', (batch) => {
-  batch.setTransform(snapping.snapTransform({
+  batch.setSnapping(snapping);
+  batch.setTransform({
     euler: [3, 17, 0],
     position: [0.33, 1.12, -0.08],
     scale: [1.04, 1.04, 1.04]
-  }));
+  }, { snap: true });
 });
 ```
 
-Snapping helpers keep precision editing out of UI code. Use `snapNumber(...)`, `snapVector3(...)`, `snapTransform(...)`, and `snapCamera(...)` directly for property panels, drag previews, and keyboard nudges, or keep shared settings in `ViewerSnapController`. The controller emits `change` events when snap settings or enabled state change, so toolbars can toggle grid/angle snapping without coupling to a renderer.
+Snapping helpers keep precision editing out of UI code. Use `snapNumber(...)`, `snapVector3(...)`, `snapTransform(...)`, and `snapCamera(...)` directly for property panels, drag previews, and keyboard nudges, or pass a snap controller/settings object into `createViewerEditor(...)` and use `{ snap: true }` on transform and camera commands. The controller emits `change` events when snap settings or enabled state change, so toolbars can toggle grid/angle snapping without coupling to a renderer.
 
 ## Camera Paths
 

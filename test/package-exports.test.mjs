@@ -386,6 +386,8 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.transaction, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.batch, 'function');
+  assert.equal(typeof editor.ViewerEditorController.prototype.setSnapping, 'function');
+  assert.equal(typeof editor.ViewerEditorController.prototype.setSnapEnabled, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathPlayer, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathStore, 'function');

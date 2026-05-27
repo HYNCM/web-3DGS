@@ -19,6 +19,7 @@ import type { ViewerPreset, ViewerPresetExport, ViewerPresetStore, ViewerPresetS
 import type { ViewerSelectionExport, ViewerSelectionStore, ViewerSelectionStoreSnapshot } from './selections.js';
 import type { ViewerJsonStorage, ViewerJsonStorageOptions } from './storage.js';
 import type { ViewerStateHistorySnapshot } from './state-history.js';
+import type { ViewerSnapControllerSettings } from './snapping.js';
 import type { ViewerToolController, ViewerToolControllerOptions, ViewerToolState } from './tools.js';
 import type { ViewerToolbarController, ViewerToolbarControllerOptions, ViewerToolbarModel } from './toolbar.js';
 import type { SplatLoadPlan, SplatRenderer } from './assets.js';
@@ -75,6 +76,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
   overlays: ViewerOverlayProjectorState;
   presets: ViewerPresetStoreSnapshot;
   selections: ViewerSelectionStoreSnapshot;
+  snapping: ViewerSnapControllerSettings | null;
   toolbar: ViewerToolbarModel;
   tools: ViewerToolState;
   viewer: TState;

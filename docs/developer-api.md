@@ -219,15 +219,23 @@ Use the editor controller when an application needs command-style model and came
 ```js
 import { createViewerEditor } from '@web3dgs/core/editor';
 
-const editor = createViewerEditor(viewer, { historyLimit: 80 });
+const editor = createViewerEditor(viewer, {
+  historyLimit: 80,
+  snapping: {
+    cameraStep: 0.5,
+    positionStep: 0.25,
+    rotationStep: 15,
+    scaleStep: 0.1
+  }
+});
 
 await editor.loadInput('/assets/model.sog', {
   renderer: 'playcanvas'
 });
-editor.translate([0, 0.1, 0]);
-editor.rotateEuler([0, 15, 0]);
-editor.setScale([1.2, 1.2, 1.2]);
-editor.moveCamera([0, 0, -0.5]);
+editor.translate([0, 0.1, 0], { snap: true });
+editor.rotateEuler([0, 15, 0], { snap: true });
+editor.setScale([1.2, 1.2, 1.2], { snap: true });
+editor.moveCamera([0, 0, -0.5], { snap: true });
 editor.frameSelection({ center: [0, 0, 0], size: [2, 2, 2] });
 editor.setOptions({ splatBudget: 1500000 });
 
@@ -241,7 +249,7 @@ await editor.undo();
 await editor.redo();
 ```
 
-The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `loadInput(...)` accepts a URL or `File`, calls the shared load planner, applies recommended viewer options, loads the planned source, returns the plan, and captures the load in history. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. `transaction(label, action)` and `batch(label, action)` keep command events visible while deferring history capture until the outer transaction completes, producing one undo entry for multi-step edits. They group history; they do not automatically roll back viewer mutations if the action throws. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `loadInput(...)` accepts a URL or `File`, calls the shared load planner, applies recommended viewer options, loads the planned source, returns the plan, and captures the load in history. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Pass `{ snap: true }` or snap override options to transform and camera command methods when editor-level snapping is configured. `transaction(label, action)` and `batch(label, action)` keep command events visible while deferring history capture until the outer transaction completes, producing one undo entry for multi-step edits. They group history; they do not automatically roll back viewer mutations if the action throws. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
 
 ## Snapping
 
@@ -250,8 +258,7 @@ Use snapping helpers when editor panels, keyboard nudges, or gizmo commits need 
 ```js
 import {
   createViewerSnapController,
-  snapCamera,
-  snapTransform
+  snapCamera
 } from '@web3dgs/core/snapping';
 
 const snapping = createViewerSnapController({
@@ -261,11 +268,12 @@ const snapping = createViewerSnapController({
 });
 
 editor.transaction('snap-form-values', (batch) => {
-  batch.setTransform(snapping.snapTransform({
+  batch.setSnapping(snapping);
+  batch.setTransform({
     euler: [3, 17, 0],
     position: [0.33, 1.12, -0.08],
     scale: [1.04, 1.04, 1.04]
-  }));
+  }, { snap: true });
   batch.setCamera(snapCamera(viewer.getCamera(), {
     cameraStep: 0.5,
     fovStep: 5
@@ -273,7 +281,7 @@ editor.transaction('snap-form-values', (batch) => {
 });
 ```
 
-`snapNumber(...)` supports `nearest`, `floor`, and `ceil` modes with optional origins. `snapVector3(...)` supports a shared step or per-axis step. `snapTransform(...)` handles `position`, `euler`, and `scale` fields while preserving unknown metadata, and `snapCamera(...)` handles `position`, `target`, `distance`, and `fov`. `ViewerSnapController` stores reusable settings, supports `setEnabled(false)`, and emits `change` events when snapping UI toggles or step settings change.
+`snapNumber(...)` supports `nearest`, `floor`, and `ceil` modes with optional origins. `snapVector3(...)` supports a shared step or per-axis step. `snapTransform(...)` handles `position`, `euler`, and `scale` fields while preserving unknown metadata, and `snapCamera(...)` handles `position`, `target`, `distance`, and `fov`. `ViewerSnapController` stores reusable settings, supports `setEnabled(false)`, and emits `change` events when snapping UI toggles or step settings change. `ViewerEditorController` can own the same controller through `createViewerEditor(viewer, { snapping })`, `editor.setSnapping(...)`, `editor.setSnapSettings(...)`, and `editor.setSnapEnabled(...)`; `session.getState().snapping` exposes that state for framework toolbars.
 
 ## Quality Profiles
 

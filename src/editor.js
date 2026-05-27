@@ -14,6 +14,7 @@ import {
   rotateQuaternionByEuler,
   quaternionToEulerDegrees
 } from './rotation.js';
+import { createViewerSnapController } from './snapping.js';
 
 function createDetailEvent(type, detail) {
   if (typeof CustomEvent === 'function') {
@@ -58,11 +59,39 @@ function shouldLoadHistoryState(currentState, nextState, explicitLoad) {
   return !!nextUrl && currentUrl !== nextUrl;
 }
 
+function isViewerSnapController(value) {
+  return value
+    && typeof value.getState === 'function'
+    && typeof value.setEnabled === 'function'
+    && typeof value.setSettings === 'function'
+    && typeof value.snapCamera === 'function'
+    && typeof value.snapTransform === 'function';
+}
+
+function createEditorSnapController(snapping) {
+  if (!snapping) {
+    return null;
+  }
+
+  return isViewerSnapController(snapping)
+    ? snapping
+    : createViewerSnapController(snapping);
+}
+
+function normalizeSnapOptions(snap) {
+  if (!snap) {
+    return null;
+  }
+
+  return snap === true ? {} : snap;
+}
+
 export class ViewerEditorController extends EventTarget {
   constructor(viewer, {
     captureInitial = true,
     history,
-    historyLimit = 50
+    historyLimit = 50,
+    snapping
   } = {}) {
     super();
     assertMethod(viewer, 'getState');
@@ -70,12 +99,58 @@ export class ViewerEditorController extends EventTarget {
 
     this.viewer = viewer;
     this.history = history ?? createViewerStateHistory({ limit: historyLimit });
+    this.handleSnappingChange = () => this.emitChange('snapping');
+    this.snapping = null;
     this.transactionDepth = 0;
     this.transactionDirty = false;
+
+    if (snapping !== undefined && snapping !== false) {
+      this.setSnapping(snapping, { emit: false });
+    }
 
     if (captureInitial) {
       this.capture('initial');
     }
+  }
+
+  setSnapping(snapping = {}, { emit = true } = {}) {
+    this.snapping?.removeEventListener?.('change', this.handleSnappingChange);
+    this.snapping = createEditorSnapController(snapping);
+    this.snapping?.addEventListener?.('change', this.handleSnappingChange);
+
+    if (emit) {
+      this.emitChange('set-snapping');
+    }
+
+    return this.getSnappingState();
+  }
+
+  ensureSnapping() {
+    if (!this.snapping) {
+      this.setSnapping({}, { emit: false });
+    }
+
+    return this.snapping;
+  }
+
+  setSnapEnabled(enabled = true) {
+    return this.ensureSnapping().setEnabled(enabled);
+  }
+
+  setSnapSettings(settings = {}) {
+    return this.ensureSnapping().setSettings(settings);
+  }
+
+  getSnappingState() {
+    return this.snapping?.getState?.() ?? null;
+  }
+
+  snapTransform(transform, options) {
+    return this.snapping ? this.snapping.snapTransform(transform, options) : transform;
+  }
+
+  snapCamera(camera, options) {
+    return this.snapping ? this.snapping.snapCamera(camera, options) : camera;
   }
 
   capture(label = 'capture') {
@@ -206,9 +281,11 @@ export class ViewerEditorController extends EventTarget {
     return this.run(command, (viewer) => viewer.reload(), { capture });
   }
 
-  setTransform(transform, { capture = true, command = 'set-transform' } = {}) {
+  setTransform(transform, { capture = true, command = 'set-transform', snap = false } = {}) {
     assertMethod(this.viewer, 'setTransform');
-    return this.run(command, (viewer) => viewer.setTransform(transform), { capture });
+    const snapOptions = normalizeSnapOptions(snap);
+    const nextTransform = snapOptions ? this.snapTransform(transform, snapOptions) : transform;
+    return this.run(command, (viewer) => viewer.setTransform(nextTransform), { capture });
   }
 
   translate(delta, commandOptions) {
@@ -300,9 +377,11 @@ export class ViewerEditorController extends EventTarget {
     });
   }
 
-  setCamera(camera, { capture = true, command = 'set-camera' } = {}) {
+  setCamera(camera, { capture = true, command = 'set-camera', snap = false } = {}) {
     assertMethod(this.viewer, 'setCamera');
-    return this.run(command, (viewer) => viewer.setCamera(camera), { capture });
+    const snapOptions = normalizeSnapOptions(snap);
+    const nextCamera = snapOptions ? this.snapCamera(camera, snapOptions) : camera;
+    return this.run(command, (viewer) => viewer.setCamera(nextCamera), { capture });
   }
 
   moveCamera(delta, commandOptions) {
@@ -343,14 +422,14 @@ export class ViewerEditorController extends EventTarget {
     return this.run(command, (viewer) => viewer.applyState(state, applyOptions), { capture });
   }
 
-  frameBounds(bounds, { camera, capture = true, command = 'frame-bounds' } = {}) {
+  frameBounds(bounds, { camera, capture = true, command = 'frame-bounds', snap = false } = {}) {
     const currentCamera = this.viewer.getCamera();
     const frameCamera = getFrameCamera(bounds, {
       fov: currentCamera.fov,
       ...camera
     });
 
-    return this.setCamera(frameCamera, { capture, command });
+    return this.setCamera(frameCamera, { capture, command, snap });
   }
 
   frameSelection(bounds, options) {

@@ -181,6 +181,7 @@ export class ViewerSessionController extends EventTarget {
       overlays: this.overlays.getState(),
       presets: this.presets.getState(),
       selections: this.selections.getState(),
+      snapping: this.editor.getSnappingState?.() ?? null,
       toolbar: this.toolbar.getModel(),
       tools: this.tools.getState(),
       viewer: this.viewer.getState()

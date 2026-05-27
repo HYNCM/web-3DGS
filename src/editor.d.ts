@@ -10,6 +10,12 @@ import type {
 } from './state-history.js';
 import type { Quaternion } from './rotation.js';
 import type { SplatLoadPlan, SplatRenderer } from './assets.js';
+import type {
+  SnapCameraOptions,
+  SnapTransformOptions,
+  ViewerSnapController,
+  ViewerSnapControllerSettings
+} from './snapping.js';
 
 export type ScaleInput = number | Vector3;
 export type RotationInput = {
@@ -42,6 +48,7 @@ export type ViewerEditorControllerOptions<TState = unknown> = {
   captureInitial?: boolean;
   history?: ViewerStateHistory<TState>;
   historyLimit?: number;
+  snapping?: false | ViewerSnapController | ViewerSnapControllerSettings;
 };
 
 export type ViewerEditorCommandOptions = {
@@ -49,12 +56,20 @@ export type ViewerEditorCommandOptions = {
   command?: string;
 };
 
+export type ViewerEditorTransformCommandOptions = ViewerEditorCommandOptions & {
+  snap?: boolean | SnapTransformOptions;
+};
+
+export type ViewerEditorCameraCommandOptions = ViewerEditorCommandOptions & {
+  snap?: boolean | SnapCameraOptions;
+};
+
 export type ViewerEditorLoadInputOptions = ViewerEditorCommandOptions & {
   planner?: (input: string | File, options?: { renderer?: SplatRenderer | 'auto' }) => Promise<SplatLoadPlan>;
   renderer?: SplatRenderer | 'auto';
 };
 
-export type ViewerEditorFrameOptions = ViewerEditorCommandOptions & {
+export type ViewerEditorFrameOptions = ViewerEditorCameraCommandOptions & {
   camera?: FrameCameraOptions;
 };
 
@@ -71,6 +86,18 @@ export declare class ViewerEditorController<TState = unknown> extends EventTarge
   readonly history: ViewerStateHistory<TState>;
   readonly viewer: ViewerLikeWithEditing<TState>;
 
+  setSnapping(snapping?: false | ViewerSnapController | ViewerSnapControllerSettings): ViewerSnapControllerSettings | null;
+  setSnapEnabled(enabled?: boolean): ViewerSnapControllerSettings;
+  setSnapSettings(settings?: ViewerSnapControllerSettings): ViewerSnapControllerSettings;
+  getSnappingState(): ViewerSnapControllerSettings | null;
+  snapTransform<TTransform extends Record<string, unknown>>(
+    transform: TTransform,
+    options?: SnapTransformOptions
+  ): TTransform;
+  snapCamera<TCamera extends Record<string, unknown>>(
+    camera: TCamera,
+    options?: SnapCameraOptions
+  ): TCamera;
   capture(label?: string): TState;
   run<TResult>(
     label: string,
@@ -94,15 +121,15 @@ export declare class ViewerEditorController<TState = unknown> extends EventTarge
   loadUrl(url: string, commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;
   loadFile(file: File, commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;
   reload(commandOptions?: ViewerEditorCommandOptions): Promise<unknown> | unknown;
-  setTransform(transform: Record<string, unknown>, commandOptions?: ViewerEditorCommandOptions): unknown;
-  translate(delta: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
-  setScale(scale: ScaleInput, commandOptions?: ViewerEditorCommandOptions): unknown;
-  scaleBy(factor: ScaleInput, commandOptions?: ViewerEditorCommandOptions): unknown;
-  setRotation(rotation: RotationInput, commandOptions?: ViewerEditorCommandOptions): unknown;
-  rotateEuler(deltaEuler: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
-  setCamera(camera: Record<string, unknown>, commandOptions?: ViewerEditorCommandOptions): unknown;
-  moveCamera(delta: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
-  lookAt(target: Vector3, commandOptions?: ViewerEditorCommandOptions): unknown;
+  setTransform(transform: Record<string, unknown>, commandOptions?: ViewerEditorTransformCommandOptions): unknown;
+  translate(delta: Vector3, commandOptions?: ViewerEditorTransformCommandOptions): unknown;
+  setScale(scale: ScaleInput, commandOptions?: ViewerEditorTransformCommandOptions): unknown;
+  scaleBy(factor: ScaleInput, commandOptions?: ViewerEditorTransformCommandOptions): unknown;
+  setRotation(rotation: RotationInput, commandOptions?: ViewerEditorTransformCommandOptions): unknown;
+  rotateEuler(deltaEuler: Vector3, commandOptions?: ViewerEditorTransformCommandOptions): unknown;
+  setCamera(camera: Record<string, unknown>, commandOptions?: ViewerEditorCameraCommandOptions): unknown;
+  moveCamera(delta: Vector3, commandOptions?: ViewerEditorCameraCommandOptions): unknown;
+  lookAt(target: Vector3, commandOptions?: ViewerEditorCameraCommandOptions): unknown;
   frameBounds(bounds: BoundsInput, options?: ViewerEditorFrameOptions): unknown;
   frameSelection(bounds: BoundsInput, options?: ViewerEditorFrameOptions): unknown;
   applyState(
