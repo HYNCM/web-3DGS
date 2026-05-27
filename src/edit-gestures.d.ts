@@ -11,6 +11,7 @@ import type {
 } from './editor.js';
 
 export type ViewerTransformDragAxis = 'x' | 'y' | 'z' | Vector3;
+export type ViewerTransformScaleAxis = ViewerTransformDragAxis | 'uniform' | 'all';
 
 export type ViewerTransformDragControllerOptions = {
   axis?: ViewerTransformDragAxis;
@@ -33,7 +34,38 @@ export type ViewerTransformDragMoveOptions = {
   snap?: ViewerEditorTransformCommandOptions['snap'];
 };
 
+export type ViewerTransformScaleDragControllerOptions = {
+  axis?: ViewerTransformScaleAxis;
+  capture?: boolean;
+  direction?: Vector3;
+  label?: string;
+  minFactor?: number;
+  plane?: PlaneOptions;
+  sensitivity?: number;
+  snap?: ViewerEditorTransformCommandOptions['snap'];
+};
+
+export type ViewerTransformScaleDragStartOptions<TState = unknown> = ViewerTransformScaleDragControllerOptions & {
+  applyOptions?: { load?: boolean };
+  scale?: Vector3;
+  state?: TState;
+};
+
+export type ViewerTransformScaleDragMoveOptions = {
+  axis?: ViewerTransformScaleAxis;
+  command?: string;
+  direction?: Vector3;
+  minFactor?: number;
+  plane?: PlaneOptions;
+  sensitivity?: number;
+  snap?: ViewerEditorTransformCommandOptions['snap'];
+};
+
 export type ViewerTransformDragInputAction = 'pointer-down' | 'pointer-move' | 'pointer-up';
+
+export type ViewerTransformDragInputController<TState = unknown> =
+  | ViewerTransformDragController<TState>
+  | ViewerTransformScaleDragController<TState>;
 
 export type ViewerTransformDragInputOptions<TState = unknown> = {
   cancelKey?: string | string[] | false | null;
@@ -43,8 +75,14 @@ export type ViewerTransformDragInputOptions<TState = unknown> = {
   pointerOptions?:
     | ViewerTransformDragStartOptions<TState>
     | ViewerTransformDragMoveOptions
+    | ViewerTransformScaleDragStartOptions<TState>
+    | ViewerTransformScaleDragMoveOptions
     | ((event: PointerEvent, action: ViewerTransformDragInputAction) =>
-        ViewerTransformDragStartOptions<TState> | ViewerTransformDragMoveOptions | undefined);
+        | ViewerTransformDragStartOptions<TState>
+        | ViewerTransformDragMoveOptions
+        | ViewerTransformScaleDragStartOptions<TState>
+        | ViewerTransformScaleDragMoveOptions
+        | undefined);
   preventDefault?: boolean;
   primaryButtonOnly?: boolean;
   stopPropagation?: boolean;
@@ -62,6 +100,22 @@ export type ViewerTransformDragState = {
     position: Vector3;
     startPoint: Vector3;
     startPosition: Vector3;
+  };
+};
+
+export type ViewerTransformScaleDragState = {
+  active: boolean;
+  drag: null | {
+    axis: ViewerTransformScaleAxis | null;
+    currentPoint: Vector3;
+    delta: Vector3;
+    direction: Vector3;
+    editSession: ViewerEditorEditSessionState;
+    factor: number;
+    label: string;
+    scale: Vector3;
+    startPoint: Vector3;
+    startScale: Vector3;
   };
 };
 
@@ -92,15 +146,35 @@ export declare class ViewerTransformDragController<TState = unknown> extends Eve
   getState(): ViewerTransformDragState;
 }
 
+export declare class ViewerTransformScaleDragController<TState = unknown> extends EventTarget {
+  constructor(
+    editor: ViewerEditorController<TState>,
+    interaction: ViewerInteractionController,
+    options?: ViewerTransformScaleDragControllerOptions
+  );
+
+  readonly active: boolean;
+  readonly editor: ViewerEditorController<TState>;
+  readonly interaction: ViewerInteractionController;
+
+  getPlanePoint(pointer: PointerLike, options?: { plane?: PlaneOptions }): Vector3;
+  start(pointer: PointerLike, options?: ViewerTransformScaleDragStartOptions<TState>): ViewerTransformScaleDragState;
+  move(pointer: PointerLike, options?: ViewerTransformScaleDragMoveOptions): unknown;
+  commit(options?: { capture?: boolean; command?: string }): TState;
+  cancel(options?: { applyOptions?: { load?: boolean }; command?: string }): Promise<unknown> | unknown;
+  dispose(options?: { cancel?: boolean }): Promise<unknown> | unknown | null;
+  getState(): ViewerTransformScaleDragState;
+}
+
 export declare class ViewerTransformDragInputBinding<TState = unknown> extends EventTarget {
   constructor(
-    transformDrag: ViewerTransformDragController<TState>,
+    transformDrag: ViewerTransformDragInputController<TState>,
     options?: ViewerTransformDragInputOptions<TState>
   );
 
   readonly connected: boolean;
   readonly target: EventTarget;
-  readonly transformDrag: ViewerTransformDragController<TState>;
+  readonly transformDrag: ViewerTransformDragInputController<TState>;
 
   connect(): () => void;
   disconnect(): void;
@@ -114,7 +188,13 @@ export declare function createViewerTransformDragController<TState = unknown>(
   options?: ViewerTransformDragControllerOptions
 ): ViewerTransformDragController<TState>;
 
+export declare function createViewerTransformScaleDragController<TState = unknown>(
+  editor: ViewerEditorController<TState>,
+  interaction: ViewerInteractionController,
+  options?: ViewerTransformScaleDragControllerOptions
+): ViewerTransformScaleDragController<TState>;
+
 export declare function createViewerTransformDragInputBinding<TState = unknown>(
-  transformDrag: ViewerTransformDragController<TState>,
+  transformDrag: ViewerTransformDragInputController<TState>,
   options?: ViewerTransformDragInputOptions<TState>
 ): ViewerTransformDragInputBinding<TState>;

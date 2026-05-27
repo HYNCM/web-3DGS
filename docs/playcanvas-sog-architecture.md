@@ -82,6 +82,9 @@ menus and Escape handling without knowing the gesture implementation.
 projection for reusable transform handles: host apps provide DOM pointer events
 and visuals, while the library owns world-space deltas, snapping, rollback, and
 history capture.
+`ViewerTransformScaleDragController` uses the same contract for uniform and
+axis-constrained scale handles, deriving scale factors from projected pointer
+movement without requiring a renderer-specific gizmo implementation.
 `ViewerTransformDragInputBinding` is the optional DOM edge for that gesture
 layer. It owns pointer down/move/up wiring, active pointer filtering, pointer
 capture, Escape and pointer-cancel rollback, and cleanup, while keeping gizmo

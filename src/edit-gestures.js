@@ -1,6 +1,8 @@
 import {
   addVector3,
+  getVectorLength,
   normalizeVector3,
+  scaleVector3,
   subtractVector3
 } from './bounds.js';
 
@@ -88,6 +90,19 @@ function normalizeZero(value) {
   return Object.is(value, -0) ? 0 : value;
 }
 
+function dotVector3(a, b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function normalizeNumber(value, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function normalizeNonNegativeNumber(value, fallback) {
+  return Math.max(0, normalizeNumber(value, fallback));
+}
+
 function applyAxisMask(delta, axis) {
   const mask = normalizeAxisMask(axis);
   return [
@@ -97,9 +112,38 @@ function applyAxisMask(delta, axis) {
   ];
 }
 
+function isUniformScaleAxis(axis) {
+  const normalized = `${axis ?? ''}`.trim().toLowerCase();
+  return normalized === 'uniform' || normalized === 'all';
+}
+
+function normalizeScaleAxisMask(axis) {
+  return isUniformScaleAxis(axis)
+    ? [1, 1, 1]
+    : normalizeAxisMask(axis);
+}
+
+function normalizeScaleDirection(direction, axis, fallback = [1, 0, 0]) {
+  let source = fallback;
+
+  if (direction !== undefined) {
+    source = normalizeVector3(direction, fallback);
+  } else if (axis !== undefined && !isUniformScaleAxis(axis)) {
+    source = normalizeScaleAxisMask(axis);
+  }
+
+  const length = getVectorLength(source);
+  return length > 0 ? scaleVector3(source, 1 / length) : fallback;
+}
+
 function getTransformPosition(editor, fallback = [0, 0, 0]) {
   assertMethod(editor.viewer, 'getTransform');
   return normalizeVector3(editor.viewer.getTransform()?.position, fallback);
+}
+
+function getTransformScale(editor, fallback = [1, 1, 1]) {
+  assertMethod(editor.viewer, 'getTransform');
+  return normalizeVector3(editor.viewer.getTransform()?.scale, fallback);
 }
 
 export class ViewerTransformDragController extends EventTarget {
@@ -267,6 +311,208 @@ export class ViewerTransformDragController extends EventTarget {
         position: cloneValue(this.drag.position),
         startPoint: cloneValue(this.drag.startPoint),
         startPosition: cloneValue(this.drag.startPosition)
+      }
+    };
+  }
+
+  emitChange(action, detail = {}) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      state: this.getState(),
+      ...detail
+    }));
+  }
+}
+
+export class ViewerTransformScaleDragController extends EventTarget {
+  constructor(editor, interaction, {
+    axis = 'uniform',
+    capture = true,
+    direction,
+    label = 'scale-transform',
+    minFactor = 0.0001,
+    plane,
+    sensitivity = 1,
+    snap = false
+  } = {}) {
+    super();
+
+    assertMethod(editor, 'beginEditSession', 'ViewerTransformScaleDragController');
+    assertMethod(editor, 'setTransform', 'ViewerTransformScaleDragController');
+    assertMethod(interaction, 'getPlanePoint', 'ViewerTransformScaleDragController');
+
+    this.axis = axis;
+    this.capture = capture !== false;
+    this.direction = direction;
+    this.drag = null;
+    this.editor = editor;
+    this.interaction = interaction;
+    this.label = normalizeLabel(label);
+    this.minFactor = normalizeNonNegativeNumber(minFactor, 0.0001);
+    this.plane = plane;
+    this.sensitivity = normalizeNumber(sensitivity, 1);
+    this.snap = snap;
+  }
+
+  get active() {
+    return !!this.drag;
+  }
+
+  getPlanePoint(pointer, options = {}) {
+    return normalizeVector3(this.interaction.getPlanePoint(pointer, {
+      ...options,
+      plane: options.plane ?? this.plane
+    }));
+  }
+
+  start(pointer, options = {}) {
+    if (this.drag) {
+      throw new Error('ViewerTransformScaleDragController already has an active drag.');
+    }
+
+    const axis = options.axis ?? this.axis;
+    const direction = normalizeScaleDirection(options.direction ?? this.direction, axis);
+    const label = normalizeLabel(options.label ?? this.label);
+    const startPoint = this.getPlanePoint(pointer, options);
+    const startScale = normalizeVector3(
+      options.scale,
+      getTransformScale(this.editor)
+    );
+    const editSession = this.editor.beginEditSession(label, {
+      applyOptions: options.applyOptions,
+      capture: options.capture ?? this.capture,
+      state: options.state
+    });
+
+    this.drag = {
+      axis,
+      currentPoint: startPoint,
+      delta: [0, 0, 0],
+      direction,
+      editSession,
+      factor: 1,
+      label,
+      minFactor: normalizeNonNegativeNumber(options.minFactor, this.minFactor),
+      plane: options.plane ?? this.plane,
+      scale: startScale,
+      sensitivity: normalizeNumber(options.sensitivity, this.sensitivity),
+      snap: options.snap ?? this.snap,
+      startPoint,
+      startScale
+    };
+    this.emitChange('start');
+    return this.getState();
+  }
+
+  move(pointer, options = {}) {
+    if (!this.drag) {
+      throw new Error('ViewerTransformScaleDragController.move requires an active drag.');
+    }
+
+    const axis = options.axis ?? this.drag.axis;
+    const direction = normalizeScaleDirection(options.direction ?? this.drag.direction, axis);
+    const currentPoint = this.getPlanePoint(pointer, {
+      ...options,
+      plane: options.plane ?? this.drag.plane
+    });
+    const delta = subtractVector3(currentPoint, this.drag.startPoint);
+    const sensitivity = normalizeNumber(options.sensitivity, this.drag.sensitivity);
+    const minFactor = normalizeNonNegativeNumber(options.minFactor, this.drag.minFactor);
+    const factor = Math.max(minFactor, 1 + dotVector3(delta, direction) * sensitivity);
+    const axisMask = normalizeScaleAxisMask(axis);
+    const scale = this.drag.startScale.map((value, index) => (
+      normalizeZero(axisMask[index] ? value * factor : value)
+    ));
+    const command = options.command ?? `${this.drag.label}:preview`;
+    const snap = options.snap ?? this.drag.snap;
+
+    this.drag.axis = axis;
+    this.drag.currentPoint = currentPoint;
+    this.drag.delta = delta;
+    this.drag.direction = direction;
+    this.drag.factor = factor;
+    this.drag.scale = scale;
+
+    this.drag.editSession.preview((editor) => {
+      editor.setTransform({ scale }, { capture: false, command, snap });
+    }, { command });
+
+    this.emitChange('move');
+    return this.getState();
+  }
+
+  commit(options = {}) {
+    if (!this.drag) {
+      throw new Error('ViewerTransformScaleDragController.commit requires an active drag.');
+    }
+
+    const drag = this.drag;
+    this.drag = null;
+    const result = drag.editSession.commit({
+      capture: options.capture,
+      command: options.command ?? drag.label
+    });
+    this.emitChange('commit', { result });
+    return result;
+  }
+
+  cancel(options = {}) {
+    if (!this.drag) {
+      throw new Error('ViewerTransformScaleDragController.cancel requires an active drag.');
+    }
+
+    const drag = this.drag;
+    this.drag = null;
+    const result = drag.editSession.cancel({
+      applyOptions: options.applyOptions,
+      command: options.command ?? `${drag.label}:cancel`
+    });
+    this.emitChange('cancel', { result });
+    return result;
+  }
+
+  dispose({ cancel = true } = {}) {
+    if (this.drag && cancel) {
+      return this.cancel();
+    }
+
+    if (this.drag) {
+      const drag = this.drag;
+      this.drag = null;
+      const result = drag.editSession.commit({
+        capture: false,
+        command: `${drag.label}:dispose`
+      });
+      this.emitChange('dispose', { result });
+      return result;
+    }
+
+    this.drag = null;
+    this.emitChange('dispose');
+    return null;
+  }
+
+  getState() {
+    if (!this.drag) {
+      return {
+        active: false,
+        drag: null
+      };
+    }
+
+    return {
+      active: true,
+      drag: {
+        axis: cloneValue(this.drag.axis ?? null),
+        currentPoint: cloneValue(this.drag.currentPoint),
+        delta: cloneValue(this.drag.delta),
+        direction: cloneValue(this.drag.direction),
+        editSession: this.drag.editSession.getState(),
+        factor: this.drag.factor,
+        label: this.drag.label,
+        scale: cloneValue(this.drag.scale),
+        startPoint: cloneValue(this.drag.startPoint),
+        startScale: cloneValue(this.drag.startScale)
       }
     };
   }
@@ -537,6 +783,10 @@ export class ViewerTransformDragInputBinding extends EventTarget {
 
 export function createViewerTransformDragController(editor, interaction, options) {
   return new ViewerTransformDragController(editor, interaction, options);
+}
+
+export function createViewerTransformScaleDragController(editor, interaction, options) {
+  return new ViewerTransformScaleDragController(editor, interaction, options);
 }
 
 export function createViewerTransformDragInputBinding(transformDrag, options) {

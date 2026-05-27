@@ -222,7 +222,8 @@ The editor controller wraps a viewer plus a history stack. It provides renderer-
 ```js
 import {
   createViewerTransformDragController,
-  createViewerTransformDragInputBinding
+  createViewerTransformDragInputBinding,
+  createViewerTransformScaleDragController
 } from '@web3dgs/core/edit-gestures';
 
 const transformDrag = createViewerTransformDragController(editor, interaction, {
@@ -237,9 +238,16 @@ const dragInput = createViewerTransformDragInputBinding(transformDrag, {
     ? { axis: 'x', label: 'drag-model-x', snap: true }
     : { axis: 'x', snap: true }
 });
+
+const scaleDrag = createViewerTransformScaleDragController(editor, interaction, {
+  axis: 'uniform',
+  label: 'scale-model',
+  sensitivity: 0.5,
+  snap: true
+});
 ```
 
-Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformDragInputBinding` is the optional DOM adapter for pointer down/move/up, pointer capture, Escape-to-cancel, pointer-cancel rollback, and clean teardown through `dragInput.dispose()`. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, and styling to the app.
+Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformDragInputBinding` is the optional DOM adapter for pointer down/move/up, pointer capture, Escape-to-cancel, pointer-cancel rollback, and clean teardown through `dragInput.dispose()`. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, and styling to the app.
 
 ## Snapping
 

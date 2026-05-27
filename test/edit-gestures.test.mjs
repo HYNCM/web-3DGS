@@ -3,7 +3,8 @@ import test from 'node:test';
 import { createViewerEditor } from '../src/editor.js';
 import {
   createViewerTransformDragController,
-  createViewerTransformDragInputBinding
+  createViewerTransformDragInputBinding,
+  createViewerTransformScaleDragController
 } from '../src/edit-gestures.js';
 
 function cloneValue(value) {
@@ -231,6 +232,75 @@ test('viewer transform drag reports invalid gesture order clearly', () => {
   assert.equal(editor.getEditSessionState(), null);
 });
 
+test('viewer transform scale drag previews scale and commits one history entry', async () => {
+  const viewer = createViewer({
+    transform: {
+      position: [0, 0, 0],
+      scale: [1, 2, 3]
+    }
+  });
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const scaleDrag = createViewerTransformScaleDragController(editor, interaction, {
+    direction: [1, 0, 0],
+    label: 'scale-model',
+    sensitivity: 0.5
+  });
+  const changes = [];
+  scaleDrag.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  scaleDrag.start([0, 0, 0]);
+  const moveState = scaleDrag.move([2, 1, 0]);
+
+  assert.deepEqual(viewer.getTransform().scale, [2, 4, 6]);
+  assert.equal(editor.getHistoryState().length, 1);
+  assert.equal(moveState.drag.factor, 2);
+  assert.deepEqual(moveState.drag.direction, [1, 0, 0]);
+
+  const committed = scaleDrag.commit();
+
+  assert.equal(committed.transform.scale[0], 2);
+  assert.deepEqual(changes, ['start', 'move', 'commit']);
+  assert.equal(scaleDrag.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 2);
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform().scale, [1, 2, 3]);
+});
+
+test('viewer transform scale drag supports axis constraints, snapping, and cancellation', async () => {
+  const viewer = createViewer({
+    transform: {
+      position: [0, 0, 0],
+      scale: [2, 3, 4]
+    }
+  });
+  const editor = createViewerEditor(viewer, {
+    snapping: {
+      scaleStep: 0.25
+    }
+  });
+  const scaleDrag = createViewerTransformScaleDragController(editor, createInteraction(), {
+    axis: 'x',
+    minFactor: 0.1,
+    snap: true
+  });
+
+  scaleDrag.start([0, 0, 0]);
+  scaleDrag.move([0.6, 10, 10]);
+
+  assert.deepEqual(viewer.getTransform().scale, [3.25, 3, 4]);
+  assert.deepEqual(scaleDrag.getState().drag.delta, [0.6, 10, 10]);
+  assert.equal(scaleDrag.getState().drag.factor, 1.6);
+  assert.equal(editor.getHistoryState().length, 1);
+
+  await scaleDrag.cancel();
+
+  assert.deepEqual(viewer.getTransform().scale, [2, 3, 4]);
+  assert.equal(scaleDrag.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 1);
+});
+
 test('viewer transform drag input binding wires pointer gestures to commit', async () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);
@@ -266,6 +336,41 @@ test('viewer transform drag input binding wires pointer gestures to commit', asy
 
   await editor.undo();
   assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  binding.dispose();
+});
+
+test('viewer transform drag input binding can drive scale drags', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const scaleDrag = createViewerTransformScaleDragController(editor, createInteraction(), {
+    label: 'bound-scale',
+    sensitivity: 0.5
+  });
+  const target = new FakeTarget();
+  const binding = createViewerTransformDragInputBinding(scaleDrag, {
+    pointerOptions: (_event, action) => action === 'pointer-down'
+      ? {
+          label: 'bound-scale-uniform',
+          sensitivity: 0.5
+        }
+      : {
+          sensitivity: 0.5
+        },
+    target
+  });
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0], { pointerId: 11 }));
+  target.dispatchEvent(createPointerEvent('pointermove', [1, 0, 0], { pointerId: 11 }));
+  target.dispatchEvent(createPointerEvent('pointerup', [2, 0, 0], { pointerId: 11 }));
+
+  assert.deepEqual(viewer.getTransform().scale, [2, 2, 2]);
+  assert.deepEqual(target.capturedPointers, [11]);
+  assert.deepEqual(target.releasedPointers, [11]);
+  assert.equal(binding.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 2);
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform().scale, [1, 1, 1]);
   binding.dispose();
 });
 
