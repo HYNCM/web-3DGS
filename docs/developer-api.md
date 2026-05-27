@@ -554,7 +554,7 @@ unsubscribe();
 unsubscribeLoad();
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, camera path store/player, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state, shared Store collections, and editor snapping settings; `import(...)` restores those collections and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, camera path store/player, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores plus editor snapping settings to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state, shared Store collections, and editor snapping settings; `import(...)` restores those collections and can apply the viewer snapshot through the editor command path.
 
 ## Viewer Commands
 
@@ -982,7 +982,7 @@ stateSync.syncPrimary();
 
 One-way sync only reacts to the primary endpoint. Two-way sync reacts to any endpoint and keeps an internal `syncing` guard active until synchronous or asynchronous target applications settle, so viewer `camera` or `change` events raised during application do not produce feedback loops. Call `setPrimary(id)`, `setEnabled(false)`, `addViewer(...)`, `removeViewer(id)`, or `dispose()` as split-view UI state changes.
 
-`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindCameraPathStore(...)`, `bindSelectionStore(...)`, `bindAnnotationStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
+`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindCameraPathStore(...)`, `bindSelectionStore(...)`, `bindAnnotationStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Sessions also use the same storage adapter for asset catalogs and editor snapping settings. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
 
 ## Events
 

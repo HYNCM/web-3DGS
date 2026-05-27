@@ -296,6 +296,11 @@ test('viewer session binds storage and can dispose persistence listeners', () =>
     storage: memory
   });
   const session = createViewerSession(createViewer(), {
+    editorOptions: {
+      snapping: {
+        positionStep: 0.25
+      }
+    },
     storage,
     storageKeys: {
       annotations: 'notes',
@@ -322,11 +327,15 @@ test('viewer session binds storage and can dispose persistence listeners', () =>
   session.saveCameraPath({
     id: 'tour'
   });
+  session.editor.setSnapSettings({
+    positionStep: 0.5
+  });
 
   assert.equal(JSON.parse(memory.getItem('session:notes')).activeId, 'note');
   assert.equal(JSON.parse(memory.getItem('session:library')).activeId, 'city');
   assert.equal(JSON.parse(memory.getItem('session:tours')).activeId, 'tour');
   assert.equal(JSON.parse(memory.getItem('session:measures')).measurements[0].id, 'distance');
+  assert.equal(JSON.parse(memory.getItem('session:snapping')).positionStep, 0.5);
 
   const restored = createViewerSession(createViewer(), {
     storage,
@@ -342,13 +351,18 @@ test('viewer session binds storage and can dispose persistence listeners', () =>
   assert.equal(restored.assets.getActive().id, 'city');
   assert.equal(restored.cameraPaths.getActive().id, 'tour');
   assert.equal(restored.measurements.get('distance').id, 'distance');
+  assert.equal(restored.getState().snapping.positionStep, 0.5);
 
   const dispose = restored.bindStorage(storage, {
     annotations: 'notes'
   });
   dispose();
   restored.annotations.clear();
+  restored.editor.setSnapSettings({
+    positionStep: 1
+  });
   assert.equal(JSON.parse(memory.getItem('session:notes')).activeId, 'note');
+  assert.equal(JSON.parse(memory.getItem('session:snapping')).positionStep, 0.5);
 });
 
 test('viewer session applies presets through the viewer and captures history', async () => {

@@ -31,6 +31,7 @@ export type ViewerSessionStorageKeys = {
   measurements?: string;
   presets?: string;
   selections?: string;
+  snapping?: string;
 };
 
 export type ViewerSessionControllerOptions<TState = unknown> = {

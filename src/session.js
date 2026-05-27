@@ -77,6 +77,39 @@ function restoreEditorSnapping(editor, snapping) {
   editor?.setSnapSettings?.(cloneValue(snapping));
 }
 
+function bindEditorSnapping(storage, editor, key, disposers) {
+  if (!storage || !editor || !key || typeof editor.getSnappingState !== 'function') {
+    return;
+  }
+
+  const stored = storage.load(key, undefined);
+
+  if (stored !== undefined) {
+    restoreEditorSnapping(editor, stored);
+  }
+
+  const save = (event) => {
+    const command = event?.detail?.command;
+
+    if (command && !['set-snapping', 'snapping'].includes(command)) {
+      return;
+    }
+
+    storage.save(key, getEditorSnappingState(editor));
+  };
+
+  save();
+
+  if (typeof editor.addEventListener !== 'function') {
+    return;
+  }
+
+  editor.addEventListener('change', save);
+  const dispose = () => editor.removeEventListener?.('change', save);
+  disposers.push(dispose);
+  return dispose;
+}
+
 export class ViewerSessionController extends EventTarget {
   constructor(viewer, {
     annotationStore,
@@ -142,6 +175,7 @@ export class ViewerSessionController extends EventTarget {
       measurements: 'measurements',
       presets: 'presets',
       selections: 'selections',
+      snapping: 'snapping',
       ...storageKeys
     };
     this.disposers = [];
@@ -166,6 +200,7 @@ export class ViewerSessionController extends EventTarget {
     bindIfAvailable(this.storage, this.selections, this.storageKeys.selections, activeDisposers);
     bindIfAvailable(this.storage, this.annotations, this.storageKeys.annotations, activeDisposers);
     bindIfAvailable(this.storage, this.measurements, this.storageKeys.measurements, activeDisposers);
+    bindEditorSnapping(this.storage, this.editor, this.storageKeys.snapping, activeDisposers);
     this.disposers.push(...activeDisposers);
     this.emitChange('bind-storage');
     return () => {

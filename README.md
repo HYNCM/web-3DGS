@@ -632,7 +632,7 @@ const exported = presets.export();
 ```
 
 Preset stores keep named, cloned viewer states for saved camera views, demo beats, before/after edits, and shareable app sessions. Applying a preset automatically reloads URL-backed assets when the target preset points at a different model URL.
-Use `createViewerJsonStorage()` with `localStorage` or a custom storage adapter to persist preset, selection, annotation, and measurement collections across browser refreshes.
+Use `createViewerJsonStorage()` with `localStorage` or a custom storage adapter to persist preset, selection, annotation, measurement, asset, camera path, and session snapping state across browser refreshes.
 
 The viewer can also load user-selected local files without uploading them:
 
