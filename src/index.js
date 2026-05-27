@@ -59,9 +59,11 @@ export {
 export {
   ViewerTransformDragController,
   ViewerTransformDragInputBinding,
+  ViewerTransformRotateDragController,
   ViewerTransformScaleDragController,
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
+  createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from './edit-gestures.js';
 

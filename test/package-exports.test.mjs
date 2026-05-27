@@ -40,6 +40,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerToolbarController',
     'ViewerTransformDragController',
     'ViewerTransformDragInputBinding',
+    'ViewerTransformRotateDragController',
     'ViewerTransformScaleDragController',
     'ViewerViewSyncController',
     'WEB3DGS_ASSET_PROFILES',
@@ -84,6 +85,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerToolbarModel',
     'createViewerTransformDragController',
     'createViewerTransformDragInputBinding',
+    'createViewerTransformRotateDragController',
     'createViewerTransformScaleDragController',
     'createViewerViewSyncController',
     'decodeViewerShareState',
@@ -212,9 +214,11 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(editGestures).sort(), [
     'ViewerTransformDragController',
     'ViewerTransformDragInputBinding',
+    'ViewerTransformRotateDragController',
     'ViewerTransformScaleDragController',
     'createViewerTransformDragController',
     'createViewerTransformDragInputBinding',
+    'createViewerTransformRotateDragController',
     'createViewerTransformScaleDragController'
   ]);
 
@@ -412,8 +416,10 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapEnabled, 'function');
   assert.equal(typeof editGestures.createViewerTransformDragController, 'function');
   assert.equal(typeof editGestures.createViewerTransformDragInputBinding, 'function');
+  assert.equal(typeof editGestures.createViewerTransformRotateDragController, 'function');
   assert.equal(typeof editGestures.createViewerTransformScaleDragController, 'function');
   assert.equal(typeof editGestures.ViewerTransformDragInputBinding, 'function');
+  assert.equal(typeof editGestures.ViewerTransformRotateDragController, 'function');
   assert.equal(typeof editGestures.ViewerTransformScaleDragController, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathPlayer, 'function');

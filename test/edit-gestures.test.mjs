@@ -4,6 +4,7 @@ import { createViewerEditor } from '../src/editor.js';
 import {
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
+  createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '../src/edit-gestures.js';
 
@@ -301,6 +302,76 @@ test('viewer transform scale drag supports axis constraints, snapping, and cance
   assert.equal(editor.getHistoryState().length, 1);
 });
 
+test('viewer transform rotate drag previews euler rotation and commits one history entry', async () => {
+  const viewer = createViewer({
+    transform: {
+      euler: [0, 10, 0],
+      position: [0, 0, 0],
+      scale: [1, 1, 1]
+    }
+  });
+  const editor = createViewerEditor(viewer);
+  const rotateDrag = createViewerTransformRotateDragController(editor, createInteraction(), {
+    axis: 'y',
+    degreesPerUnit: 45,
+    label: 'rotate-model-y'
+  });
+  const changes = [];
+  rotateDrag.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  rotateDrag.start([0, 0, 0]);
+  const moveState = rotateDrag.move([2, 1, 0]);
+
+  assert.deepEqual(viewer.getTransform().euler, [0, 100, 0]);
+  assert.equal(editor.getHistoryState().length, 1);
+  assert.equal(moveState.drag.angle, 90);
+  assert.deepEqual(moveState.drag.eulerDelta, [0, 90, 0]);
+
+  const committed = rotateDrag.commit();
+
+  assert.equal(committed.transform.euler[1], 100);
+  assert.deepEqual(changes, ['start', 'move', 'commit']);
+  assert.equal(rotateDrag.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 2);
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform().euler, [0, 10, 0]);
+});
+
+test('viewer transform rotate drag supports snapping and cancellation', async () => {
+  const viewer = createViewer({
+    transform: {
+      euler: [0, 0, 0],
+      position: [0, 0, 0],
+      scale: [1, 1, 1]
+    }
+  });
+  const editor = createViewerEditor(viewer, {
+    snapping: {
+      rotationStep: 15
+    }
+  });
+  const rotateDrag = createViewerTransformRotateDragController(editor, createInteraction(), {
+    axis: 'z',
+    degreesPerUnit: 20,
+    snap: true
+  });
+
+  rotateDrag.start([0, 0, 0]);
+  rotateDrag.move([1, 0, 0]);
+
+  assert.deepEqual(viewer.getTransform().euler, [0, 0, 15]);
+  assert.equal(rotateDrag.getState().drag.angle, 20);
+  assert.deepEqual(rotateDrag.getState().drag.eulerDelta, [0, 0, 20]);
+  assert.equal(editor.getHistoryState().length, 1);
+
+  await rotateDrag.cancel();
+
+  assert.deepEqual(viewer.getTransform().euler, [0, 0, 0]);
+  assert.equal(rotateDrag.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 1);
+});
+
 test('viewer transform drag input binding wires pointer gestures to commit', async () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);
@@ -336,6 +407,31 @@ test('viewer transform drag input binding wires pointer gestures to commit', asy
 
   await editor.undo();
   assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  binding.dispose();
+});
+
+test('viewer transform drag input binding can drive rotate drags', async () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const rotateDrag = createViewerTransformRotateDragController(editor, createInteraction(), {
+    degreesPerUnit: 45,
+    label: 'bound-rotate'
+  });
+  const target = new FakeTarget();
+  const binding = createViewerTransformDragInputBinding(rotateDrag, { target });
+
+  target.dispatchEvent(createPointerEvent('pointerdown', [0, 0, 0], { pointerId: 13 }));
+  target.dispatchEvent(createPointerEvent('pointermove', [1, 0, 0], { pointerId: 13 }));
+  target.dispatchEvent(createPointerEvent('pointerup', [2, 0, 0], { pointerId: 13 }));
+
+  assert.deepEqual(viewer.getTransform().euler, [0, 90, 0]);
+  assert.deepEqual(target.capturedPointers, [13]);
+  assert.deepEqual(target.releasedPointers, [13]);
+  assert.equal(binding.getState().active, false);
+  assert.equal(editor.getHistoryState().length, 2);
+
+  await editor.undo();
+  assert.deepEqual(viewer.getTransform().euler, undefined);
   binding.dispose();
 });
 

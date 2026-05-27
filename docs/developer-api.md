@@ -18,7 +18,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/events.js`: framework-agnostic session event hub for child controllers and viewer lifecycle events.
 - `src/interactions.js`: pointer-to-ray, plane projection, and Store bridge helpers for tool UIs.
-- `src/edit-gestures.js`: reusable transform translation and scale drag gestures layered on interaction projection and editor sessions.
+- `src/edit-gestures.js`: reusable transform translation, rotation, and scale drag gestures layered on interaction projection and editor sessions.
 - `src/load-state.js`: load, progress, metrics, and error state controller for viewer status UI.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
@@ -260,6 +260,7 @@ Use edit gesture controllers when an application wants reusable transform handle
 import {
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
+  createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '@web3dgs/core/edit-gestures';
 
@@ -283,9 +284,17 @@ const scaleDrag = createViewerTransformScaleDragController(editor, interaction, 
   sensitivity: 0.5,
   snap: true
 });
+
+const rotateDrag = createViewerTransformRotateDragController(editor, interaction, {
+  axis: 'y',
+  degreesPerUnit: 45,
+  direction: [1, 0, 0],
+  label: 'rotate-model-y',
+  snap: true
+});
 ```
 
-`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformScaleDragController` follows the same lifecycle for scale handles: it derives a scale factor from pointer movement along a configurable `direction`, applies it uniformly or to selected scale axes, supports `minFactor`, and previews `setTransform({ scale })` with snapping. `ViewerTransformDragInputBinding` is the optional DOM layer for canvas or handle elements: it wires pointer down/move/up, active pointer filtering, pointer capture and release, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
+`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformScaleDragController` follows the same lifecycle for scale handles: it derives a scale factor from pointer movement along a configurable `direction`, applies it uniformly or to selected scale axes, supports `minFactor`, and previews `setTransform({ scale })` with snapping. `ViewerTransformRotateDragController` captures the starting Euler rotation, derives an angle from projected pointer movement and `degreesPerUnit`, then previews absolute `setRotation({ euler })` updates so high-frequency move events do not compound. `ViewerTransformDragInputBinding` is the optional DOM layer for canvas or handle elements: it wires pointer down/move/up, active pointer filtering, pointer capture and release, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
 
 ## Snapping
 

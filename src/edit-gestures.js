@@ -5,6 +5,11 @@ import {
   scaleVector3,
   subtractVector3
 } from './bounds.js';
+import {
+  normalizeEuler,
+  quaternionToEulerDegrees,
+  rotateEuler as rotateEulerValues
+} from './rotation.js';
 
 function createDetailEvent(type, detail) {
   if (typeof CustomEvent === 'function') {
@@ -123,7 +128,7 @@ function normalizeScaleAxisMask(axis) {
     : normalizeAxisMask(axis);
 }
 
-function normalizeScaleDirection(direction, axis, fallback = [1, 0, 0]) {
+function normalizeDragDirection(direction, axis, fallback = [1, 0, 0]) {
   let source = fallback;
 
   if (direction !== undefined) {
@@ -144,6 +149,14 @@ function getTransformPosition(editor, fallback = [0, 0, 0]) {
 function getTransformScale(editor, fallback = [1, 1, 1]) {
   assertMethod(editor.viewer, 'getTransform');
   return normalizeVector3(editor.viewer.getTransform()?.scale, fallback);
+}
+
+function getTransformEuler(editor, fallback = [0, 0, 0]) {
+  assertMethod(editor.viewer, 'getTransform');
+  const transform = editor.viewer.getTransform();
+  return transform?.quaternion
+    ? quaternionToEulerDegrees(transform.quaternion)
+    : normalizeEuler(transform?.euler, fallback);
 }
 
 export class ViewerTransformDragController extends EventTarget {
@@ -371,7 +384,7 @@ export class ViewerTransformScaleDragController extends EventTarget {
     }
 
     const axis = options.axis ?? this.axis;
-    const direction = normalizeScaleDirection(options.direction ?? this.direction, axis);
+    const direction = normalizeDragDirection(options.direction ?? this.direction, axis);
     const label = normalizeLabel(options.label ?? this.label);
     const startPoint = this.getPlanePoint(pointer, options);
     const startScale = normalizeVector3(
@@ -410,7 +423,7 @@ export class ViewerTransformScaleDragController extends EventTarget {
     }
 
     const axis = options.axis ?? this.drag.axis;
-    const direction = normalizeScaleDirection(options.direction ?? this.drag.direction, axis);
+    const direction = normalizeDragDirection(options.direction ?? this.drag.direction, axis);
     const currentPoint = this.getPlanePoint(pointer, {
       ...options,
       plane: options.plane ?? this.drag.plane
@@ -513,6 +526,208 @@ export class ViewerTransformScaleDragController extends EventTarget {
         scale: cloneValue(this.drag.scale),
         startPoint: cloneValue(this.drag.startPoint),
         startScale: cloneValue(this.drag.startScale)
+      }
+    };
+  }
+
+  emitChange(action, detail = {}) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      state: this.getState(),
+      ...detail
+    }));
+  }
+}
+
+export class ViewerTransformRotateDragController extends EventTarget {
+  constructor(editor, interaction, {
+    axis = 'y',
+    capture = true,
+    degreesPerUnit = 90,
+    direction,
+    label = 'rotate-transform',
+    plane,
+    snap = false
+  } = {}) {
+    super();
+
+    assertMethod(editor, 'beginEditSession', 'ViewerTransformRotateDragController');
+    assertMethod(editor, 'setRotation', 'ViewerTransformRotateDragController');
+    assertMethod(interaction, 'getPlanePoint', 'ViewerTransformRotateDragController');
+
+    this.axis = axis;
+    this.capture = capture !== false;
+    this.degreesPerUnit = normalizeNumber(degreesPerUnit, 90);
+    this.direction = direction;
+    this.drag = null;
+    this.editor = editor;
+    this.interaction = interaction;
+    this.label = normalizeLabel(label);
+    this.plane = plane;
+    this.snap = snap;
+  }
+
+  get active() {
+    return !!this.drag;
+  }
+
+  getPlanePoint(pointer, options = {}) {
+    return normalizeVector3(this.interaction.getPlanePoint(pointer, {
+      ...options,
+      plane: options.plane ?? this.plane
+    }));
+  }
+
+  start(pointer, options = {}) {
+    if (this.drag) {
+      throw new Error('ViewerTransformRotateDragController already has an active drag.');
+    }
+
+    const axis = options.axis ?? this.axis;
+    const direction = normalizeDragDirection(options.direction ?? this.direction, undefined);
+    const label = normalizeLabel(options.label ?? this.label);
+    const startPoint = this.getPlanePoint(pointer, options);
+    const startEuler = normalizeEuler(
+      options.euler,
+      getTransformEuler(this.editor)
+    );
+    const editSession = this.editor.beginEditSession(label, {
+      applyOptions: options.applyOptions,
+      capture: options.capture ?? this.capture,
+      state: options.state
+    });
+
+    this.drag = {
+      angle: 0,
+      axis,
+      currentPoint: startPoint,
+      degreesPerUnit: normalizeNumber(options.degreesPerUnit, this.degreesPerUnit),
+      delta: [0, 0, 0],
+      direction,
+      editSession,
+      euler: startEuler,
+      eulerDelta: [0, 0, 0],
+      label,
+      plane: options.plane ?? this.plane,
+      snap: options.snap ?? this.snap,
+      startEuler,
+      startPoint
+    };
+    this.emitChange('start');
+    return this.getState();
+  }
+
+  move(pointer, options = {}) {
+    if (!this.drag) {
+      throw new Error('ViewerTransformRotateDragController.move requires an active drag.');
+    }
+
+    const axis = options.axis ?? this.drag.axis;
+    const direction = normalizeDragDirection(options.direction ?? this.drag.direction, undefined);
+    const currentPoint = this.getPlanePoint(pointer, {
+      ...options,
+      plane: options.plane ?? this.drag.plane
+    });
+    const delta = subtractVector3(currentPoint, this.drag.startPoint);
+    const degreesPerUnit = normalizeNumber(options.degreesPerUnit, this.drag.degreesPerUnit);
+    const angle = dotVector3(delta, direction) * degreesPerUnit;
+    const axisMask = normalizeAxisMask(axis);
+    const eulerDelta = axisMask.map((value) => normalizeZero(value * angle));
+    const euler = rotateEulerValues(this.drag.startEuler, eulerDelta);
+    const command = options.command ?? `${this.drag.label}:preview`;
+    const snap = options.snap ?? this.drag.snap;
+
+    this.drag.angle = angle;
+    this.drag.axis = axis;
+    this.drag.currentPoint = currentPoint;
+    this.drag.degreesPerUnit = degreesPerUnit;
+    this.drag.delta = delta;
+    this.drag.direction = direction;
+    this.drag.euler = euler;
+    this.drag.eulerDelta = eulerDelta;
+
+    this.drag.editSession.preview((editor) => {
+      editor.setRotation({ euler }, { capture: false, command, snap });
+    }, { command });
+
+    this.emitChange('move');
+    return this.getState();
+  }
+
+  commit(options = {}) {
+    if (!this.drag) {
+      throw new Error('ViewerTransformRotateDragController.commit requires an active drag.');
+    }
+
+    const drag = this.drag;
+    this.drag = null;
+    const result = drag.editSession.commit({
+      capture: options.capture,
+      command: options.command ?? drag.label
+    });
+    this.emitChange('commit', { result });
+    return result;
+  }
+
+  cancel(options = {}) {
+    if (!this.drag) {
+      throw new Error('ViewerTransformRotateDragController.cancel requires an active drag.');
+    }
+
+    const drag = this.drag;
+    this.drag = null;
+    const result = drag.editSession.cancel({
+      applyOptions: options.applyOptions,
+      command: options.command ?? `${drag.label}:cancel`
+    });
+    this.emitChange('cancel', { result });
+    return result;
+  }
+
+  dispose({ cancel = true } = {}) {
+    if (this.drag && cancel) {
+      return this.cancel();
+    }
+
+    if (this.drag) {
+      const drag = this.drag;
+      this.drag = null;
+      const result = drag.editSession.commit({
+        capture: false,
+        command: `${drag.label}:dispose`
+      });
+      this.emitChange('dispose', { result });
+      return result;
+    }
+
+    this.drag = null;
+    this.emitChange('dispose');
+    return null;
+  }
+
+  getState() {
+    if (!this.drag) {
+      return {
+        active: false,
+        drag: null
+      };
+    }
+
+    return {
+      active: true,
+      drag: {
+        angle: this.drag.angle,
+        axis: cloneValue(this.drag.axis ?? null),
+        currentPoint: cloneValue(this.drag.currentPoint),
+        degreesPerUnit: this.drag.degreesPerUnit,
+        delta: cloneValue(this.drag.delta),
+        direction: cloneValue(this.drag.direction),
+        editSession: this.drag.editSession.getState(),
+        euler: cloneValue(this.drag.euler),
+        eulerDelta: cloneValue(this.drag.eulerDelta),
+        label: this.drag.label,
+        startEuler: cloneValue(this.drag.startEuler),
+        startPoint: cloneValue(this.drag.startPoint)
       }
     };
   }
@@ -787,6 +1002,10 @@ export function createViewerTransformDragController(editor, interaction, options
 
 export function createViewerTransformScaleDragController(editor, interaction, options) {
   return new ViewerTransformScaleDragController(editor, interaction, options);
+}
+
+export function createViewerTransformRotateDragController(editor, interaction, options) {
+  return new ViewerTransformRotateDragController(editor, interaction, options);
 }
 
 export function createViewerTransformDragInputBinding(transformDrag, options) {

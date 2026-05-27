@@ -223,6 +223,7 @@ The editor controller wraps a viewer plus a history stack. It provides renderer-
 import {
   createViewerTransformDragController,
   createViewerTransformDragInputBinding,
+  createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '@web3dgs/core/edit-gestures';
 
@@ -245,9 +246,16 @@ const scaleDrag = createViewerTransformScaleDragController(editor, interaction, 
   sensitivity: 0.5,
   snap: true
 });
+
+const rotateDrag = createViewerTransformRotateDragController(editor, interaction, {
+  axis: 'y',
+  degreesPerUnit: 45,
+  label: 'rotate-model-y',
+  snap: true
+});
 ```
 
-Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformDragInputBinding` is the optional DOM adapter for pointer down/move/up, pointer capture, Escape-to-cancel, pointer-cancel rollback, and clean teardown through `dragInput.dispose()`. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, and styling to the app.
+Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformRotateDragController` converts projected pointer movement into absolute Euler previews for axis-constrained rotation handles, so repeated move events do not accumulate drift. `ViewerTransformDragInputBinding` is the optional DOM adapter for pointer down/move/up, pointer capture, Escape-to-cancel, pointer-cancel rollback, and clean teardown through `dragInput.dispose()`. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, and styling to the app.
 
 ## Snapping
 

@@ -85,6 +85,9 @@ history capture.
 `ViewerTransformScaleDragController` uses the same contract for uniform and
 axis-constrained scale handles, deriving scale factors from projected pointer
 movement without requiring a renderer-specific gizmo implementation.
+`ViewerTransformRotateDragController` extends the same pattern to rotation
+handles by turning projected pointer movement into absolute Euler previews,
+which avoids per-move accumulation drift while preserving snapping and history.
 `ViewerTransformDragInputBinding` is the optional DOM edge for that gesture
 layer. It owns pointer down/move/up wiring, active pointer filtering, pointer
 capture, Escape and pointer-cancel rollback, and cleanup, while keeping gizmo
