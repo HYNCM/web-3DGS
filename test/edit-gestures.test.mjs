@@ -779,6 +779,7 @@ test('viewer transform gesture input binding cancels active resolved gestures', 
 test('viewer transform handle model normalizes groups and active state', () => {
   const model = createViewerTransformHandleModel({
     activeHandleId: 'custom-scale',
+    hoveredHandleId: 'custom-y',
     handles: [
       {
         axis: 'y',
@@ -801,6 +802,8 @@ test('viewer transform handle model normalizes groups and active state', () => {
   });
 
   assert.deepEqual(model.handles.map((handle) => handle.id), ['custom-scale', 'custom-y']);
+  assert.equal(model.activeHandleId, 'custom-scale');
+  assert.equal(model.hoveredHandleId, 'custom-y');
   assert.deepEqual(model.groups, [
     {
       handleIds: ['custom-scale'],
@@ -816,7 +819,9 @@ test('viewer transform handle model normalizes groups and active state', () => {
   assert.equal(model.handles[0].active, true);
   assert.equal(model.handles[0].ariaPressed, true);
   assert.equal(model.handles[0].disabled, true);
+  assert.equal(model.handles[0].hovered, false);
   assert.equal(model.handles[1].active, false);
+  assert.equal(model.handles[1].hovered, true);
 
   assert.throws(
     () => createViewerTransformHandleModel({
@@ -837,6 +842,7 @@ test('viewer transform handle projection model maps handles to screen points', (
 
   const model = createViewerTransformHandleModel({
     activeHandleId: 'move-y',
+    hoveredHandleId: 'scale-uniform',
     handles: [
       {
         axis: 'y',
@@ -866,6 +872,9 @@ test('viewer transform handle projection model maps handles to screen points', (
   assert.equal(projection.handles[0].screen.x, 10);
   assert.equal(projection.handles[0].screen.y, 40);
   assert.equal(projection.handles[0].active, true);
+  assert.equal(projection.handles[0].hovered, false);
+  assert.equal(projection.handles[1].hovered, true);
+  assert.equal(projection.hoveredHandleId, 'scale-uniform');
   assert.equal(projection.handles[1].inViewport, false);
   assert.deepEqual(projection.groups.map((group) => group.id), ['translate', 'scale']);
 
@@ -886,6 +895,20 @@ test('viewer transform handle projection model maps handles to screen points', (
       label: 'translate'
     }
   ]);
+
+  const directProjection = createViewerTransformHandleProjectionModel(createProjectionInteraction(), {
+    handles: [
+      {
+        axis: 'y',
+        id: 'move-y',
+        mode: 'translate'
+      }
+    ],
+    hoveredHandleId: 'move-y'
+  });
+
+  assert.equal(directProjection.hoveredHandleId, 'move-y');
+  assert.equal(directProjection.handles[0].hovered, true);
 
   const hit = findViewerTransformHandleScreenHit(projection, [12, 42], { radius: 5 });
   assert.equal(hit.handleId, 'move-y');
@@ -955,8 +978,14 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.ok(controller instanceof ViewerTransformHandleController);
   assert.ok(controller.createController('custom-y') instanceof ViewerTransformDragController);
   assert.equal(controller.getModel().handles[0].active, false);
+  assert.equal(controller.getModel().handles[0].hovered, false);
   assert.deepEqual(controller.project({ size: 2 }).handles[0].point, [0, 2, 0]);
   assert.equal(controller.hitTest([0, 20], { radius: 1, size: 2 }).handleId, 'custom-y');
+  assert.equal(controller.setHoveredHandleId('custom-y').handles[0].hovered, true);
+  assert.equal(controller.getModel().hoveredHandleId, 'custom-y');
+  assert.equal(controller.project({ size: 2 }).handles[0].hovered, true);
+  assert.throws(() => controller.setHoveredHandleId('missing'), /not found/);
+  assert.equal(controller.setHoveredHandleId(null).handles[0].hovered, false);
 
   const binding = controller.bindInput(target, {
     pointerOptions: (_event, action) => action === 'pointer-down'
@@ -988,7 +1017,7 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.equal(controller.getModel().handles[0].active, false);
   assert.deepEqual(target.capturedPointers, [23]);
   assert.deepEqual(target.releasedPointers, [23]);
-  assert.deepEqual(changes, ['bind-input', 'input', 'input', 'input']);
+  assert.deepEqual(changes, ['hover', 'hover', 'bind-input', 'input', 'input', 'input']);
   assert.equal(binding.getState().connected, true);
   assert.equal(editor.getHistoryState().length, 2);
 

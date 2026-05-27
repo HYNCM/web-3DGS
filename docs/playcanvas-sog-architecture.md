@@ -109,9 +109,11 @@ screen projection, returning world anchor points, normalized axis vectors,
 screen positions, and visibility flags that app-owned DOM or canvas gizmos can
 layout from. A paired screen hit-test helper finds the nearest projected handle
 inside a radius while respecting visibility and disabled state by default. The
-projection and hit-test layers deliberately stop before rendering so visual
-handles, meshes, hit target size, occlusion policy, and styling remain host-app
-decisions rather than core library assumptions.
+controller also exposes hovered handle state in the same grouped render model
+as active state, so applications can highlight handles consistently after a
+hit-test. The projection, hit-test, and hover layers deliberately stop before
+rendering so visual handles, meshes, hit target size, occlusion policy, and
+styling remain host-app decisions rather than core library assumptions.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so

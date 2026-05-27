@@ -42,6 +42,7 @@ export type ViewerTransformHandleModelItem = ViewerTransformGestureHandle & {
   ariaPressed: boolean;
   disabled: boolean;
   group: string;
+  hovered: boolean;
   label: string;
   order: number;
 };
@@ -55,6 +56,7 @@ export type ViewerTransformHandleModelGroup = {
 export type ViewerTransformHandleModel = {
   activeHandleId: string | null;
   groups: ViewerTransformHandleModelGroup[];
+  hoveredHandleId: string | null;
   handles: ViewerTransformHandleModelItem[];
 };
 
@@ -70,6 +72,7 @@ export type ViewerTransformHandleProjectionModel = {
   activeHandleId: string | null;
   groups: ViewerTransformHandleModelGroup[];
   handles: ViewerTransformHandleProjectionModelItem[];
+  hoveredHandleId: string | null;
   length: number;
   origin: Vector3;
 };
@@ -83,12 +86,14 @@ export type ViewerTransformHandleScreenHit = {
 
 export type ViewerTransformHandleModelOptions = {
   activeHandleId?: string | null;
+  hoveredHandleId?: string | null;
   handles?: ViewerTransformHandleListInput;
 };
 
 export type ViewerTransformHandleProjectionModelOptions = InteractionProjectionOptions & {
   activeHandleId?: string | null;
   handles?: ViewerTransformHandleListInput;
+  hoveredHandleId?: string | null;
   model?: ViewerTransformHandleModel;
   origin?: Vector3;
   size?: number;
@@ -100,7 +105,7 @@ export type ViewerTransformHandleProjectionModelOptions = InteractionProjectionO
 
 export type ViewerTransformHandleControllerProjectOptions = Omit<
   ViewerTransformHandleProjectionModelOptions,
-  'activeHandleId' | 'handles' | 'model'
+  'activeHandleId' | 'handles' | 'hoveredHandleId' | 'model'
 >;
 
 export type ViewerTransformHandleScreenHitOptions = {
@@ -442,6 +447,7 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   getModel(): ViewerTransformHandleModel;
   hitTest(pointer: PointerLike, options?: ViewerTransformHandleControllerHitTestOptions): ViewerTransformHandleScreenHit | null;
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
+  setHoveredHandleId(handleId?: string | null): ViewerTransformHandleModel;
   setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
 }
 

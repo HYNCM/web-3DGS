@@ -126,6 +126,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
       mode: 'translate'
     }
   ]);
+  session.transformHandles.setHoveredHandleId('custom-y');
   const exported = session.export();
 
   assert.equal(annotation.id, 'center-note');
@@ -145,6 +146,8 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(session.getState().overlays.length, 2);
   assert.equal(session.getState().tools.activeTool, 'inspect');
   assert.equal(session.getState().transformHandles.handles[0].id, 'custom-y');
+  assert.equal(session.getState().transformHandles.hoveredHandleId, 'custom-y');
+  assert.equal(session.getState().transformHandles.handles[0].hovered, true);
   assert.equal(session.getState().commands.length > 0, true);
   assert.equal(session.getState().cameraPaths.length, 0);
   assert.equal(session.getState().cameraPlayer.hasPath, false);
@@ -157,6 +160,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(hubChanges.includes('commands:run'), true);
   assert.equal(hubChanges.includes('session:save-preset'), true);
   assert.equal(hubChanges.includes('transformHandles:handles'), true);
+  assert.equal(hubChanges.includes('transformHandles:hover'), true);
 });
 
 test('viewer session exposes active editor edit session state', async () => {

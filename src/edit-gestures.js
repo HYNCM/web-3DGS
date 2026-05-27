@@ -281,6 +281,12 @@ function getTransformHandleId(handle) {
   return id || null;
 }
 
+function normalizeOptionalHandleId(id) {
+  return id === undefined || id === null
+    ? null
+    : `${id}`.trim() || null;
+}
+
 function findTargetAttribute(target, attribute, boundary) {
   if (!attribute) {
     return null;
@@ -1640,26 +1646,29 @@ export class ViewerTransformGestureInputBinding extends EventTarget {
 
 export function createViewerTransformHandleModel({
   activeHandleId = null,
+  hoveredHandleId = null,
   handles = DEFAULT_VIEWER_TRANSFORM_HANDLES
 } = {}) {
   const normalizedHandles = normalizeTransformHandleList(handles);
-  const activeId = activeHandleId === undefined || activeHandleId === null
-    ? null
-    : `${activeHandleId}`.trim() || null;
+  const activeId = normalizeOptionalHandleId(activeHandleId);
+  const hoveredId = normalizeOptionalHandleId(hoveredHandleId);
 
   const modelHandles = normalizedHandles.map((handle) => {
     const active = handle.id === activeId;
+    const hovered = handle.id === hoveredId;
     return {
       ...cloneTransformHandle(handle),
       active,
       ariaPressed: active,
-      disabled: !!handle.disabled
+      disabled: !!handle.disabled,
+      hovered
     };
   });
 
   return {
     activeHandleId: activeId,
     groups: getTransformHandleGroups(modelHandles),
+    hoveredHandleId: hoveredId,
     handles: modelHandles
   };
 }
@@ -1667,6 +1676,7 @@ export function createViewerTransformHandleModel({
 export function createViewerTransformHandleProjectionModel(interaction, {
   activeHandleId,
   handles,
+  hoveredHandleId,
   model,
   origin,
   size = 1,
@@ -1678,7 +1688,7 @@ export function createViewerTransformHandleProjectionModel(interaction, {
     throw new Error('createViewerTransformHandleProjectionModel requires an interaction controller.');
   }
 
-  const sourceModel = model ?? createViewerTransformHandleModel({ activeHandleId, handles });
+  const sourceModel = model ?? createViewerTransformHandleModel({ activeHandleId, handles, hoveredHandleId });
   const transformOrigin = normalizeVector3(origin, normalizeVector3(transform?.position, [0, 0, 0]));
   const handleSize = normalizeNumber(size, 1);
   const projectedHandles = sourceModel.handles
@@ -1705,6 +1715,7 @@ export function createViewerTransformHandleProjectionModel(interaction, {
     activeHandleId: sourceModel.activeHandleId,
     groups: getTransformHandleGroups(projectedHandles),
     handles: projectedHandles,
+    hoveredHandleId: sourceModel.hoveredHandleId,
     length: projectedHandles.length,
     origin: transformOrigin
   };
@@ -1764,6 +1775,7 @@ export class ViewerTransformHandleController extends EventTarget {
     this.binding = null;
     this.editor = editor;
     this.handles = normalizeTransformHandleList(handles);
+    this.hoveredHandleId = null;
     this.interaction = interaction;
 
     this.handleBindingChange = this.handleBindingChange.bind(this);
@@ -1772,6 +1784,7 @@ export class ViewerTransformHandleController extends EventTarget {
   getModel() {
     return createViewerTransformHandleModel({
       activeHandleId: this.binding?.getState?.().activeHandleId ?? null,
+      hoveredHandleId: this.hoveredHandleId,
       handles: this.handles
     });
   }
@@ -1808,8 +1821,29 @@ export class ViewerTransformHandleController extends EventTarget {
     return this.handles.find((handle) => handle.id === normalizedId) ?? null;
   }
 
+  setHoveredHandleId(handleId) {
+    const hoveredId = normalizeOptionalHandleId(handleId);
+
+    if (hoveredId && !this.getHandle(hoveredId)) {
+      throw new Error(`Viewer transform handle not found: ${hoveredId}`);
+    }
+
+    if (this.hoveredHandleId === hoveredId) {
+      return this.getModel();
+    }
+
+    this.hoveredHandleId = hoveredId;
+    this.emitChange('hover');
+    return this.getModel();
+  }
+
   setHandles(handles) {
     this.handles = normalizeTransformHandleList(handles);
+
+    if (this.hoveredHandleId && !this.getHandle(this.hoveredHandleId)) {
+      this.hoveredHandleId = null;
+    }
+
     this.emitChange('handles');
     return this.getModel();
   }
@@ -1874,6 +1908,7 @@ export class ViewerTransformHandleController extends EventTarget {
     this.binding?.removeEventListener?.('change', this.handleBindingChange);
     this.binding?.dispose?.();
     this.binding = null;
+    this.hoveredHandleId = null;
     this.emitChange('dispose');
   }
 
