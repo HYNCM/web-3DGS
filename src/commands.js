@@ -1,0 +1,326 @@
+function createDetailEvent(type, detail) {
+  if (typeof CustomEvent === 'function') {
+    return new CustomEvent(type, { detail });
+  }
+
+  const event = new Event(type);
+  event.detail = detail;
+  return event;
+}
+
+function normalizeId(value) {
+  return `${value ?? ''}`.trim();
+}
+
+function normalizeShortcut(shortcut) {
+  if (shortcut === false || shortcut === null || shortcut === undefined) {
+    return null;
+  }
+
+  const text = `${shortcut}`.trim();
+  return text || null;
+}
+
+function isPromiseLike(value) {
+  return value && typeof value.then === 'function';
+}
+
+function readCommandValue(value, session, options, fallback) {
+  if (typeof value === 'function') {
+    return value(session, options);
+  }
+
+  return value === undefined ? fallback : value;
+}
+
+function getPendingToolCount(session) {
+  return Number(session.tools?.getState?.().pendingCount ?? 0);
+}
+
+function hasActiveSelection(session) {
+  return !!session.selections?.getActiveBounds?.();
+}
+
+function hasActiveAsset(session) {
+  return !!session.assets?.activeId;
+}
+
+function assertSession(session) {
+  if (!session || typeof session.getState !== 'function') {
+    throw new Error('ViewerCommandController requires a session with getState().');
+  }
+}
+
+function normalizeCommand(command, index = 0) {
+  const id = normalizeId(command?.id);
+
+  if (!id) {
+    throw new Error('Viewer command requires an id.');
+  }
+
+  if (typeof command.run !== 'function') {
+    throw new Error(`Viewer command requires run(): ${id}`);
+  }
+
+  return {
+    disabledReason: command.disabledReason,
+    enabled: command.enabled,
+    group: `${command.group ?? 'workspace'}`.trim() || 'workspace',
+    id,
+    label: `${command.label ?? id}`.trim() || id,
+    order: Number.isFinite(Number(command.order)) ? Number(command.order) : index,
+    run: command.run,
+    shortcut: normalizeShortcut(command.shortcut),
+    visible: command.visible
+  };
+}
+
+function createCommandModel(command, session, options = {}) {
+  const visible = !!readCommandValue(command.visible, session, options, true);
+  const enabled = visible && !!readCommandValue(command.enabled, session, options, true);
+  const disabledReason = enabled
+    ? null
+    : readCommandValue(command.disabledReason, session, options, null);
+
+  return {
+    disabled: !enabled,
+    disabledReason,
+    enabled,
+    group: command.group,
+    id: command.id,
+    label: command.label,
+    order: command.order,
+    shortcut: command.shortcut,
+    visible
+  };
+}
+
+function normalizeCommands(commands) {
+  return commands.map(normalizeCommand)
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
+}
+
+function getLoadAssetOptions(options = {}) {
+  const { id, ...loadOptions } = options ?? {};
+  return {
+    id,
+    loadOptions
+  };
+}
+
+function normalizeError(error) {
+  return {
+    message: error?.message ?? `${error}`,
+    name: error?.name ?? 'Error'
+  };
+}
+
+export const DEFAULT_VIEWER_COMMANDS = [
+  {
+    disabledReason: 'Nothing to undo',
+    enabled: (session) => !!session.editor?.canUndo?.(),
+    group: 'history',
+    id: 'undo',
+    label: 'Undo',
+    order: 10,
+    run: (session, options) => session.editor.undo(options),
+    shortcut: 'mod+z'
+  },
+  {
+    disabledReason: 'Nothing to redo',
+    enabled: (session) => !!session.editor?.canRedo?.(),
+    group: 'history',
+    id: 'redo',
+    label: 'Redo',
+    order: 20,
+    run: (session, options) => session.editor.redo(options),
+    shortcut: 'mod+shift+z'
+  },
+  {
+    group: 'workspace',
+    id: 'save-preset',
+    label: 'Save View',
+    order: 30,
+    run: (session, options) => session.savePreset(options),
+    shortcut: 'mod+s'
+  },
+  {
+    disabledReason: 'No active selection',
+    enabled: hasActiveSelection,
+    group: 'camera',
+    id: 'frame-active-selection',
+    label: 'Frame Selection',
+    order: 40,
+    run: (session, options) => session.selections.frameActive(session.editor, options),
+    shortcut: 'f'
+  },
+  {
+    disabledReason: 'No active asset',
+    enabled: hasActiveAsset,
+    group: 'assets',
+    id: 'load-active-asset',
+    label: 'Load Active Asset',
+    order: 50,
+    run: (session, options = {}) => {
+      const { id, loadOptions } = getLoadAssetOptions(options);
+      return session.loadAsset(id ?? session.assets.activeId, loadOptions);
+    }
+  },
+  {
+    disabledReason: 'No pending tool gesture',
+    enabled: (session) => getPendingToolCount(session) > 0,
+    group: 'tools',
+    id: 'clear-tool-pointers',
+    label: 'Cancel Tool Gesture',
+    order: 60,
+    run: (session) => {
+      session.tools.cancel();
+      return session.tools.getState();
+    },
+    shortcut: 'escape'
+  },
+  {
+    group: 'workspace',
+    id: 'export-session',
+    label: 'Export Session',
+    order: 70,
+    run: (session) => session.export()
+  }
+];
+
+export class ViewerCommandController extends EventTarget {
+  constructor(session, {
+    commands = DEFAULT_VIEWER_COMMANDS
+  } = {}) {
+    super();
+    assertSession(session);
+    this.commands = new Map();
+    this.disposed = false;
+    this.session = session;
+    this.setCommands(commands, { emit: false });
+  }
+
+  setCommands(commands = DEFAULT_VIEWER_COMMANDS, { emit = true } = {}) {
+    this.commands.clear();
+    normalizeCommands(commands).forEach((command) => {
+      this.commands.set(command.id, command);
+    });
+
+    if (emit) {
+      this.emitChange('set-commands');
+    }
+
+    return this.getState();
+  }
+
+  register(command) {
+    const normalized = normalizeCommand(command, this.commands.size);
+    this.commands.set(normalized.id, normalized);
+    this.emitChange('register', { id: normalized.id });
+    return this.get(normalized.id);
+  }
+
+  unregister(id) {
+    const commandId = normalizeId(id);
+    const deleted = this.commands.delete(commandId);
+
+    if (deleted) {
+      this.emitChange('unregister', { id: commandId });
+    }
+
+    return deleted;
+  }
+
+  get(id, options) {
+    const command = this.commands.get(normalizeId(id));
+    return command ? createCommandModel(command, this.session, options) : null;
+  }
+
+  list(options = {}) {
+    const includeHidden = !!options.includeHidden;
+    return Array.from(this.commands.values())
+      .map((command) => createCommandModel(command, this.session, options))
+      .filter((command) => includeHidden || command.visible);
+  }
+
+  canRun(id, options) {
+    return !!this.get(id, options)?.enabled;
+  }
+
+  run(id, options = {}) {
+    const commandId = normalizeId(id);
+    const command = this.commands.get(commandId);
+
+    if (!command) {
+      throw new Error(`Viewer command not found: ${id}`);
+    }
+
+    const model = createCommandModel(command, this.session, options);
+
+    if (!model.enabled) {
+      return this.failRun(commandId, new Error(model.disabledReason
+        ? `Viewer command is disabled: ${commandId} (${model.disabledReason}).`
+        : `Viewer command is disabled: ${commandId}.`));
+    }
+
+    this.emitChange('before-run', {
+      command: model,
+      id: commandId
+    });
+
+    try {
+      const result = command.run(this.session, options, this);
+      return isPromiseLike(result)
+        ? result.then((value) => this.finishRun(commandId, value), (error) => this.failRun(commandId, error))
+        : this.finishRun(commandId, result);
+    } catch (error) {
+      return this.failRun(commandId, error);
+    }
+  }
+
+  finishRun(id, result) {
+    this.emitChange('run', {
+      command: this.get(id),
+      id,
+      result
+    });
+    return result;
+  }
+
+  failRun(id, error) {
+    this.emitChange('error', {
+      command: this.get(id),
+      error: normalizeError(error),
+      id
+    });
+    throw error;
+  }
+
+  getState() {
+    return {
+      commands: this.list(),
+      length: this.commands.size
+    };
+  }
+
+  dispose() {
+    if (this.disposed) {
+      return;
+    }
+
+    this.emitChange('dispose');
+    this.disposed = true;
+  }
+
+  emitChange(action, detail = {}) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      state: this.getState(),
+      ...detail
+    }));
+  }
+}
+
+export function createViewerCommandController(session, options) {
+  return new ViewerCommandController(session, options);
+}

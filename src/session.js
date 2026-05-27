@@ -1,5 +1,6 @@
 import { createViewerAnnotationStore } from './annotations.js';
 import { createViewerAssetCatalog } from './catalog.js';
+import { createViewerCommandController } from './commands.js';
 import { createViewerEditor } from './editor.js';
 import { createViewerInteractionController } from './interactions.js';
 import { createViewerMeasurementStore } from './measurements.js';
@@ -57,6 +58,8 @@ export class ViewerSessionController extends EventTarget {
   constructor(viewer, {
     annotationStore,
     assetCatalog,
+    commandController,
+    commandOptions,
     editor,
     editorOptions,
     eventHub,
@@ -97,6 +100,7 @@ export class ViewerSessionController extends EventTarget {
     this.tools = toolController ?? createViewerToolController(this.interaction, toolOptions);
     this.toolbar = toolbarController ?? createViewerToolbarController(this.tools, toolbarOptions);
     this.overlays = overlayProjector ?? createViewerOverlayProjector(this.interaction, overlayOptions);
+    this.commands = commandController ?? createViewerCommandController(this, commandOptions);
     this.loadState = loadState === false ? null : loadState ?? createViewerLoadStateController(viewer, loadStateOptions);
     this.events = eventHub === false ? null : eventHub ?? createViewerSessionEventHub(this, eventHubOptions);
     this.storage = storage ?? (storageOptions ? createViewerJsonStorage(storageOptions) : null);
@@ -145,6 +149,7 @@ export class ViewerSessionController extends EventTarget {
   dispose() {
     this.disposeStorage();
     this.toolbar?.dispose?.();
+    this.commands?.dispose?.();
     this.overlays?.dispose?.();
     this.emitChange('dispose');
     this.events?.dispose?.();
@@ -155,6 +160,7 @@ export class ViewerSessionController extends EventTarget {
     return {
       annotations: this.annotations.getState(),
       assets: this.assets.getState(),
+      commands: this.commands.getState(),
       history: this.editor.getHistoryState(),
       load: this.loadState?.getState() ?? null,
       measurements: this.measurements.getState(),

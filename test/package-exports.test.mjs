@@ -5,6 +5,7 @@ test('package root exposes stable library entry points', async () => {
   const api = await import('@web3dgs/core');
 
   assert.deepEqual(Object.keys(api).sort(), [
+    'DEFAULT_VIEWER_COMMANDS',
     'DEFAULT_VIEWER_TOOL_ITEMS',
     'PLAYCANVAS_RENDERER_MODES',
     'PLAYCANVAS_SPLAT_EXTENSIONS',
@@ -16,6 +17,7 @@ test('package root exposes stable library entry points', async () => {
     'VIEWER_SHARE_PARAM',
     'ViewerAnnotationStore',
     'ViewerAssetCatalog',
+    'ViewerCommandController',
     'ViewerEditorController',
     'ViewerInteractionController',
     'ViewerJsonStorage',
@@ -45,6 +47,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerAnnotationStore',
     'createViewerAssetCatalog',
     'createViewerCapabilityReport',
+    'createViewerCommandController',
     'createViewerEditor',
     'createViewerInteractionController',
     'createViewerJsonStorage',
@@ -121,6 +124,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const editor = await import('@web3dgs/core/editor');
   const annotations = await import('@web3dgs/core/annotations');
   const catalog = await import('@web3dgs/core/catalog');
+  const commands = await import('@web3dgs/core/commands');
   const capabilities = await import('@web3dgs/core/capabilities');
   const quality = await import('@web3dgs/core/quality');
   const interactions = await import('@web3dgs/core/interactions');
@@ -171,6 +175,12 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(catalog).sort(), [
     'ViewerAssetCatalog',
     'createViewerAssetCatalog'
+  ]);
+
+  assert.deepEqual(Object.keys(commands).sort(), [
+    'DEFAULT_VIEWER_COMMANDS',
+    'ViewerCommandController',
+    'createViewerCommandController'
   ]);
 
   assert.deepEqual(Object.keys(capabilities).sort(), [
@@ -322,6 +332,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof catalog.createViewerAssetCatalog, 'function');
+  assert.equal(typeof commands.createViewerCommandController, 'function');
   assert.equal(typeof capabilities.createViewerCapabilityReport, 'function');
   assert.equal(typeof quality.createViewerQualityProfile, 'function');
   assert.equal(typeof interactions.createViewerInteractionController, 'function');

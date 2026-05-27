@@ -325,6 +325,26 @@ toolbar.bindInput(canvas);
 
 The toolbar controller turns tool state into a renderer-agnostic, framework-friendly model with active, disabled, pending, `ariaPressed`, shortcut, and shortcut-map fields. It can activate tools from button ids and create a `ViewerToolInputBinding` from the same item list, so button rows and keyboard shortcuts stay in sync without duplicating tool configuration.
 
+## Viewer Commands
+
+```js
+import { createViewerCommandController } from '@web3dgs/core/commands';
+
+const commands = createViewerCommandController(session);
+
+renderCommandMenu(commands.list());
+
+commands.addEventListener('change', (event) => {
+  renderCommandMenu(event.detail.state.commands);
+});
+
+await commands.run('load-active-asset');
+commands.run('save-preset', { id: 'hero', name: 'Hero view' });
+commands.run('frame-active-selection', { capture: false });
+```
+
+The command controller turns common workspace actions into a framework-friendly command model for menus, command palettes, and shortcuts. Built-in commands cover undo, redo, save view, frame active selection, load active asset, cancel pending tool gestures, and export session. Commands report enabled/disabled state from the live session and emit `before-run`, `run`, and `error` events, so host UIs can show available actions without duplicating editor, tool, and Store checks.
+
 ## Viewer Overlays
 
 ```js
@@ -376,8 +396,8 @@ session.tools.setTool('measure-distance', {
     unit: 'm'
   }
 });
+session.commands.run('save-preset', { id: 'hero', name: 'Hero view' });
 const overlays = session.overlays.project({ visibleOnly: true });
-session.savePreset({ id: 'hero', name: 'Hero view' });
 
 const portableSession = session.export();
 await session.import(portableSession, { load: true });
@@ -385,7 +405,7 @@ unsubscribe();
 unsubscribeLoad();
 ```
 
-Viewer sessions assemble the editor controller, interaction controller, load state controller, event hub, tool controller, toolbar controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. `session.loadState` normalizes viewer `status/progress/metrics/load/error` into a stable loading snapshot for progress bars, stream indicators, and diagnostics. `session.events` normalizes `change`, viewer lifecycle, load state, and child-controller events into `{ source, action, state, snapshot }` records, so React, Vue, or vanilla DOM UIs can refresh from one subscription. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
+Viewer sessions assemble the editor controller, interaction controller, load state controller, event hub, tool controller, toolbar controller, command controller, overlay projector, asset catalog, preset store, selection store, annotation store, measurement store, and optional JSON storage into one application-facing object. `session.commands` exposes menu-ready workspace commands, `session.loadState` normalizes viewer `status/progress/metrics/load/error` into a stable loading snapshot for progress bars, stream indicators, and diagnostics, and `session.events` normalizes `change`, viewer lifecycle, load state, and child-controller events into `{ source, action, state, snapshot }` records. Use the lower-level modules when you want custom wiring; use sessions when you want a ready-made editing and review workspace.
 
 ## Viewer Runtime
 

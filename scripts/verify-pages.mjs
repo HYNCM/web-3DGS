@@ -25,6 +25,7 @@ const requiredFiles = [
   'vendor/web3dgs/bounds.js',
   'vendor/web3dgs/capabilities.js',
   'vendor/web3dgs/catalog.js',
+  'vendor/web3dgs/commands.js',
   'vendor/web3dgs/editor.js',
   'vendor/web3dgs/events.js',
   'vendor/web3dgs/interactions.js',
@@ -214,6 +215,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes("from './catalog.js'")) {
     throw new Error('Prepared Web 3DGS library entry is missing the catalog re-export.');
+  }
+
+  if (!librarySource.includes("from './commands.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the commands re-export.');
   }
 
   if (!librarySource.includes("from './capabilities.js'")) {

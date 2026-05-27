@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  DEFAULT_VIEWER_COMMANDS,
+  createViewerCommandController
+} from '../src/commands.js';
+import { createViewerSession } from '../src/session.js';
+
+function cloneValue(value) {
+  return typeof globalThis.structuredClone === 'function'
+    ? globalThis.structuredClone(value)
+    : JSON.parse(JSON.stringify(value));
+}
+
+function createViewer(initialState = {
+  camera: {
+    fov: 60,
+    position: [0, 2, 5],
+    target: [0, 0, 0]
+  },
+  renderer: 'test',
+  source: {
+    url: '/assets/start.sog'
+  },
+  transform: {
+    position: [0, 0, 0],
+    scale: [1, 1, 1]
+  },
+  version: 1
+}) {
+  let state = cloneValue(initialState);
+  const loadedSources = [];
+  const appliedStates = [];
+
+  return {
+    appliedStates,
+    canvas: {
+      getBoundingClientRect() {
+        return {
+          height: 100,
+          left: 0,
+          top: 0,
+          width: 200
+        };
+      }
+    },
+    loadedSources,
+    async applyState(nextState, options) {
+      appliedStates.push({
+        options: cloneValue(options),
+        state: cloneValue(nextState)
+      });
+      state = {
+        ...state,
+        ...cloneValue(nextState)
+      };
+      return this.getState();
+    },
+    getCamera() {
+      return cloneValue(state.camera);
+    },
+    getState() {
+      return cloneValue(state);
+    },
+    getTransform() {
+      return cloneValue(state.transform);
+    },
+    async load(source) {
+      loadedSources.push(cloneValue(source));
+      state.source = cloneValue(source);
+      return source;
+    },
+    setCamera(camera) {
+      state.camera = {
+        ...state.camera,
+        ...cloneValue(camera)
+      };
+      return this;
+    },
+    setOptions(options) {
+      state.options = {
+        ...state.options,
+        ...cloneValue(options)
+      };
+      return this;
+    },
+    setTransform(transform) {
+      state.transform = {
+        ...state.transform,
+        ...cloneValue(transform)
+      };
+      return this;
+    }
+  };
+}
+
+test('viewer command controller exposes default workspace commands', () => {
+  const session = createViewerSession(createViewer());
+  const commands = session.commands.list();
+
+  assert.deepEqual(DEFAULT_VIEWER_COMMANDS.map((command) => command.id), [
+    'undo',
+    'redo',
+    'save-preset',
+    'frame-active-selection',
+    'load-active-asset',
+    'clear-tool-pointers',
+    'export-session'
+  ]);
+  assert.equal(commands.find((command) => command.id === 'undo').enabled, false);
+  assert.equal(commands.find((command) => command.id === 'save-preset').enabled, true);
+  assert.equal(commands.find((command) => command.id === 'export-session').group, 'workspace');
+  assert.equal(session.getState().commands.length, DEFAULT_VIEWER_COMMANDS.length);
+});
+
+test('viewer command controller runs built-in commands and updates availability', async () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+  const changes = [];
+  session.commands.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  const preset = session.commands.run('save-preset', {
+    id: 'hero',
+    name: 'Hero'
+  });
+  session.editor.translate([1, 0, 0]);
+
+  assert.equal(preset.id, 'hero');
+  assert.equal(session.commands.canRun('undo'), true);
+
+  await session.commands.run('undo');
+
+  assert.equal(session.commands.canRun('redo'), true);
+  assert.deepEqual(viewer.getTransform().position, [0, 0, 0]);
+  assert.equal(changes.includes('before-run'), true);
+  assert.equal(changes.includes('run'), true);
+});
+
+test('viewer command controller frames selections and loads active catalog assets', async () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+  const plan = {
+    inputType: 'url',
+    profile: {
+      kind: 'single-file'
+    },
+    renderer: 'playcanvas',
+    requestedRenderer: 'playcanvas',
+    shareable: true,
+    source: {
+      displayName: 'Sample',
+      url: '/assets/sample.sog'
+    },
+    streaming: false,
+    url: '/assets/sample.sog',
+    viewerOptions: {
+      unified: true
+    },
+    warnings: []
+  };
+
+  assert.equal(session.commands.canRun('frame-active-selection'), false);
+  session.selections.set({
+    bounds: {
+      center: [0, 0, 0],
+      size: [2, 2, 2]
+    },
+    id: 'box'
+  });
+  assert.equal(session.commands.canRun('frame-active-selection'), true);
+
+  session.commands.run('frame-active-selection', {
+    capture: false
+  });
+  assert.ok(viewer.getCamera().position[2] > 0);
+
+  session.assets.set({
+    id: 'sample',
+    renderer: 'playcanvas',
+    url: '/assets/sample.sog'
+  });
+
+  const loadedPlan = await session.commands.run('load-active-asset', {
+    planner: async (input, options) => {
+      assert.equal(input, '/assets/sample.sog');
+      assert.deepEqual(options, { renderer: 'playcanvas' });
+      return plan;
+    }
+  });
+
+  assert.equal(loadedPlan, plan);
+  assert.deepEqual(viewer.loadedSources, [plan.source]);
+  assert.equal(viewer.getState().options.unified, true);
+});
+
+test('viewer command controller cancels pending tool gestures and exports sessions', () => {
+  const session = createViewerSession(createViewer());
+
+  session.toolbar.activate('measure-distance');
+  session.tools.pointerClick([100, 50]);
+  assert.equal(session.commands.canRun('clear-tool-pointers'), true);
+
+  const toolState = session.commands.run('clear-tool-pointers');
+  assert.equal(toolState.pendingCount, 0);
+  assert.equal(session.commands.canRun('clear-tool-pointers'), false);
+
+  const exported = session.commands.run('export-session');
+  assert.equal(exported.version, 1);
+  assert.equal(exported.viewer.renderer, 'test');
+});
+
+test('viewer command controller supports custom registration and errors', () => {
+  const session = createViewerSession(createViewer());
+  const commands = createViewerCommandController(session, {
+    commands: []
+  });
+  const changes = [];
+  commands.addEventListener('change', (event) => changes.push(event.detail));
+
+  commands.register({
+    enabled: false,
+    id: 'disabled',
+    label: 'Disabled',
+    run: () => 'nope'
+  });
+  commands.register({
+    id: 'custom',
+    label: 'Custom',
+    run: (_session, options) => options.value
+  });
+
+  assert.equal(commands.get('disabled').enabled, false);
+  assert.throws(() => commands.run('disabled'), /Viewer command is disabled/);
+  assert.equal(commands.run('custom', { value: 42 }), 42);
+  assert.equal(commands.unregister('custom'), true);
+  assert.equal(commands.get('custom'), null);
+  assert.equal(changes.some((event) => event.action === 'error' && event.id === 'disabled'), true);
+
+  assert.throws(
+    () => createViewerCommandController({}, { commands: [] }),
+    /requires a session with getState/
+  );
+  assert.throws(
+    () => commands.register({ id: 'bad' }),
+    /requires run/
+  );
+});

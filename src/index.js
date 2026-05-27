@@ -87,6 +87,12 @@ export {
 } from './catalog.js';
 
 export {
+  DEFAULT_VIEWER_COMMANDS,
+  ViewerCommandController,
+  createViewerCommandController
+} from './commands.js';
+
+export {
   createViewerCapabilityReport,
   detectViewerEnvironment
 } from './capabilities.js';

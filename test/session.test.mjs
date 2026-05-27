@@ -114,7 +114,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
     id: 'city',
     url: '/assets/city.rad'
   });
-  const preset = session.savePreset({
+  const preset = session.commands.run('save-preset', {
     id: 'hero',
     name: 'Hero'
   });
@@ -133,11 +133,13 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(session.getState().load.phase, 'idle');
   assert.equal(session.getState().overlays.length, 2);
   assert.equal(session.getState().tools.activeTool, 'inspect');
+  assert.equal(session.getState().commands.length > 0, true);
   assert.deepEqual(changes, ['save-preset']);
   assert.equal(hubChanges.includes('interaction:annotate-point'), true);
   assert.equal(hubChanges.includes('annotations:set'), true);
   assert.equal(hubChanges.includes('measurements:set'), true);
   assert.equal(hubChanges.includes('assets:set'), true);
+  assert.equal(hubChanges.includes('commands:run'), true);
   assert.equal(hubChanges.includes('session:save-preset'), true);
 });
 

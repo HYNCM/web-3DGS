@@ -111,6 +111,9 @@ test('session event hub forwards store, tool, and toolbar changes with session s
     id: 'surface-note',
     title: 'Surface note'
   });
+  session.commands.run('save-preset', {
+    id: 'surface-view'
+  });
   session.toolbar.activate('measure-distance', {
     measurement: {
       unit: 'm'
@@ -119,6 +122,7 @@ test('session event hub forwards store, tool, and toolbar changes with session s
 
   const annotationEvent = findEvent(events, 'annotations', 'set');
   const overlayEvent = findEvent(events, 'overlays', 'set');
+  const commandEvent = findEvent(events, 'commands', 'run');
   const toolEvent = findEvent(events, 'tools', 'tool');
   const toolbarEvent = findEvent(events, 'toolbar', 'activate');
 
@@ -126,6 +130,8 @@ test('session event hub forwards store, tool, and toolbar changes with session s
   assert.equal(annotationEvent.state.activeId, 'surface-note');
   assert.equal(annotationEvent.snapshot.annotations.activeId, 'surface-note');
   assert.equal(overlayEvent.snapshot.overlays.length, 1);
+  assert.equal(commandEvent.detail.id, 'save-preset');
+  assert.equal(commandEvent.snapshot.presets.length, 1);
   assert.equal(toolEvent.state.activeTool, 'measure-distance');
   assert.equal(toolbarEvent.state.activeTool, 'measure-distance');
   assert.equal(toolbarEvent.detail.tool, 'measure-distance');

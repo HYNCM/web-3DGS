@@ -98,6 +98,13 @@ Escape-to-cancel, keyboard tool shortcuts, and teardown semantics to a
 `ViewerToolController`, while leaving visual controls and layout in the host
 application.
 
+`ViewerCommandController` sits beside the tool and toolbar layers for
+application actions that are not pointer modes. It exposes menu-ready command
+models for undo, redo, save preset, frame active selection, load active asset,
+cancel pending tool gestures, and export session. Host applications can add
+their own commands while keeping enabled/disabled state, shortcuts, execution
+events, and errors outside renderer adapters and UI framework code.
+
 `ViewerOverlayProjector` sits beside the tool layer for read-side UI. It turns
 annotation, measurement, and selection stores into screen overlay models with
 visibility flags, anchor points, selection corners, and screen-space bounds. It
@@ -136,9 +143,9 @@ contract and preserves URL-backed asset reload behavior.
 that want the standard editing workspace. It owns the editor controller,
 interaction controller, preset store, selection store, annotation store,
 measurement store, load state controller, tool controller, toolbar controller,
-overlay projector, optional storage binding, and a portable session export. It keeps renderer
-adapters small while giving app authors a higher-level starting point than
-wiring every Store manually.
+command controller, overlay projector, optional storage binding, and a portable
+session export. It keeps renderer adapters small while giving app authors a
+higher-level starting point than wiring every Store manually.
 
 `ViewerToolbarController` converts tool state into plain button models and
 keyboard shortcut maps. It stays DOM- and framework-agnostic while keeping
@@ -147,10 +154,10 @@ canvas shortcut bindings aligned with the same `ViewerToolController`.
 
 `ViewerSessionEventHub` is the read-side event bus for this workspace layer. It
 listens to the session, viewer lifecycle events, load state, editor,
-interaction, stores, tools, toolbar, and overlays, then forwards normalized `{ source, action, state,
-snapshot }` records. Host UIs can subscribe once for panels, inspectors, and
-streaming status indicators while still accessing the original event detail when
-they need lower-level data.
+interaction, stores, commands, tools, toolbar, and overlays, then forwards
+normalized `{ source, action, state, snapshot }` records. Host UIs can subscribe
+once for panels, inspectors, command palettes, and streaming status indicators
+while still accessing the original event detail when they need lower-level data.
 
 `ViewerLoadStateController` is the status model for that read side. It consumes
 viewer `status`, `progress`, `metrics`, `load`, and `error` events and exposes a

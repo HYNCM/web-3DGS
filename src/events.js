@@ -22,6 +22,7 @@ const DEFAULT_SESSION_EVENT_SOURCES = [
   'interaction',
   'annotations',
   'assets',
+  'commands',
   'loadState',
   'measurements',
   'overlays',

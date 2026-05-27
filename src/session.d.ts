@@ -1,5 +1,6 @@
 import type { ViewerAnnotationExport, ViewerAnnotationStore, ViewerAnnotationStoreSnapshot } from './annotations.js';
 import type { ViewerAssetCatalog, ViewerAssetCatalogExport, ViewerAssetCatalogSnapshot } from './catalog.js';
+import type { ViewerCommandController, ViewerCommandControllerOptions, ViewerCommandState } from './commands.js';
 import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
 import type { ViewerSessionEventHub, ViewerSessionEventHubOptions } from './events.js';
 import type { ViewerInteractionController, ViewerInteractionControllerOptions, ViewportLike } from './interactions.js';
@@ -25,6 +26,8 @@ export type ViewerSessionStorageKeys = {
 export type ViewerSessionControllerOptions<TState = unknown> = {
   annotationStore?: ViewerAnnotationStore;
   assetCatalog?: ViewerAssetCatalog;
+  commandController?: ViewerCommandController<TState>;
+  commandOptions?: ViewerCommandControllerOptions<TState>;
   editor?: ViewerEditorController<TState>;
   editorOptions?: ViewerEditorControllerOptions<TState>;
   eventHub?: ViewerSessionEventHub<TState> | false;
@@ -51,6 +54,7 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
 export type ViewerSessionSnapshot<TState = unknown> = {
   annotations: ViewerAnnotationStoreSnapshot;
   assets: ViewerAssetCatalogSnapshot;
+  commands: ViewerCommandState;
   history: ViewerStateHistorySnapshot;
   load: ViewerLoadState | null;
   measurements: ViewerMeasurementStoreSnapshot;
@@ -82,6 +86,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   constructor(viewer: ViewerLikeWithEditing<TState>, options?: ViewerSessionControllerOptions<TState>);
   annotations: ViewerAnnotationStore;
   assets: ViewerAssetCatalog;
+  commands: ViewerCommandController<TState>;
   editor: ViewerEditorController<TState>;
   events: ViewerSessionEventHub<TState> | null;
   interaction: ViewerInteractionController;

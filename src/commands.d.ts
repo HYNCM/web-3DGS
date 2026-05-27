@@ -1,0 +1,76 @@
+import type { SplatLoadPlan } from './assets.js';
+import type { ViewerPreset } from './presets.js';
+import type { ViewerSessionController, ViewerSessionExport, ViewerSessionSnapshot } from './session.js';
+import type { ViewerStateHistorySnapshot } from './state-history.js';
+import type { ViewerToolState } from './tools.js';
+
+export type ViewerCommandRunOptions = Record<string, unknown>;
+
+export type ViewerCommandContext<TState = unknown> = ViewerSessionController<TState>;
+
+export type ViewerCommandInput<TState = unknown> = {
+  disabledReason?: string | null | ((session: ViewerCommandContext<TState>, options?: ViewerCommandRunOptions) => string | null);
+  enabled?: boolean | ((session: ViewerCommandContext<TState>, options?: ViewerCommandRunOptions) => boolean);
+  group?: string;
+  id: string;
+  label?: string;
+  order?: number;
+  run: (
+    session: ViewerCommandContext<TState>,
+    options?: ViewerCommandRunOptions,
+    controller?: ViewerCommandController<TState>
+  ) => unknown;
+  shortcut?: string | false | null;
+  visible?: boolean | ((session: ViewerCommandContext<TState>, options?: ViewerCommandRunOptions) => boolean);
+};
+
+export type ViewerCommandModel = {
+  disabled: boolean;
+  disabledReason: string | null;
+  enabled: boolean;
+  group: string;
+  id: string;
+  label: string;
+  order: number;
+  shortcut: string | null;
+  visible: boolean;
+};
+
+export type ViewerCommandState = {
+  commands: ViewerCommandModel[];
+  length: number;
+};
+
+export type ViewerCommandControllerOptions<TState = unknown> = {
+  commands?: ViewerCommandInput<TState>[];
+};
+
+export type ViewerCommandResult<TState = unknown> =
+  | SplatLoadPlan
+  | ViewerPreset<TState>
+  | ViewerSessionExport<TState>
+  | ViewerSessionSnapshot<TState>
+  | ViewerStateHistorySnapshot
+  | ViewerToolState
+  | unknown;
+
+export declare const DEFAULT_VIEWER_COMMANDS: ViewerCommandInput[];
+
+export declare class ViewerCommandController<TState = unknown> extends EventTarget {
+  constructor(session: ViewerSessionController<TState>, options?: ViewerCommandControllerOptions<TState>);
+  session: ViewerSessionController<TState>;
+  setCommands(commands?: ViewerCommandInput<TState>[], options?: { emit?: boolean }): ViewerCommandState;
+  register(command: ViewerCommandInput<TState>): ViewerCommandModel;
+  unregister(id: string): boolean;
+  get(id: string, options?: ViewerCommandRunOptions): ViewerCommandModel | null;
+  list(options?: ViewerCommandRunOptions & { includeHidden?: boolean }): ViewerCommandModel[];
+  canRun(id: string, options?: ViewerCommandRunOptions): boolean;
+  run(id: string, options?: ViewerCommandRunOptions): ViewerCommandResult<TState>;
+  getState(): ViewerCommandState;
+  dispose(): void;
+}
+
+export declare function createViewerCommandController<TState = unknown>(
+  session: ViewerSessionController<TState>,
+  options?: ViewerCommandControllerOptions<TState>
+): ViewerCommandController<TState>;

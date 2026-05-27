@@ -10,6 +10,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/annotations.js`: renderer-agnostic point, bounds, and measurement annotations.
 - `src/catalog.js`: URL-backed asset catalog with profiles, recommended renderers, active asset state, and load helpers.
+- `src/commands.js`: framework-agnostic command controller for menus, command palettes, and shortcuts.
 - `src/capabilities.js`: preflight environment and asset capability reports for renderer choice and unsupported states.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/events.js`: framework-agnostic session event hub for child controllers and viewer lifecycle events.
@@ -487,14 +488,13 @@ session.tools.setTool('select-bounds', {
     id: 'focus-region'
   }
 });
+session.commands.run('save-preset', {
+  id: 'inspection-start',
+  name: 'Inspection start'
+});
 
 const overlays = session.overlays.project({
   visibleOnly: true
-});
-
-session.savePreset({
-  id: 'inspection-start',
-  name: 'Inspection start'
 });
 
 const exported = session.export();
@@ -505,7 +505,34 @@ unsubscribe();
 unsubscribeLoad();
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+
+## Viewer Commands
+
+Use the command controller when menus, shortcut systems, command palettes, or framework action bars need to share one source of truth for workspace operations:
+
+```js
+import { createViewerCommandController } from '@web3dgs/core/commands';
+
+const commands = createViewerCommandController(session);
+
+renderCommandPalette(commands.list());
+
+commands.addEventListener('change', (event) => {
+  renderCommandPalette(event.detail.state.commands);
+});
+
+await commands.run('load-active-asset');
+commands.run('save-preset', {
+  id: 'review-start',
+  name: 'Review start'
+});
+commands.run('frame-active-selection', {
+  capture: false
+});
+```
+
+`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, load active asset, cancel pending tool gestures, and export session. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
 
 ## Load State
 
@@ -557,7 +584,7 @@ const unsubscribe = events.subscribe(({ source, action, state, snapshot }) => {
 });
 ```
 
-The default `session.events` listens to the session itself, viewer `load/status/metrics/error`, load state, editor, interaction, annotation, asset, measurement, overlay, preset, selection, tool, and toolbar controllers. Each forwarded event carries the original `detail`, a source-specific `state`, and a full session `snapshot`; custom sources can provide their own event types and state reader for streaming loaders or collaboration transports.
+The default `session.events` listens to the session itself, viewer `load/status/metrics/error`, load state, editor, interaction, command, annotation, asset, measurement, overlay, preset, selection, tool, and toolbar controllers. Each forwarded event carries the original `detail`, a source-specific `state`, and a full session `snapshot`; custom sources can provide their own event types and state reader for streaming loaders or collaboration transports.
 
 ## Asset Catalog
 
@@ -614,7 +641,7 @@ runtime.session.tools.setTool('annotate');
 runtime.editor.setOptions({ splatBudget: 1800000 });
 ```
 
-`createViewerRuntime(...)` calls `createSplatLoadPlan(...)`, chooses PlayCanvas or Spark from the resolved plan, merges renderer-specific options with planned viewer options, creates the viewer, and creates a `ViewerSessionController` by default. The result contains `{ viewer, session, editor, renderer, plan, capabilities, warnings }`. Pass `load: false` to create the viewer/session without executing the plan yet, or `session: false` when a host app wants only the low-level viewer lifecycle.
+`createViewerRuntime(...)` calls `createSplatLoadPlan(...)`, chooses PlayCanvas or Spark from the resolved plan, merges renderer-specific options with planned viewer options, creates the viewer, and creates a `ViewerSessionController` by default. The result contains `{ viewer, session, editor, renderer, plan, quality, capabilities, warnings }`. Pass `load: false` to create the viewer/session without executing the plan yet, or `session: false` when a host app wants only the low-level viewer lifecycle.
 
 ## Rotation Helpers
 
