@@ -37,6 +37,11 @@ export type ViewerTransformGestureHandle = {
 export type ViewerTransformGestureControllerOptions = Partial<Omit<ViewerTransformGestureHandle, 'id' | 'mode'>>;
 export type ViewerTransformGestureHandleInput = string | ViewerTransformGestureHandle;
 export type ViewerTransformHandleListInput = readonly ViewerTransformGestureHandleInput[];
+export type ViewerTransformHandleDisabledUpdate = boolean | null | {
+  disabled?: boolean;
+  disabledReason?: string | null;
+};
+export type ViewerTransformHandleDisabledUpdates = Record<string, ViewerTransformHandleDisabledUpdate>;
 
 export type ViewerTransformHandleModelItem = ViewerTransformGestureHandle & {
   active: boolean;
@@ -450,6 +455,7 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   hitTest(pointer: PointerLike, options?: ViewerTransformHandleControllerHitTestOptions): ViewerTransformHandleScreenHit | null;
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
   setHandleDisabled(handleId: string, disabled?: boolean, reason?: string | null): ViewerTransformHandleModel;
+  setHandlesDisabled(updates: ViewerTransformHandleDisabledUpdates): ViewerTransformHandleModel;
   setHoveredHandleId(handleId?: string | null): ViewerTransformHandleModel;
   setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
   updateHoveredHandleFromPointer(

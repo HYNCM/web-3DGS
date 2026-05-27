@@ -300,6 +300,21 @@ function normalizeOptionalText(value) {
   return text || null;
 }
 
+function normalizeHandleDisabledUpdate(value) {
+  if (value && typeof value === 'object') {
+    const disabled = value.disabled === undefined ? true : !!value.disabled;
+    return {
+      disabled,
+      disabledReason: disabled ? normalizeOptionalText(value.disabledReason) : null
+    };
+  }
+
+  return {
+    disabled: !!value,
+    disabledReason: null
+  };
+}
+
 function findTargetAttribute(target, attribute, boundary) {
   if (!attribute) {
     return null;
@@ -1883,6 +1898,95 @@ export class ViewerTransformHandleController extends EventTarget {
       disabled: nextDisabled,
       disabledReason,
       handleId: normalizedId
+    });
+    return this.getModel();
+  }
+
+  setHandlesDisabled(updates) {
+    if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+      throw new Error('Viewer transform handle disabled updates must be an object.');
+    }
+
+    const entries = Object.entries(updates);
+
+    if (!entries.length) {
+      return this.getModel();
+    }
+
+    const normalizedUpdates = entries.map(([handleId, update]) => {
+      const normalizedId = normalizeOptionalHandleId(handleId);
+
+      if (!normalizedId) {
+        throw new Error('Viewer transform handle id is required.');
+      }
+
+      const handle = this.getHandle(normalizedId);
+
+      if (!handle) {
+        throw new Error(`Viewer transform handle not found: ${normalizedId}`);
+      }
+
+      return {
+        handleId: normalizedId,
+        ...normalizeHandleDisabledUpdate(update)
+      };
+    });
+    const updateById = new Map();
+
+    normalizedUpdates.forEach((update) => {
+      if (updateById.has(update.handleId)) {
+        throw new Error(`Duplicate viewer transform handle id: ${update.handleId}`);
+      }
+
+      updateById.set(update.handleId, update);
+    });
+
+    let changed = false;
+    let shouldClearHover = false;
+    const nextHandles = this.handles.map((item) => {
+      const update = updateById.get(item.id);
+
+      if (!update) {
+        return item;
+      }
+
+      if (update.disabled && this.hoveredHandleId === item.id) {
+        shouldClearHover = true;
+      }
+
+      if (
+        item.disabled === update.disabled
+        && normalizeOptionalText(item.disabledReason) === update.disabledReason
+      ) {
+        return item;
+      }
+
+      changed = true;
+      return {
+        ...cloneTransformHandle(item),
+        disabled: update.disabled,
+        disabledReason: update.disabledReason
+      };
+    });
+
+    if (!changed && !shouldClearHover) {
+      return this.getModel();
+    }
+
+    if (changed) {
+      this.handles = normalizeTransformHandleList(nextHandles);
+    }
+
+    if (shouldClearHover) {
+      this.hoveredHandleId = null;
+    }
+
+    this.emitChange('handles-disabled', {
+      handles: normalizedUpdates.map(({ disabled, disabledReason, handleId }) => ({
+        disabled,
+        disabledReason,
+        handleId
+      }))
     });
     return this.getModel();
   }

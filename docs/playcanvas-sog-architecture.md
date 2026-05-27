@@ -111,14 +111,14 @@ layout from. A paired screen hit-test helper finds the nearest projected handle
 inside a radius while respecting visibility and disabled state by default. The
 controller also exposes hovered handle state in the same grouped render model
 as active state, plus a pointer-to-hover helper so applications can highlight
-handles consistently after a hit-test. Individual handles can also be disabled
-without rebuilding the whole handle list, which keeps mode-specific or
-selection-specific constraints and user-facing disabled reasons close to the
-same render model. Disabled handles are skipped by both hit testing and the
-handle-controller input binding, while the projection, hit-test, hover, and
-availability layers deliberately stop before rendering so visual handles,
-meshes, hit target size, occlusion policy, and styling remain host-app decisions
-rather than core library assumptions.
+handles consistently after a hit-test. Handles can also be disabled
+individually or in batches without rebuilding the whole handle list, which
+keeps mode-specific or selection-specific constraints and user-facing disabled
+reasons close to the same render model. Disabled handles are skipped by both
+hit testing and the handle-controller input binding, while the projection,
+hit-test, hover, and availability layers deliberately stop before rendering so
+visual handles, meshes, hit target size, occlusion policy, and styling remain
+host-app decisions rather than core library assumptions.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so

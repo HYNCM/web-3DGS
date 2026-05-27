@@ -1096,6 +1096,102 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.equal(binding.getState().connected, false);
 });
 
+test('viewer transform handle controller batches disabled handle updates', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const controller = createViewerTransformHandleController(editor, interaction, {
+    handles: [
+      {
+        axis: 'x',
+        id: 'custom-x',
+        label: 'Move Custom X',
+        mode: 'translate'
+      },
+      {
+        axis: 'y',
+        id: 'custom-y',
+        label: 'Move Custom Y',
+        mode: 'translate'
+      },
+      {
+        axis: 'z',
+        id: 'custom-z',
+        label: 'Move Custom Z',
+        mode: 'translate'
+      }
+    ]
+  });
+  const changes = [];
+  const getHandle = (model, id) => model.handles.find((handle) => handle.id === id);
+  controller.addEventListener('change', (event) => changes.push(event.detail));
+
+  controller.setHoveredHandleId('custom-y');
+  changes.length = 0;
+
+  const disabledModel = controller.setHandlesDisabled({
+    'custom-x': {
+      disabled: true,
+      disabledReason: 'Selection is locked'
+    },
+    'custom-y': {
+      disabledReason: 'Mode cannot move Y'
+    }
+  });
+
+  assert.equal(getHandle(disabledModel, 'custom-x').disabled, true);
+  assert.equal(getHandle(disabledModel, 'custom-x').disabledReason, 'Selection is locked');
+  assert.equal(getHandle(disabledModel, 'custom-y').disabled, true);
+  assert.equal(getHandle(disabledModel, 'custom-y').disabledReason, 'Mode cannot move Y');
+  assert.equal(disabledModel.hoveredHandleId, null);
+  assert.deepEqual(changes.map((change) => change.action), ['handles-disabled']);
+  assert.deepEqual(changes[0].handles, [
+    {
+      disabled: true,
+      disabledReason: 'Selection is locked',
+      handleId: 'custom-x'
+    },
+    {
+      disabled: true,
+      disabledReason: 'Mode cannot move Y',
+      handleId: 'custom-y'
+    }
+  ]);
+
+  const unchangedModel = controller.setHandlesDisabled({
+    'custom-x': {
+      disabled: true,
+      disabledReason: 'Selection is locked'
+    }
+  });
+  assert.equal(getHandle(unchangedModel, 'custom-x').disabled, true);
+  assert.equal(changes.length, 1);
+
+  const enabledModel = controller.setHandlesDisabled({
+    'custom-x': false,
+    'custom-y': {
+      disabled: false,
+      disabledReason: 'ignored when enabled'
+    }
+  });
+
+  assert.equal(getHandle(enabledModel, 'custom-x').disabled, false);
+  assert.equal(getHandle(enabledModel, 'custom-x').disabledReason, null);
+  assert.equal(getHandle(enabledModel, 'custom-y').disabled, false);
+  assert.equal(getHandle(enabledModel, 'custom-y').disabledReason, null);
+  assert.equal(changes.length, 2);
+
+  assert.throws(
+    () => controller.setHandlesDisabled({
+      'custom-z': true,
+      missing: true
+    }),
+    /not found/
+  );
+  assert.equal(getHandle(controller.getModel(), 'custom-z').disabled, false);
+  assert.throws(() => controller.setHandlesDisabled(null), /must be an object/);
+});
+
 test('viewer transform handle controller skips disabled handles in bound input', () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);
