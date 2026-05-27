@@ -55,6 +55,28 @@ function shouldLoadState(currentState, nextState, explicitLoad) {
   return !!nextUrl && currentUrl !== nextUrl;
 }
 
+function getEditorSnappingState(editor) {
+  return editor?.getSnappingState?.() ?? null;
+}
+
+function restoreEditorSnapping(editor, snapping) {
+  if (snapping === undefined) {
+    return;
+  }
+
+  if (snapping === null || snapping === false) {
+    editor?.setSnapping?.(false);
+    return;
+  }
+
+  if (typeof editor?.setSnapping === 'function') {
+    editor.setSnapping(cloneValue(snapping));
+    return;
+  }
+
+  editor?.setSnapSettings?.(cloneValue(snapping));
+}
+
 export class ViewerSessionController extends EventTarget {
   constructor(viewer, {
     annotationStore,
@@ -181,7 +203,7 @@ export class ViewerSessionController extends EventTarget {
       overlays: this.overlays.getState(),
       presets: this.presets.getState(),
       selections: this.selections.getState(),
-      snapping: this.editor.getSnappingState?.() ?? null,
+      snapping: getEditorSnappingState(this.editor),
       toolbar: this.toolbar.getModel(),
       tools: this.tools.getState(),
       viewer: this.viewer.getState()
@@ -196,6 +218,7 @@ export class ViewerSessionController extends EventTarget {
       measurements: this.measurements.export(),
       presets: this.presets.export(),
       selections: this.selections.export(),
+      snapping: getEditorSnappingState(this.editor),
       version: 1,
       viewer: this.viewer.getState()
     };
@@ -229,6 +252,8 @@ export class ViewerSessionController extends EventTarget {
     if (data.measurements) {
       this.measurements.import(data.measurements, { replace });
     }
+
+    restoreEditorSnapping(this.editor, data.snapping);
 
     if (applyViewer && data.viewer) {
       await this.editor.applyState(cloneValue(data.viewer), { load }, {

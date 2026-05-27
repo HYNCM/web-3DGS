@@ -89,6 +89,7 @@ export type ViewerSessionExport<TState = unknown> = {
   measurements: ViewerMeasurementExport;
   presets: ViewerPresetExport<TState>;
   selections: ViewerSelectionExport;
+  snapping: ViewerSnapControllerSettings | null;
   version: number;
   viewer: TState;
 };

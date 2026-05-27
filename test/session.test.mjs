@@ -130,6 +130,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(exported.cameraPaths.activeId, null);
   assert.equal(exported.measurements.measurements[0].id, 'width');
   assert.equal(exported.presets.presets[0].id, 'hero');
+  assert.equal(exported.snapping, null);
   assert.equal(session.getState().history.canUndo, false);
   assert.equal(session.getState().load.phase, 'idle');
   assert.equal(session.getState().overlays.length, 2);
@@ -196,6 +197,32 @@ test('viewer session exposes editor snapping state', () => {
 
   session.editor.setSnapEnabled(false);
   assert.equal(session.getState().snapping.enabled, false);
+});
+
+test('viewer session exports and imports snapping settings', async () => {
+  const source = createViewerSession(createViewer(), {
+    editorOptions: {
+      snapping: {
+        positionStep: 0.25,
+        rotationStep: 15,
+        scaleStep: 0.1
+      }
+    }
+  });
+  source.editor.setSnapEnabled(false);
+
+  const exported = source.export();
+  assert.equal(exported.snapping.positionStep, 0.25);
+  assert.equal(exported.snapping.enabled, false);
+
+  const target = createViewerSession(createViewer());
+  await target.import(exported, {
+    applyViewer: false
+  });
+
+  assert.equal(target.getState().snapping.positionStep, 0.25);
+  assert.equal(target.getState().snapping.rotationStep, 15);
+  assert.equal(target.getState().snapping.enabled, false);
 });
 
 test('viewer session imports full workspace state and applies viewer snapshot', async () => {
