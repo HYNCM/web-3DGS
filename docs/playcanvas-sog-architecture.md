@@ -102,12 +102,13 @@ an application callback, creates the matching controller for the active pointer,
 and keeps the same cancel/rollback guarantees without drawing any UI.
 `ViewerTransformHandleController` is the higher-level UI-free coordinator for
 that layer. It normalizes default or custom handles into grouped render models,
-tracks the active handle exposed by bound input, and lets applications bind
-custom gizmo hit targets without duplicating handle lookup or lifecycle code.
-Its projection model maps those handles through `ViewerInteractionController`
-screen projection, returning world anchor points, normalized axis vectors,
-screen positions, and visibility flags that app-owned DOM or canvas gizmos can
-layout from. A paired screen hit-test helper finds the nearest projected handle
+tracks the active handle exposed by bound input, exposes ARIA pressed/disabled
+state, and lets applications bind custom gizmo hit targets without duplicating
+handle lookup or lifecycle code. Its projection model maps those handles
+through `ViewerInteractionController` screen projection, returning world anchor
+points, normalized axis vectors, screen positions, and visibility flags that
+app-owned DOM or canvas gizmos can layout from. A paired screen hit-test helper
+finds the nearest projected handle
 inside a radius while respecting visibility and disabled state by default. The
 controller also exposes hovered handle state in the same grouped render model
 as active state, plus a pointer-to-hover helper so applications can highlight

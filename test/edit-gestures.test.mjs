@@ -848,11 +848,13 @@ test('viewer transform handle model normalizes groups and active state', () => {
     }
   ]);
   assert.equal(model.handles[0].active, true);
+  assert.equal(model.handles[0].ariaDisabled, true);
   assert.equal(model.handles[0].ariaPressed, true);
   assert.equal(model.handles[0].disabled, true);
   assert.equal(model.handles[0].disabledReason, 'Selection is locked');
   assert.equal(model.handles[0].hovered, false);
   assert.equal(model.handles[1].active, false);
+  assert.equal(model.handles[1].ariaDisabled, false);
   assert.equal(model.handles[1].disabledReason, null);
   assert.equal(model.handles[1].hovered, true);
 
@@ -905,6 +907,7 @@ test('viewer transform handle projection model maps handles to screen points', (
   assert.equal(projection.handles[0].screen.x, 10);
   assert.equal(projection.handles[0].screen.y, 40);
   assert.equal(projection.handles[0].active, true);
+  assert.equal(projection.handles[0].ariaDisabled, false);
   assert.equal(projection.handles[0].hovered, false);
   assert.equal(projection.handles[1].hovered, true);
   assert.equal(projection.hoveredHandleId, 'scale-uniform');
@@ -972,6 +975,7 @@ test('viewer transform handle projection model maps handles to screen points', (
     }
   });
 
+  assert.equal(disabledProjection.handles[0].ariaDisabled, true);
   assert.equal(
     findViewerTransformHandleScreenHit(disabledProjection, [0, 10], { radius: 1 }),
     null
@@ -1026,6 +1030,7 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.equal(controller.getModel().hoveredHandleId, null);
   controller.setHoveredHandleId('custom-y');
   const disabledModel = controller.setHandleDisabled('custom-y', true, 'Selection is locked');
+  assert.equal(disabledModel.handles[0].ariaDisabled, true);
   assert.equal(disabledModel.handles[0].disabled, true);
   assert.equal(disabledModel.handles[0].disabledReason, 'Selection is locked');
   assert.equal(disabledModel.hoveredHandleId, null);
@@ -1040,6 +1045,7 @@ test('viewer transform handle controller binds custom handle input and exposes a
   );
   assert.throws(() => controller.setHandleDisabled('missing'), /not found/);
   const enabledModel = controller.setHandleDisabled('custom-y', false);
+  assert.equal(enabledModel.handles[0].ariaDisabled, false);
   assert.equal(enabledModel.handles[0].disabled, false);
   assert.equal(enabledModel.handles[0].disabledReason, null);
 
@@ -1140,8 +1146,10 @@ test('viewer transform handle controller batches disabled handle updates', () =>
   });
 
   assert.equal(getHandle(disabledModel, 'custom-x').disabled, true);
+  assert.equal(getHandle(disabledModel, 'custom-x').ariaDisabled, true);
   assert.equal(getHandle(disabledModel, 'custom-x').disabledReason, 'Selection is locked');
   assert.equal(getHandle(disabledModel, 'custom-y').disabled, true);
+  assert.equal(getHandle(disabledModel, 'custom-y').ariaDisabled, true);
   assert.equal(getHandle(disabledModel, 'custom-y').disabledReason, 'Mode cannot move Y');
   assert.equal(disabledModel.hoveredHandleId, null);
   assert.deepEqual(changes.map((change) => change.action), ['handles-disabled']);
@@ -1176,8 +1184,10 @@ test('viewer transform handle controller batches disabled handle updates', () =>
   });
 
   assert.equal(getHandle(enabledModel, 'custom-x').disabled, false);
+  assert.equal(getHandle(enabledModel, 'custom-x').ariaDisabled, false);
   assert.equal(getHandle(enabledModel, 'custom-x').disabledReason, null);
   assert.equal(getHandle(enabledModel, 'custom-y').disabled, false);
+  assert.equal(getHandle(enabledModel, 'custom-y').ariaDisabled, false);
   assert.equal(getHandle(enabledModel, 'custom-y').disabledReason, null);
   assert.equal(changes.length, 2);
 

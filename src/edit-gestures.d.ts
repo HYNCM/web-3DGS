@@ -45,6 +45,7 @@ export type ViewerTransformHandleDisabledUpdates = Record<string, ViewerTransfor
 
 export type ViewerTransformHandleModelItem = ViewerTransformGestureHandle & {
   active: boolean;
+  ariaDisabled: boolean;
   ariaPressed: boolean;
   disabled: boolean;
   disabledReason: string | null;

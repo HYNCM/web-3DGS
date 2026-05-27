@@ -1688,13 +1688,15 @@ export function createViewerTransformHandleModel({
 
   const modelHandles = normalizedHandles.map((handle) => {
     const active = handle.id === activeId;
+    const disabled = !!handle.disabled;
     const hovered = handle.id === hoveredId;
     return {
       ...cloneTransformHandle(handle),
       active,
+      ariaDisabled: disabled,
       ariaPressed: active,
-      disabled: !!handle.disabled,
-      disabledReason: handle.disabled ? normalizeOptionalText(handle.disabledReason) : null,
+      disabled,
+      disabledReason: disabled ? normalizeOptionalText(handle.disabledReason) : null,
       hovered
     };
   });
@@ -1728,15 +1730,17 @@ export function createViewerTransformHandleProjectionModel(interaction, {
   const projectedHandles = sourceModel.handles
     .map((handle) => {
       const axisVector = getTransformHandleAxisVector(handle);
+      const disabled = !!handle.disabled;
       const point = addVector3(transformOrigin, scaleVector3(axisVector, handleSize));
       const screen = interaction.projectWorldToScreen(point, projectionOptions);
 
       return {
         ...cloneTransformHandle(handle),
         active: !!handle.active,
+        ariaDisabled: disabled,
         ariaPressed: !!handle.ariaPressed,
         axisVector,
-        disabled: !!handle.disabled,
+        disabled,
         inViewport: screen.inViewport,
         point,
         screen,
