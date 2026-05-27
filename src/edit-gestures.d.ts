@@ -449,6 +449,10 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
   setHoveredHandleId(handleId?: string | null): ViewerTransformHandleModel;
   setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
+  updateHoveredHandleFromPointer(
+    pointer: PointerLike,
+    options?: ViewerTransformHandleControllerHitTestOptions
+  ): ViewerTransformHandleScreenHit | null;
 }
 
 export declare function createViewerTransformDragController<TState = unknown>(

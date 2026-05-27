@@ -1837,6 +1837,12 @@ export class ViewerTransformHandleController extends EventTarget {
     return this.getModel();
   }
 
+  updateHoveredHandleFromPointer(pointer, options = {}) {
+    const hit = this.hitTest(pointer, options);
+    this.setHoveredHandleId(hit?.handleId ?? null);
+    return hit;
+  }
+
   setHandles(handles) {
     this.handles = normalizeTransformHandleList(handles);
 
