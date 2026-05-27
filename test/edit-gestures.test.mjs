@@ -14,6 +14,7 @@ import {
   createViewerTransformGestureInputBinding,
   createViewerTransformHandleController,
   createViewerTransformHandleModel,
+  createViewerTransformHandleProjectionModel,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '../src/edit-gestures.js';
@@ -81,6 +82,27 @@ function createInteraction() {
         pointer: cloneValue(pointer)
       });
       return Array.isArray(pointer) ? pointer : pointer.point;
+    }
+  };
+}
+
+function createProjectionInteraction() {
+  return {
+    projectWorldToScreen(point) {
+      return {
+        depth: point[2],
+        inViewport: point[0] <= 2,
+        ndc: [0, 0],
+        visible: point[2] >= 0,
+        viewport: {
+          height: 100,
+          left: 0,
+          top: 0,
+          width: 100
+        },
+        x: point[0] * 10,
+        y: point[1] * 10
+      };
     }
   };
 }
@@ -806,10 +828,72 @@ test('viewer transform handle model normalizes groups and active state', () => {
   );
 });
 
+test('viewer transform handle projection model maps handles to screen points', () => {
+  assert.throws(
+    () => createViewerTransformHandleProjectionModel({}, {}),
+    /requires an interaction controller/
+  );
+
+  const model = createViewerTransformHandleModel({
+    activeHandleId: 'move-y',
+    handles: [
+      {
+        axis: 'y',
+        id: 'move-y',
+        mode: 'translate'
+      },
+      {
+        axis: 'uniform',
+        direction: [1, 0, 0],
+        id: 'scale-uniform',
+        mode: 'scale'
+      }
+    ]
+  });
+  const projection = createViewerTransformHandleProjectionModel(createProjectionInteraction(), {
+    model,
+    size: 2,
+    transform: {
+      position: [1, 2, 3]
+    }
+  });
+
+  assert.deepEqual(projection.origin, [1, 2, 3]);
+  assert.deepEqual(projection.handles.map((handle) => handle.id), ['move-y', 'scale-uniform']);
+  assert.deepEqual(projection.handles[0].axisVector, [0, 1, 0]);
+  assert.deepEqual(projection.handles[0].point, [1, 4, 3]);
+  assert.equal(projection.handles[0].screen.x, 10);
+  assert.equal(projection.handles[0].screen.y, 40);
+  assert.equal(projection.handles[0].active, true);
+  assert.equal(projection.handles[1].inViewport, false);
+  assert.deepEqual(projection.groups.map((group) => group.id), ['translate', 'scale']);
+
+  const visibleProjection = createViewerTransformHandleProjectionModel(createProjectionInteraction(), {
+    model,
+    size: 2,
+    transform: {
+      position: [1, 2, 3]
+    },
+    visibleOnly: true
+  });
+
+  assert.deepEqual(visibleProjection.handles.map((handle) => handle.id), ['move-y']);
+  assert.deepEqual(visibleProjection.groups, [
+    {
+      handleIds: ['move-y'],
+      id: 'translate',
+      label: 'translate'
+    }
+  ]);
+});
+
 test('viewer transform handle controller binds custom handle input and exposes active model', async () => {
   const viewer = createViewer();
   const editor = createViewerEditor(viewer);
-  const interaction = createInteraction();
+  const interaction = {
+    ...createInteraction(),
+    ...createProjectionInteraction()
+  };
   const controller = createViewerTransformHandleController(editor, interaction, {
     handles: [
       {
@@ -829,6 +913,7 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.ok(controller instanceof ViewerTransformHandleController);
   assert.ok(controller.createController('custom-y') instanceof ViewerTransformDragController);
   assert.equal(controller.getModel().handles[0].active, false);
+  assert.deepEqual(controller.project({ size: 2 }).handles[0].point, [0, 2, 0]);
 
   const binding = controller.bindInput(target, {
     pointerOptions: (_event, action) => action === 'pointer-down'

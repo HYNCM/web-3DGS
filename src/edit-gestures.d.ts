@@ -1,7 +1,9 @@
 import type { Vector3 } from './bounds.js';
 import type {
+  InteractionProjectionOptions,
   PlaneOptions,
   PointerLike,
+  ScreenProjection,
   ViewerInteractionController
 } from './interactions.js';
 import type {
@@ -56,10 +58,43 @@ export type ViewerTransformHandleModel = {
   handles: ViewerTransformHandleModelItem[];
 };
 
+export type ViewerTransformHandleProjectionModelItem = ViewerTransformHandleModelItem & {
+  axisVector: Vector3;
+  inViewport: boolean;
+  point: Vector3;
+  screen: ScreenProjection;
+  visible: boolean;
+};
+
+export type ViewerTransformHandleProjectionModel = {
+  activeHandleId: string | null;
+  groups: ViewerTransformHandleModelGroup[];
+  handles: ViewerTransformHandleProjectionModelItem[];
+  length: number;
+  origin: Vector3;
+};
+
 export type ViewerTransformHandleModelOptions = {
   activeHandleId?: string | null;
   handles?: ViewerTransformHandleListInput;
 };
+
+export type ViewerTransformHandleProjectionModelOptions = InteractionProjectionOptions & {
+  activeHandleId?: string | null;
+  handles?: ViewerTransformHandleListInput;
+  model?: ViewerTransformHandleModel;
+  origin?: Vector3;
+  size?: number;
+  transform?: {
+    position?: Vector3;
+  };
+  visibleOnly?: boolean;
+};
+
+export type ViewerTransformHandleControllerProjectOptions = Omit<
+  ViewerTransformHandleProjectionModelOptions,
+  'activeHandleId' | 'handles' | 'model'
+>;
 
 export type ViewerTransformHandleControllerOptions = {
   handles?: ViewerTransformHandleListInput;
@@ -389,6 +424,7 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   getHandle(id: string): ViewerTransformGestureHandle | null;
   getHandles(): ViewerTransformGestureHandle[];
   getModel(): ViewerTransformHandleModel;
+  project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
   setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
 }
 
@@ -437,3 +473,8 @@ export declare function createViewerTransformHandleController<TState = unknown>(
 export declare function createViewerTransformHandleModel(
   options?: ViewerTransformHandleModelOptions
 ): ViewerTransformHandleModel;
+
+export declare function createViewerTransformHandleProjectionModel(
+  interaction: ViewerInteractionController,
+  options?: ViewerTransformHandleProjectionModelOptions
+): ViewerTransformHandleProjectionModel;

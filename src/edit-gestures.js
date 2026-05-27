@@ -363,6 +363,54 @@ function normalizeTransformHandleList(handles = DEFAULT_VIEWER_TRANSFORM_HANDLES
     });
 }
 
+function getTransformHandleAxisVector(handle) {
+  if (Array.isArray(handle.axis)) {
+    const axis = normalizeVector3(handle.axis, [0, 0, 0]);
+    const length = getVectorLength(axis);
+    return length > 0 ? scaleVector3(axis, 1 / length) : [0, 0, 0];
+  }
+
+  const axis = `${handle.axis ?? ''}`.trim().toLowerCase();
+
+  if (axis === 'x') {
+    return [1, 0, 0];
+  }
+
+  if (axis === 'y') {
+    return [0, 1, 0];
+  }
+
+  if (axis === 'z') {
+    return [0, 0, 1];
+  }
+
+  if (Array.isArray(handle.direction)) {
+    const direction = normalizeVector3(handle.direction, [0, 0, 0]);
+    const length = getVectorLength(direction);
+    return length > 0 ? scaleVector3(direction, 1 / length) : [0, 0, 0];
+  }
+
+  return [0, 0, 0];
+}
+
+function getTransformHandleGroups(handles) {
+  const groups = new Map();
+
+  handles.forEach((handle) => {
+    if (!groups.has(handle.group)) {
+      groups.set(handle.group, {
+        handleIds: [],
+        id: handle.group,
+        label: handle.group
+      });
+    }
+
+    groups.get(handle.group).handleIds.push(handle.id);
+  });
+
+  return [...groups.values()];
+}
+
 export class ViewerTransformDragController extends EventTarget {
   constructor(editor, interaction, {
     axis,
@@ -1566,33 +1614,67 @@ export function createViewerTransformHandleModel({
   const activeId = activeHandleId === undefined || activeHandleId === null
     ? null
     : `${activeHandleId}`.trim() || null;
-  const groups = new Map();
 
   const modelHandles = normalizedHandles.map((handle) => {
     const active = handle.id === activeId;
-    const item = {
+    return {
       ...cloneTransformHandle(handle),
       active,
       ariaPressed: active,
       disabled: !!handle.disabled
     };
-
-    if (!groups.has(item.group)) {
-      groups.set(item.group, {
-        handleIds: [],
-        id: item.group,
-        label: item.group
-      });
-    }
-
-    groups.get(item.group).handleIds.push(item.id);
-    return item;
   });
 
   return {
     activeHandleId: activeId,
-    groups: [...groups.values()],
+    groups: getTransformHandleGroups(modelHandles),
     handles: modelHandles
+  };
+}
+
+export function createViewerTransformHandleProjectionModel(interaction, {
+  activeHandleId,
+  handles,
+  model,
+  origin,
+  size = 1,
+  transform,
+  visibleOnly = false,
+  ...projectionOptions
+} = {}) {
+  if (!interaction || typeof interaction.projectWorldToScreen !== 'function') {
+    throw new Error('createViewerTransformHandleProjectionModel requires an interaction controller.');
+  }
+
+  const sourceModel = model ?? createViewerTransformHandleModel({ activeHandleId, handles });
+  const transformOrigin = normalizeVector3(origin, normalizeVector3(transform?.position, [0, 0, 0]));
+  const handleSize = normalizeNumber(size, 1);
+  const projectedHandles = sourceModel.handles
+    .map((handle) => {
+      const axisVector = getTransformHandleAxisVector(handle);
+      const point = addVector3(transformOrigin, scaleVector3(axisVector, handleSize));
+      const screen = interaction.projectWorldToScreen(point, projectionOptions);
+
+      return {
+        ...cloneTransformHandle(handle),
+        active: !!handle.active,
+        ariaPressed: !!handle.ariaPressed,
+        axisVector,
+        disabled: !!handle.disabled,
+        inViewport: screen.inViewport,
+        point,
+        screen,
+        visible: screen.visible
+      };
+    })
+    .filter((handle) => !visibleOnly || (handle.visible && handle.inViewport));
+
+  return {
+    activeHandleId: sourceModel.activeHandleId,
+    groups: getTransformHandleGroups(projectedHandles),
+    handles: projectedHandles,
+    length: projectedHandles.length,
+    origin: transformOrigin
   };
 }
 
@@ -1614,6 +1696,14 @@ export class ViewerTransformHandleController extends EventTarget {
     return createViewerTransformHandleModel({
       activeHandleId: this.binding?.getState?.().activeHandleId ?? null,
       handles: this.handles
+    });
+  }
+
+  project(options = {}) {
+    return createViewerTransformHandleProjectionModel(this.interaction, {
+      ...options,
+      model: this.getModel(),
+      transform: options.transform ?? this.editor.viewer?.getTransform?.()
     });
   }
 

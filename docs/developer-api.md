@@ -18,7 +18,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/events.js`: framework-agnostic session event hub for child controllers and viewer lifecycle events.
 - `src/interactions.js`: pointer-to-ray, plane projection, and Store bridge helpers for tool UIs.
-- `src/edit-gestures.js`: reusable transform translation, rotation, and scale drag gestures layered on interaction projection and editor sessions.
+- `src/edit-gestures.js`: reusable transform translation, rotation, scale drag gestures, and handle projection models layered on interaction projection and editor sessions.
 - `src/load-state.js`: load, progress, metrics, and error state controller for viewer status UI.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
@@ -263,6 +263,7 @@ import {
   createViewerTransformDragInputBinding,
   createViewerTransformGestureController,
   createViewerTransformHandleController,
+  createViewerTransformHandleProjectionModel,
   createViewerTransformRotateDragController,
   createViewerTransformScaleDragController
 } from '@web3dgs/core/edit-gestures';
@@ -304,6 +305,15 @@ const handleDrag = createViewerTransformGestureController(editor, interaction, '
 
 const transformHandles = createViewerTransformHandleController(editor, interaction);
 const handleModel = transformHandles.getModel();
+const projectedHandles = transformHandles.project({
+  size: 1.5,
+  visibleOnly: true
+});
+const standaloneProjection = createViewerTransformHandleProjectionModel(interaction, {
+  model: handleModel,
+  origin: [0, 0, 0],
+  size: 1.5
+});
 const handleInput = transformHandles.bindInput(gizmoLayer, {
   pointerOptions: (_event, _action, handle) => ({
     label: `transform-${typeof handle === 'string' ? handle : handle.id}`,
@@ -312,7 +322,7 @@ const handleInput = transformHandles.bindInput(gizmoLayer, {
 });
 ```
 
-`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformScaleDragController` follows the same lifecycle for scale handles: it derives a scale factor from pointer movement along a configurable `direction`, applies it uniformly or to selected scale axes, supports `minFactor`, and previews `setTransform({ scale })` with snapping. `ViewerTransformRotateDragController` captures the starting Euler rotation, derives an angle from projected pointer movement and `degreesPerUnit`, then previews absolute `setRotation({ euler })` updates so high-frequency move events do not compound. `DEFAULT_VIEWER_TRANSFORM_HANDLES` lists stable, UI-free handle descriptors for translate, scale, and rotate axes; `createViewerTransformGestureController(...)` turns those descriptors or ids into the matching controller, so apps can build gizmo handles without duplicating controller selection. `createViewerTransformHandleModel(...)` and `ViewerTransformHandleController` provide grouped handle render models, active handle state, custom handle ids, and a `bindInput(...)` helper for hit layers. `ViewerTransformDragInputBinding` is the optional DOM layer for one controller. `ViewerTransformGestureInputBinding` sits below the handle controller for multi-handle hit layers: it resolves a handle from `data-transform-handle` or a custom callback, creates the matching controller for the active pointer, supports per-handle controller and pointer options, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
+`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session. `ViewerTransformScaleDragController` follows the same lifecycle for scale handles: it derives a scale factor from pointer movement along a configurable `direction`, applies it uniformly or to selected scale axes, supports `minFactor`, and previews `setTransform({ scale })` with snapping. `ViewerTransformRotateDragController` captures the starting Euler rotation, derives an angle from projected pointer movement and `degreesPerUnit`, then previews absolute `setRotation({ euler })` updates so high-frequency move events do not compound. `DEFAULT_VIEWER_TRANSFORM_HANDLES` lists stable, UI-free handle descriptors for translate, scale, and rotate axes; `createViewerTransformGestureController(...)` turns those descriptors or ids into the matching controller, so apps can build gizmo handles without duplicating controller selection. `createViewerTransformHandleModel(...)` and `ViewerTransformHandleController` provide grouped handle render models, active handle state, custom handle ids, projection via `project(...)`, and a `bindInput(...)` helper for hit layers. `createViewerTransformHandleProjectionModel(...)` is the standalone projection helper: it maps handles from a model, transform position, or explicit origin through `interaction.projectWorldToScreen(...)` and returns world anchor points, axis vectors, screen coordinates, and visibility flags. It still does not draw a gizmo; app code owns DOM, canvas, WebGL meshes, hit target size, styling, and occlusion policy. `ViewerTransformDragInputBinding` is the optional DOM layer for one controller. `ViewerTransformGestureInputBinding` sits below the handle controller for multi-handle hit layers: it resolves a handle from `data-transform-handle` or a custom callback, creates the matching controller for the active pointer, supports per-handle controller and pointer options, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and `dispose()` cleanup without adding gizmo visuals or layout assumptions.
 
 ## Snapping
 

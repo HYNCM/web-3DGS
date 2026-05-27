@@ -92,6 +92,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerTransformGestureInputBinding',
     'createViewerTransformHandleController',
     'createViewerTransformHandleModel',
+    'createViewerTransformHandleProjectionModel',
     'createViewerTransformRotateDragController',
     'createViewerTransformScaleDragController',
     'createViewerViewSyncController',
@@ -232,6 +233,7 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerTransformGestureInputBinding',
     'createViewerTransformHandleController',
     'createViewerTransformHandleModel',
+    'createViewerTransformHandleProjectionModel',
     'createViewerTransformRotateDragController',
     'createViewerTransformScaleDragController'
   ]);
@@ -434,6 +436,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editGestures.createViewerTransformGestureInputBinding, 'function');
   assert.equal(typeof editGestures.createViewerTransformHandleController, 'function');
   assert.equal(typeof editGestures.createViewerTransformHandleModel, 'function');
+  assert.equal(typeof editGestures.createViewerTransformHandleProjectionModel, 'function');
   assert.equal(typeof editGestures.createViewerTransformRotateDragController, 'function');
   assert.equal(typeof editGestures.createViewerTransformScaleDragController, 'function');
   assert.equal(Array.isArray(editGestures.DEFAULT_VIEWER_TRANSFORM_HANDLES), true);

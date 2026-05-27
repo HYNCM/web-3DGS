@@ -104,6 +104,12 @@ and keeps the same cancel/rollback guarantees without drawing any UI.
 that layer. It normalizes default or custom handles into grouped render models,
 tracks the active handle exposed by bound input, and lets applications bind
 custom gizmo hit targets without duplicating handle lookup or lifecycle code.
+Its projection model maps those handles through `ViewerInteractionController`
+screen projection, returning world anchor points, normalized axis vectors,
+screen positions, and visibility flags that app-owned DOM or canvas gizmos can
+layout from. The projection layer deliberately stops before rendering so visual
+handles, meshes, hit target size, occlusion policy, and styling remain host-app
+decisions rather than core library assumptions.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so
