@@ -521,8 +521,10 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
     handleOrId: ViewerTransformGestureHandleInput,
     options?: ViewerTransformGestureControllerOptions
   ): ViewerTransformDragInputController<TState>;
+  createFocusedHandleCommand(options?: ViewerTransformHandleCommandOptions): ViewerTransformHandleCommand | null;
   dispose(): void;
   focusAdjacentHandle(offset?: number, options?: ViewerTransformHandleFocusAdjacentOptions): ViewerTransformHandleModel;
+  getFocusedHandle(): ViewerTransformGestureHandle | null;
   getHandle(id: string): ViewerTransformGestureHandle | null;
   getHandles(): ViewerTransformGestureHandle[];
   getModel(): ViewerTransformHandleModel;

@@ -1190,6 +1190,19 @@ test('viewer transform handle controller tracks focused handle state', () => {
 
   const focusedModel = controller.setFocusedHandleId('custom-y');
   assert.equal(focusedModel.focusedHandleId, 'custom-y');
+  assert.equal(controller.getFocusedHandle().id, 'custom-y');
+  assert.deepEqual(controller.createFocusedHandleCommand({
+    direction: -1,
+    snap: true
+  }), {
+    command: 'nudge-model',
+    commandId: 'nudge-model',
+    options: {
+      axis: 'y',
+      direction: -1,
+      snap: true
+    }
+  });
   assert.equal(getHandle(focusedModel, 'custom-y').focused, true);
   assert.equal(getHandle(focusedModel, 'custom-x').focused, false);
   assert.deepEqual(changes, ['focus']);
@@ -1199,6 +1212,8 @@ test('viewer transform handle controller tracks focused handle state', () => {
 
   const disabledModel = controller.setHandleDisabled('custom-y', true, 'Selection is locked');
   assert.equal(disabledModel.focusedHandleId, null);
+  assert.equal(controller.getFocusedHandle(), null);
+  assert.equal(controller.createFocusedHandleCommand(), null);
   assert.equal(getHandle(disabledModel, 'custom-y').focused, false);
   assert.throws(() => controller.setFocusedHandleId('custom-y'), /disabled/);
 

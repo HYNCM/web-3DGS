@@ -2121,6 +2121,15 @@ export class ViewerTransformHandleController extends EventTarget {
     return this.handles.find((handle) => handle.id === normalizedId) ?? null;
   }
 
+  getFocusedHandle() {
+    return this.focusedHandleId ? this.getHandle(this.focusedHandleId) : null;
+  }
+
+  createFocusedHandleCommand(options = {}) {
+    const handle = this.getFocusedHandle();
+    return handle ? createViewerTransformHandleCommand(handle, options) : null;
+  }
+
   setHandleDisabled(handleId, disabled = true, reason = null) {
     const normalizedId = normalizeOptionalHandleId(handleId);
 
