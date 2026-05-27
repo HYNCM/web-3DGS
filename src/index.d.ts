@@ -11,6 +11,7 @@ export * from './selections.js';
 export * from './measurements.js';
 export * from './annotations.js';
 export * from './catalog.js';
+export * from './camera-paths.js';
 export * from './commands.js';
 export * from './capabilities.js';
 export * from './quality.js';

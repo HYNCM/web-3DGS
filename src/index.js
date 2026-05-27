@@ -87,6 +87,16 @@ export {
 } from './catalog.js';
 
 export {
+  WEB3DGS_CAMERA_EASINGS,
+  ViewerCameraPathStore,
+  createViewerCameraPathStore,
+  getCameraPathDuration,
+  interpolateCameraState,
+  normalizeCameraPath,
+  sampleCameraPath
+} from './camera-paths.js';
+
+export {
   DEFAULT_VIEWER_COMMANDS,
   ViewerCommandController,
   ViewerCommandInputBinding,

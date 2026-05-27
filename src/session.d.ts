@@ -1,5 +1,6 @@
 import type { ViewerAnnotationExport, ViewerAnnotationStore, ViewerAnnotationStoreSnapshot } from './annotations.js';
 import type { ViewerAssetCatalog, ViewerAssetCatalogExport, ViewerAssetCatalogSnapshot } from './catalog.js';
+import type { ViewerCameraPathExport, ViewerCameraPathStore, ViewerCameraPathStoreSnapshot } from './camera-paths.js';
 import type { ViewerCommandController, ViewerCommandControllerOptions, ViewerCommandState } from './commands.js';
 import type { ViewerEditorController, ViewerEditorControllerOptions, ViewerLikeWithEditing } from './editor.js';
 import type { ViewerSessionEventHub, ViewerSessionEventHubOptions } from './events.js';
@@ -18,6 +19,7 @@ import type { SplatLoadPlan, SplatRenderer } from './assets.js';
 export type ViewerSessionStorageKeys = {
   annotations?: string;
   assets?: string;
+  cameraPaths?: string;
   measurements?: string;
   presets?: string;
   selections?: string;
@@ -26,6 +28,7 @@ export type ViewerSessionStorageKeys = {
 export type ViewerSessionControllerOptions<TState = unknown> = {
   annotationStore?: ViewerAnnotationStore;
   assetCatalog?: ViewerAssetCatalog;
+  cameraPathStore?: ViewerCameraPathStore;
   commandController?: ViewerCommandController<TState>;
   commandOptions?: ViewerCommandControllerOptions<TState>;
   editor?: ViewerEditorController<TState>;
@@ -54,6 +57,7 @@ export type ViewerSessionControllerOptions<TState = unknown> = {
 export type ViewerSessionSnapshot<TState = unknown> = {
   annotations: ViewerAnnotationStoreSnapshot;
   assets: ViewerAssetCatalogSnapshot;
+  cameraPaths: ViewerCameraPathStoreSnapshot;
   commands: ViewerCommandState;
   history: ViewerStateHistorySnapshot;
   load: ViewerLoadState | null;
@@ -69,6 +73,7 @@ export type ViewerSessionSnapshot<TState = unknown> = {
 export type ViewerSessionExport<TState = unknown> = {
   annotations: ViewerAnnotationExport;
   assets: ViewerAssetCatalogExport;
+  cameraPaths: ViewerCameraPathExport;
   measurements: ViewerMeasurementExport;
   presets: ViewerPresetExport<TState>;
   selections: ViewerSelectionExport;
@@ -86,6 +91,7 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
   constructor(viewer: ViewerLikeWithEditing<TState>, options?: ViewerSessionControllerOptions<TState>);
   annotations: ViewerAnnotationStore;
   assets: ViewerAssetCatalog;
+  cameraPaths: ViewerCameraPathStore;
   commands: ViewerCommandController<TState>;
   editor: ViewerEditorController<TState>;
   events: ViewerSessionEventHub<TState> | null;
@@ -120,6 +126,26 @@ export declare class ViewerSessionController<TState = unknown> extends EventTarg
     planner?: (input: string | File, options?: { renderer?: SplatRenderer | 'auto' }) => Promise<SplatLoadPlan>;
     renderer?: SplatRenderer | 'auto';
   }): Promise<SplatLoadPlan>;
+  saveCameraPath(options?: {
+    id?: string;
+    keyframeId?: string;
+    keyframeName?: string;
+    loop?: boolean;
+    metadata?: unknown;
+    name?: string;
+  }): ReturnType<ViewerCameraPathStore['saveFrom']>;
+  appendCameraPath(id?: string | null, options?: {
+    duration?: number;
+    easing?: 'linear' | 'easeIn' | 'easeOut' | 'easeInOut';
+    keyframeId?: string;
+    keyframeName?: string;
+    time?: number;
+  }): ReturnType<ViewerCameraPathStore['appendFrom']>;
+  applyCameraPath(id?: string | null, time?: number, options?: {
+    capture?: boolean;
+    command?: string;
+    loop?: boolean;
+  }): unknown;
 }
 
 export declare function createViewerSession<TState = unknown>(

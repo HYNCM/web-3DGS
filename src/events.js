@@ -18,6 +18,7 @@ const DEFAULT_SESSION_EVENT_SOURCES = [
     eventTypes: DEFAULT_VIEWER_EVENTS,
     name: 'viewer'
   },
+  'cameraPaths',
   'editor',
   'interaction',
   'annotations',

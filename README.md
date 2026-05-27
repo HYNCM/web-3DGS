@@ -198,6 +198,23 @@ await editor.redo();
 
 The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. `loadInput(...)` accepts a URL or `File`, uses the shared load planner, applies recommended viewer options, and records the result in history. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
 
+## Camera Paths
+
+```js
+import { createViewerCameraPathStore } from '@web3dgs/core/camera-paths';
+
+const cameraPaths = createViewerCameraPathStore({ defaultSegmentDuration: 2 });
+
+cameraPaths.saveFrom(viewer, { id: 'hero-tour', name: 'Hero tour' });
+viewer.setCamera({ position: [3, 2, 4], target: [0, 0, 0], fov: 50 });
+cameraPaths.appendFrom(viewer, 'hero-tour', { easing: 'easeInOut' });
+
+const previewCamera = cameraPaths.sample('hero-tour', 1);
+viewer.setCamera(previewCamera);
+```
+
+Camera paths store named, serializable camera keyframes for tours, review flows, before/after walkthroughs, and demo beats. They normalize camera objects, interpolate numeric fields and vectors, support `linear`, `easeIn`, `easeOut`, and `easeInOut` segment easing, and can apply sampled camera states to any viewer with `setCamera()`. `createViewerSession(...)` includes `session.cameraPaths`, persists it through `ViewerJsonStorage`, exports it with the session payload, and exposes `saveCameraPath(...)`, `appendCameraPath(...)`, and `applyCameraPath(...)`.
+
 ## Shareable State
 
 ```js
@@ -579,6 +596,7 @@ import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createSplatLoadPlan, getSplatAssetProfile, isSupportedSplatFile } from '@web3dgs/core/assets';
 import { createViewerAssetCatalog } from '@web3dgs/core/catalog';
 import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
+import { createViewerCameraPathStore } from '@web3dgs/core/camera-paths';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';

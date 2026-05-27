@@ -22,6 +22,7 @@ export declare class ViewerJsonStorage {
   remove(key: string): void;
   bindStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key: string): () => void;
   bindPresetStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
+  bindCameraPathStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
   bindSelectionStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
   bindMeasurementStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;
   bindAnnotationStore(store: EventTarget & { export(): unknown; import(data: unknown, options?: { replace?: boolean }): unknown }, key?: string): () => void;

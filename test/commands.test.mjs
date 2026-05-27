@@ -140,6 +140,7 @@ test('viewer command controller exposes default workspace commands', () => {
     'save-preset',
     'frame-active-selection',
     'load-active-asset',
+    'apply-active-camera-path',
     'clear-tool-pointers',
     'export-session'
   ]);
@@ -227,6 +228,41 @@ test('viewer command controller frames selections and loads active catalog asset
   assert.equal(loadedPlan, plan);
   assert.deepEqual(viewer.loadedSources, [plan.source]);
   assert.equal(viewer.getState().options.unified, true);
+});
+
+test('viewer command controller applies active camera paths', () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+
+  assert.equal(session.commands.canRun('apply-active-camera-path'), false);
+  session.cameraPaths.set({
+    id: 'tour',
+    keyframes: [
+      {
+        camera: {
+          fov: 60,
+          position: [0, 2, 5],
+          target: [0, 0, 0]
+        },
+        time: 0
+      },
+      {
+        camera: {
+          fov: 45,
+          position: [6, 2, 0],
+          target: [0, 0, 0]
+        },
+        time: 6
+      }
+    ]
+  });
+
+  assert.equal(session.commands.canRun('apply-active-camera-path'), true);
+  session.commands.run('apply-active-camera-path', {
+    capture: false,
+    time: 3
+  });
+  assert.deepEqual(viewer.getCamera().position, [3, 2, 2.5]);
 });
 
 test('viewer command controller cancels pending tool gestures and exports sessions', () => {

@@ -10,6 +10,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/spark-viewer.js`: Spark 2.0 + Three.js viewer lifecycle.
 - `src/annotations.js`: renderer-agnostic point, bounds, and measurement annotations.
 - `src/catalog.js`: URL-backed asset catalog with profiles, recommended renderers, active asset state, and load helpers.
+- `src/camera-paths.js`: renderer-agnostic camera keyframe paths for tours, reviews, and demo beats.
 - `src/commands.js`: framework-agnostic command controller for menus, command palettes, and shortcuts.
 - `src/capabilities.js`: preflight environment and asset capability reports for renderer choice and unsupported states.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
@@ -505,7 +506,7 @@ unsubscribe();
 unsubscribeLoad();
 ```
 
-`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
+`createViewerSession(...)` creates a `ViewerEditorController`, `ViewerInteractionController`, `ViewerLoadStateController`, `ViewerSessionEventHub`, `ViewerToolController`, `ViewerToolbarController`, `ViewerCommandController`, `ViewerOverlayProjector`, asset catalog, camera path store, preset store, selection store, annotation store, and measurement store. Pass `storage` or `storageOptions` to bind those stores to `ViewerJsonStorage`, or pass existing stores/controllers when a host app owns part of the lifecycle. `export()` returns one portable session payload containing viewer state plus all shared Store collections; `import(...)` restores the stores and can apply the viewer snapshot through the editor command path.
 
 ## Viewer Commands
 
@@ -539,7 +540,7 @@ commands.run('frame-active-selection', {
 binding.dispose();
 ```
 
-`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, load active asset, cancel pending tool gestures, and export session. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `ViewerCommandInputBinding` maps enabled command shortcuts to keyboard events, understands `mod` as Command or Control, skips editable targets by default, and disconnects through `dispose()`. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
+`DEFAULT_VIEWER_COMMANDS` includes undo, redo, save preset, frame active selection, load active asset, apply active camera path, cancel pending tool gestures, and export session. Each command returns a plain model with `id`, `label`, `group`, `shortcut`, `enabled`, `disabled`, and `disabledReason`. `ViewerCommandController` emits `before-run`, `run`, and `error` events around execution and supports `register(...)` / `unregister(...)` for host-specific actions. `ViewerCommandInputBinding` maps enabled command shortcuts to keyboard events, understands `mod` as Command or Control, skips editable targets by default, and disconnects through `dispose()`. `session.commands` is the default controller inside a session, and `session.getState().commands` gives UI code a snapshot-ready command list.
 
 ## Load State
 
@@ -833,7 +834,41 @@ presets.import(serialized, { replace: true });
 
 Each preset stores a cloned viewer state. `applyTo(viewer, id)` delegates to `viewer.applyState(...)` and automatically enables `{ load: true }` when the current state and preset state reference different URL-backed assets. Local file states remain app-local because bundled viewers serialize local sources as `source: null`.
 
-`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindSelectionStore(...)`, `bindAnnotationStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
+## Camera Paths
+
+Use camera paths when a 3DGS application needs reusable tours, comparison flythroughs, demo sequences, or review checkpoints without taking a dependency on a specific renderer:
+
+```js
+import {
+  createViewerCameraPathStore,
+  sampleCameraPath
+} from '@web3dgs/core/camera-paths';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
+
+const cameraPaths = createViewerCameraPathStore({
+  defaultSegmentDuration: 2
+});
+const storage = createViewerJsonStorage({
+  prefix: 'my-3dgs-app:'
+});
+
+storage.bindCameraPathStore(cameraPaths, 'camera-paths');
+
+cameraPaths.saveFrom(viewer, {
+  id: 'review-tour',
+  name: 'Review tour'
+});
+viewer.setCamera({ position: [4, 2, 3], target: [0, 0, 0], fov: 52 });
+cameraPaths.appendFrom(viewer, 'review-tour', {
+  easing: 'easeInOut'
+});
+
+viewer.setCamera(sampleCameraPath(cameraPaths.get('review-tour'), 1));
+```
+
+`ViewerCameraPathStore` stores named paths with normalized keyframes, metadata, active path state, import/export, and change events. `sampleCameraPath(...)` interpolates numeric camera fields and vector fields such as `position`, `target`, and `up`; unsupported fields are carried from the current or next keyframe. Segment easing supports `linear`, `easeIn`, `easeOut`, and `easeInOut`. Sessions expose the same capability through `session.cameraPaths`, `session.saveCameraPath(...)`, `session.appendCameraPath(...)`, and `session.applyCameraPath(...)`, with optional history capture through the editor.
+
+`createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindCameraPathStore(...)`, `bindSelectionStore(...)`, `bindAnnotationStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
 
 ## Events
 
@@ -902,6 +937,7 @@ import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { SPARK_SPLAT_EXTENSIONS, createSplatLoadPlan, getSplatAssetProfile } from '@web3dgs/core/assets';
 import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
+import { createViewerCameraPathStore } from '@web3dgs/core/camera-paths';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
@@ -923,7 +959,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, browser history calls, and styling. Renderer lifecycle, loading, format detection, asset profiling, renderer recommendation, metrics, history, editor commands, share-state encoding, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, browser history calls, and styling. Renderer lifecycle, loading, format detection, asset profiling, renderer recommendation, metrics, history, editor commands, share-state encoding, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, camera paths, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 

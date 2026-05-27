@@ -127,6 +127,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(exported.version, 1);
   assert.equal(exported.annotations.activeId, 'center-note');
   assert.equal(exported.assets.activeId, 'city');
+  assert.equal(exported.cameraPaths.activeId, null);
   assert.equal(exported.measurements.measurements[0].id, 'width');
   assert.equal(exported.presets.presets[0].id, 'hero');
   assert.equal(session.getState().history.canUndo, false);
@@ -134,6 +135,7 @@ test('viewer session creates editor, interaction, and portable stores', () => {
   assert.equal(session.getState().overlays.length, 2);
   assert.equal(session.getState().tools.activeTool, 'inspect');
   assert.equal(session.getState().commands.length > 0, true);
+  assert.equal(session.getState().cameraPaths.length, 0);
   assert.deepEqual(changes, ['save-preset']);
   assert.equal(hubChanges.includes('interaction:annotate-point'), true);
   assert.equal(hubChanges.includes('annotations:set'), true);
@@ -200,6 +202,10 @@ test('viewer session imports full workspace state and applies viewer snapshot', 
     id: 'city',
     url: '/assets/city.rad'
   });
+  source.saveCameraPath({
+    id: 'camera-tour',
+    name: 'Camera tour'
+  });
   source.savePreset({
     id: 'hero'
   });
@@ -228,6 +234,7 @@ test('viewer session imports full workspace state and applies viewer snapshot', 
   assert.equal(target.measurements.get('distance').id, 'distance');
   assert.equal(target.selections.getState().activeId, 'selection');
   assert.equal(target.assets.getActive().id, 'city');
+  assert.equal(target.cameraPaths.getActive().id, 'camera-tour');
   assert.equal(target.presets.has('hero'), true);
   assert.equal(targetViewer.applied.length, 1);
   assert.equal(targetViewer.applied[0].options.load, true);
@@ -245,6 +252,7 @@ test('viewer session binds storage and can dispose persistence listeners', () =>
     storageKeys: {
       annotations: 'notes',
       assets: 'library',
+      cameraPaths: 'tours',
       measurements: 'measures'
     }
   });
@@ -263,9 +271,13 @@ test('viewer session binds storage and can dispose persistence listeners', () =>
     id: 'city',
     url: '/assets/city.rad'
   });
+  session.saveCameraPath({
+    id: 'tour'
+  });
 
   assert.equal(JSON.parse(memory.getItem('session:notes')).activeId, 'note');
   assert.equal(JSON.parse(memory.getItem('session:library')).activeId, 'city');
+  assert.equal(JSON.parse(memory.getItem('session:tours')).activeId, 'tour');
   assert.equal(JSON.parse(memory.getItem('session:measures')).measurements[0].id, 'distance');
 
   const restored = createViewerSession(createViewer(), {
@@ -273,12 +285,14 @@ test('viewer session binds storage and can dispose persistence listeners', () =>
     storageKeys: {
       annotations: 'notes',
       assets: 'library',
+      cameraPaths: 'tours',
       measurements: 'measures'
     }
   });
 
   assert.equal(restored.annotations.getState().activeId, 'note');
   assert.equal(restored.assets.getActive().id, 'city');
+  assert.equal(restored.cameraPaths.getActive().id, 'tour');
   assert.equal(restored.measurements.get('distance').id, 'distance');
 
   const dispose = restored.bindStorage(storage, {
@@ -307,6 +321,34 @@ test('viewer session applies presets through the viewer and captures history', a
   assert.equal(viewer.applied[0].options.load, false);
   assert.deepEqual(viewer.getCamera().position, [0, 10, 10]);
   assert.equal(session.getState().history.canUndo, true);
+});
+
+test('viewer session saves, appends, and applies camera paths through the editor', () => {
+  const viewer = createViewer();
+  const session = createViewerSession(viewer);
+  const changes = [];
+  session.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  const path = session.saveCameraPath({
+    id: 'tour'
+  });
+  session.editor.setCamera({
+    fov: 45,
+    position: [6, 2, 0],
+    target: [0, 0, 0]
+  });
+  session.appendCameraPath('tour', {
+    duration: 4
+  });
+  session.applyCameraPath('tour', 2, {
+    capture: false
+  });
+
+  assert.equal(path.id, 'tour');
+  assert.equal(session.cameraPaths.get('tour').keyframes.length, 2);
+  assert.equal(viewer.getCamera().position[0], 3);
+  assert.equal(session.getState().history.canUndo, true);
+  assert.deepEqual(changes, ['save-camera-path', 'append-camera-path', 'apply-camera-path']);
 });
 
 test('viewer session loads planned inputs through the editor', async () => {

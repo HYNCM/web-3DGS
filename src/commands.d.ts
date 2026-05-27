@@ -1,4 +1,5 @@
 import type { SplatLoadPlan } from './assets.js';
+import type { CameraStateLike } from './camera-paths.js';
 import type { ViewerPreset } from './presets.js';
 import type { ViewerSessionController, ViewerSessionExport, ViewerSessionSnapshot } from './session.js';
 import type { ViewerStateHistorySnapshot } from './state-history.js';
@@ -54,6 +55,7 @@ export type ViewerCommandInputBindingOptions = {
 
 export type ViewerCommandResult<TState = unknown> =
   | SplatLoadPlan
+  | CameraStateLike
   | ViewerPreset<TState>
   | ViewerSessionExport<TState>
   | ViewerSessionSnapshot<TState>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createViewerAnnotationStore } from '../src/annotations.js';
 import { createViewerAssetCatalog } from '../src/catalog.js';
+import { createViewerCameraPathStore } from '../src/camera-paths.js';
 import { createViewerMeasurementStore } from '../src/measurements.js';
 import { createViewerPresetStore } from '../src/presets.js';
 import { createViewerSelectionStore } from '../src/selections.js';
@@ -183,6 +184,40 @@ test('viewer json storage binds asset catalogs and persists active assets', () =
   dispose();
   catalog.clear();
   assert.equal(JSON.parse(memory.getItem('web3dgs:assets')).activeId, 'city');
+});
+
+test('viewer json storage binds camera path stores and persists active paths', () => {
+  const memory = createMemoryStorage();
+  const storage = createViewerJsonStorage({
+    prefix: 'web3dgs:',
+    storage: memory
+  });
+  const store = createViewerCameraPathStore();
+  const dispose = storage.bindCameraPathStore(store);
+
+  store.set({
+    id: 'tour',
+    keyframes: [{
+      camera: {
+        fov: 60,
+        position: [0, 2, 5],
+        target: [0, 0, 0]
+      },
+      time: 0
+    }]
+  });
+
+  const saved = JSON.parse(memory.getItem('web3dgs:camera-paths'));
+  assert.equal(saved.activeId, 'tour');
+  assert.equal(saved.paths[0].keyframes.length, 1);
+
+  const nextStore = createViewerCameraPathStore();
+  storage.bindStore(nextStore, 'camera-paths');
+  assert.equal(nextStore.getActive().id, 'tour');
+
+  dispose();
+  store.clear();
+  assert.equal(JSON.parse(memory.getItem('web3dgs:camera-paths')).activeId, 'tour');
 });
 
 test('viewer json storage requires an adapter outside browser storage', () => {

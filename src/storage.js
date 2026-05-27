@@ -119,6 +119,10 @@ export class ViewerJsonStorage {
   bindAssetCatalog(store, key = 'assets') {
     return this.bindStore(store, key);
   }
+
+  bindCameraPathStore(store, key = 'camera-paths') {
+    return this.bindStore(store, key);
+  }
 }
 
 export function createViewerJsonStorage(options) {

@@ -1,5 +1,6 @@
 import { createViewerAnnotationStore } from './annotations.js';
 import { createViewerAssetCatalog } from './catalog.js';
+import { createViewerCameraPathStore } from './camera-paths.js';
 import { createViewerCommandController } from './commands.js';
 import { createViewerEditor } from './editor.js';
 import { createViewerInteractionController } from './interactions.js';
@@ -58,6 +59,7 @@ export class ViewerSessionController extends EventTarget {
   constructor(viewer, {
     annotationStore,
     assetCatalog,
+    cameraPathStore,
     commandController,
     commandOptions,
     editor,
@@ -86,6 +88,7 @@ export class ViewerSessionController extends EventTarget {
     this.viewer = viewer;
     this.annotations = annotationStore ?? createViewerAnnotationStore();
     this.assets = assetCatalog ?? createViewerAssetCatalog();
+    this.cameraPaths = cameraPathStore ?? createViewerCameraPathStore();
     this.measurements = measurementStore ?? createViewerMeasurementStore();
     this.presets = presetStore ?? createViewerPresetStore();
     this.selections = selectionStore ?? createViewerSelectionStore();
@@ -107,6 +110,7 @@ export class ViewerSessionController extends EventTarget {
     this.storageKeys = {
       annotations: 'annotations',
       assets: 'assets',
+      cameraPaths: 'camera-paths',
       measurements: 'measurements',
       presets: 'presets',
       selections: 'selections',
@@ -130,6 +134,7 @@ export class ViewerSessionController extends EventTarget {
 
     bindIfAvailable(this.storage, this.presets, this.storageKeys.presets, activeDisposers);
     bindIfAvailable(this.storage, this.assets, this.storageKeys.assets, activeDisposers);
+    bindIfAvailable(this.storage, this.cameraPaths, this.storageKeys.cameraPaths, activeDisposers);
     bindIfAvailable(this.storage, this.selections, this.storageKeys.selections, activeDisposers);
     bindIfAvailable(this.storage, this.annotations, this.storageKeys.annotations, activeDisposers);
     bindIfAvailable(this.storage, this.measurements, this.storageKeys.measurements, activeDisposers);
@@ -160,6 +165,7 @@ export class ViewerSessionController extends EventTarget {
     return {
       annotations: this.annotations.getState(),
       assets: this.assets.getState(),
+      cameraPaths: this.cameraPaths.getState(),
       commands: this.commands.getState(),
       history: this.editor.getHistoryState(),
       load: this.loadState?.getState() ?? null,
@@ -177,6 +183,7 @@ export class ViewerSessionController extends EventTarget {
     return {
       annotations: this.annotations.export(),
       assets: this.assets.export(),
+      cameraPaths: this.cameraPaths.export(),
       measurements: this.measurements.export(),
       presets: this.presets.export(),
       selections: this.selections.export(),
@@ -196,6 +203,10 @@ export class ViewerSessionController extends EventTarget {
 
     if (data.assets) {
       this.assets.import(data.assets, { replace });
+    }
+
+    if (data.cameraPaths) {
+      this.cameraPaths.import(data.cameraPaths, { replace });
     }
 
     if (data.selections) {
@@ -257,6 +268,29 @@ export class ViewerSessionController extends EventTarget {
     const plan = await this.assets.loadActive(this.editor, options);
     this.emitChange('load-asset', { id, plan });
     return plan;
+  }
+
+  saveCameraPath(options) {
+    const path = this.cameraPaths.saveFrom(this.viewer, options);
+    this.emitChange('save-camera-path', { id: path.id });
+    return path;
+  }
+
+  appendCameraPath(id = this.cameraPaths.activeId, options) {
+    const path = this.cameraPaths.appendFrom(this.viewer, id, options);
+    this.emitChange('append-camera-path', { id: path.id });
+    return path;
+  }
+
+  applyCameraPath(id = this.cameraPaths.activeId, time = 0, {
+    capture = true,
+    command = 'apply-camera-path',
+    ...sampleOptions
+  } = {}) {
+    const camera = this.cameraPaths.sample(id, time, sampleOptions);
+    const result = this.editor.setCamera(camera, { capture, command });
+    this.emitChange('apply-camera-path', { camera, id, time });
+    return result;
   }
 
   emitChange(action, detail = {}) {

@@ -120,6 +120,10 @@ function hasActiveAsset(session) {
   return !!session.assets?.activeId;
 }
 
+function hasActiveCameraPath(session) {
+  return !!session.cameraPaths?.activeId;
+}
+
 function assertSession(session) {
   if (!session || typeof session.getState !== 'function') {
     throw new Error('ViewerCommandController requires a session with getState().');
@@ -240,6 +244,19 @@ export const DEFAULT_VIEWER_COMMANDS = [
       const { id, loadOptions } = getLoadAssetOptions(options);
       return session.loadAsset(id ?? session.assets.activeId, loadOptions);
     }
+  },
+  {
+    disabledReason: 'No active camera path',
+    enabled: hasActiveCameraPath,
+    group: 'camera',
+    id: 'apply-active-camera-path',
+    label: 'Apply Camera Path',
+    order: 55,
+    run: (session, options = {}) => session.applyCameraPath(
+      options.id ?? session.cameraPaths.activeId,
+      options.time ?? 0,
+      options
+    )
   },
   {
     disabledReason: 'No pending tool gesture',

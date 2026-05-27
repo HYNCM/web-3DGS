@@ -17,6 +17,7 @@ test('package root exposes stable library entry points', async () => {
     'VIEWER_SHARE_PARAM',
     'ViewerAnnotationStore',
     'ViewerAssetCatalog',
+    'ViewerCameraPathStore',
     'ViewerCommandController',
     'ViewerCommandInputBinding',
     'ViewerEditorController',
@@ -34,6 +35,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerToolInputBinding',
     'ViewerToolbarController',
     'WEB3DGS_ASSET_PROFILES',
+    'WEB3DGS_CAMERA_EASINGS',
     'WEB3DGS_QUALITY_PROFILES',
     'WEB3DGS_RENDERERS',
     'addVector3',
@@ -47,6 +49,7 @@ test('package root exposes stable library entry points', async () => {
     'createSplatLoadPlan',
     'createViewerAnnotationStore',
     'createViewerAssetCatalog',
+    'createViewerCameraPathStore',
     'createViewerCapabilityReport',
     'createViewerCommandController',
     'createViewerCommandInputBinding',
@@ -79,6 +82,7 @@ test('package root exposes stable library entry points', async () => {
     'formatSplatBudget',
     'getAssetNameFromUrl',
     'getBoundsRadius',
+    'getCameraPathDuration',
     'getDistance',
     'getFileExtension',
     'getFrameCamera',
@@ -91,6 +95,7 @@ test('package root exposes stable library entry points', async () => {
     'getTransformedBounds',
     'getVectorLength',
     'hasViewerShareState',
+    'interpolateCameraState',
     'intersectRayPlane',
     'invertQuaternion',
     'isPlayCanvasStreamingManifest',
@@ -100,6 +105,7 @@ test('package root exposes stable library entry points', async () => {
     'multiplyQuaternions',
     'multiplyVector3',
     'normalizeBounds',
+    'normalizeCameraPath',
     'normalizeEuler',
     'normalizeQuaternion',
     'normalizeVector3',
@@ -113,6 +119,7 @@ test('package root exposes stable library entry points', async () => {
     'removeViewerShareState',
     'rotateEuler',
     'rotateQuaternionByEuler',
+    'sampleCameraPath',
     'sanitizeAssetUrl',
     'scaleVector3',
     'subtractVector3'
@@ -125,6 +132,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const stateHistory = await import('@web3dgs/core/state-history');
   const editor = await import('@web3dgs/core/editor');
   const annotations = await import('@web3dgs/core/annotations');
+  const cameraPaths = await import('@web3dgs/core/camera-paths');
   const catalog = await import('@web3dgs/core/catalog');
   const commands = await import('@web3dgs/core/commands');
   const capabilities = await import('@web3dgs/core/capabilities');
@@ -177,6 +185,16 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.deepEqual(Object.keys(catalog).sort(), [
     'ViewerAssetCatalog',
     'createViewerAssetCatalog'
+  ]);
+
+  assert.deepEqual(Object.keys(cameraPaths).sort(), [
+    'ViewerCameraPathStore',
+    'WEB3DGS_CAMERA_EASINGS',
+    'createViewerCameraPathStore',
+    'getCameraPathDuration',
+    'interpolateCameraState',
+    'normalizeCameraPath',
+    'sampleCameraPath'
   ]);
 
   assert.deepEqual(Object.keys(commands).sort(), [
@@ -335,6 +353,8 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof stateHistory.createViewerStateHistory, 'function');
   assert.equal(typeof editor.createViewerEditor, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
+  assert.equal(typeof cameraPaths.createViewerCameraPathStore, 'function');
+  assert.equal(typeof cameraPaths.sampleCameraPath, 'function');
   assert.equal(typeof catalog.createViewerAssetCatalog, 'function');
   assert.equal(typeof commands.createViewerCommandController, 'function');
   assert.equal(typeof commands.createViewerCommandInputBinding, 'function');
