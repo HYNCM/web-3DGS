@@ -792,6 +792,7 @@ test('viewer transform handle model normalizes groups and active state', () => {
       {
         axis: 'uniform',
         disabled: true,
+        disabledReason: 'Selection is locked',
         group: 'scale',
         id: 'custom-scale',
         label: 'Scale Custom',
@@ -819,8 +820,10 @@ test('viewer transform handle model normalizes groups and active state', () => {
   assert.equal(model.handles[0].active, true);
   assert.equal(model.handles[0].ariaPressed, true);
   assert.equal(model.handles[0].disabled, true);
+  assert.equal(model.handles[0].disabledReason, 'Selection is locked');
   assert.equal(model.handles[0].hovered, false);
   assert.equal(model.handles[1].active, false);
+  assert.equal(model.handles[1].disabledReason, null);
   assert.equal(model.handles[1].hovered, true);
 
   assert.throws(
@@ -992,16 +995,23 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.equal(controller.updateHoveredHandleFromPointer([40, 40], { radius: 1, size: 2 }), null);
   assert.equal(controller.getModel().hoveredHandleId, null);
   controller.setHoveredHandleId('custom-y');
-  const disabledModel = controller.setHandleDisabled('custom-y');
+  const disabledModel = controller.setHandleDisabled('custom-y', true, 'Selection is locked');
   assert.equal(disabledModel.handles[0].disabled, true);
+  assert.equal(disabledModel.handles[0].disabledReason, 'Selection is locked');
   assert.equal(disabledModel.hoveredHandleId, null);
   assert.equal(controller.hitTest([0, 20], { radius: 1, size: 2 }), null);
   assert.equal(
     controller.hitTest([0, 20], { includeDisabled: true, radius: 1, size: 2 }).handleId,
     'custom-y'
   );
+  assert.equal(
+    controller.hitTest([0, 20], { includeDisabled: true, radius: 1, size: 2 }).handle.disabledReason,
+    'Selection is locked'
+  );
   assert.throws(() => controller.setHandleDisabled('missing'), /not found/);
-  assert.equal(controller.setHandleDisabled('custom-y', false).handles[0].disabled, false);
+  const enabledModel = controller.setHandleDisabled('custom-y', false);
+  assert.equal(enabledModel.handles[0].disabled, false);
+  assert.equal(enabledModel.handles[0].disabledReason, null);
 
   const binding = controller.bindInput(target, {
     pointerOptions: (_event, action) => action === 'pointer-down'

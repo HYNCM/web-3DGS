@@ -287,6 +287,15 @@ function normalizeOptionalHandleId(id) {
     : `${id}`.trim() || null;
 }
 
+function normalizeOptionalText(value) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  const text = `${value}`.trim();
+  return text || null;
+}
+
 function findTargetAttribute(target, attribute, boundary) {
   if (!attribute) {
     return null;
@@ -346,6 +355,7 @@ function normalizeTransformHandleItem(handle, index) {
   return freezeTransformHandle({
     ...resolved,
     disabled: !!resolved.disabled,
+    disabledReason: resolved.disabled ? normalizeOptionalText(resolved.disabledReason) : null,
     group: `${resolved.group ?? resolved.mode}`.trim() || resolved.mode,
     id,
     label: `${resolved.label ?? id}`.trim() || id,
@@ -1661,6 +1671,7 @@ export function createViewerTransformHandleModel({
       active,
       ariaPressed: active,
       disabled: !!handle.disabled,
+      disabledReason: handle.disabled ? normalizeOptionalText(handle.disabledReason) : null,
       hovered
     };
   });
@@ -1821,7 +1832,7 @@ export class ViewerTransformHandleController extends EventTarget {
     return this.handles.find((handle) => handle.id === normalizedId) ?? null;
   }
 
-  setHandleDisabled(handleId, disabled = true) {
+  setHandleDisabled(handleId, disabled = true, reason = null) {
     const normalizedId = normalizeOptionalHandleId(handleId);
 
     if (!normalizedId) {
@@ -1835,9 +1846,14 @@ export class ViewerTransformHandleController extends EventTarget {
     }
 
     const nextDisabled = !!disabled;
+    const disabledReason = nextDisabled ? normalizeOptionalText(reason) : null;
     const shouldClearHover = nextDisabled && this.hoveredHandleId === normalizedId;
 
-    if (handle.disabled === nextDisabled && !shouldClearHover) {
+    if (
+      handle.disabled === nextDisabled
+      && normalizeOptionalText(handle.disabledReason) === disabledReason
+      && !shouldClearHover
+    ) {
       return this.getModel();
     }
 
@@ -1845,7 +1861,8 @@ export class ViewerTransformHandleController extends EventTarget {
       item.id === normalizedId
         ? {
             ...cloneTransformHandle(item),
-            disabled: nextDisabled
+            disabled: nextDisabled,
+            disabledReason
           }
         : item
     )));
@@ -1856,6 +1873,7 @@ export class ViewerTransformHandleController extends EventTarget {
 
     this.emitChange('handle-disabled', {
       disabled: nextDisabled,
+      disabledReason,
       handleId: normalizedId
     });
     return this.getModel();

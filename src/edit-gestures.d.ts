@@ -21,6 +21,7 @@ export type ViewerTransformGestureHandle = {
   capture?: boolean;
   degreesPerUnit?: number;
   disabled?: boolean;
+  disabledReason?: string | null;
   direction?: Vector3;
   group?: string;
   id: string;
@@ -41,6 +42,7 @@ export type ViewerTransformHandleModelItem = ViewerTransformGestureHandle & {
   active: boolean;
   ariaPressed: boolean;
   disabled: boolean;
+  disabledReason: string | null;
   group: string;
   hovered: boolean;
   label: string;
@@ -447,7 +449,7 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   getModel(): ViewerTransformHandleModel;
   hitTest(pointer: PointerLike, options?: ViewerTransformHandleControllerHitTestOptions): ViewerTransformHandleScreenHit | null;
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
-  setHandleDisabled(handleId: string, disabled?: boolean): ViewerTransformHandleModel;
+  setHandleDisabled(handleId: string, disabled?: boolean, reason?: string | null): ViewerTransformHandleModel;
   setHoveredHandleId(handleId?: string | null): ViewerTransformHandleModel;
   setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
   updateHoveredHandleFromPointer(
