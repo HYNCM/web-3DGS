@@ -139,6 +139,10 @@ test('viewer command controller exposes default workspace commands', () => {
     'redo',
     'save-preset',
     'frame-active-selection',
+    'nudge-model',
+    'rotate-model',
+    'scale-model',
+    'nudge-camera',
     'load-active-asset',
     'apply-active-camera-path',
     'play-active-camera-path',
@@ -150,6 +154,59 @@ test('viewer command controller exposes default workspace commands', () => {
   assert.equal(commands.find((command) => command.id === 'save-preset').enabled, true);
   assert.equal(commands.find((command) => command.id === 'export-session').group, 'workspace');
   assert.equal(session.getState().commands.length, DEFAULT_VIEWER_COMMANDS.length);
+});
+
+test('viewer command controller runs snap-aware edit commands', () => {
+  const viewer = createViewer({
+    camera: {
+      fov: 60,
+      position: [0, 2, 5],
+      target: [0, 0, 0]
+    },
+    renderer: 'test',
+    transform: {
+      euler: [0, 0, 0],
+      position: [0, 0, 0],
+      scale: [1, 1, 1]
+    },
+    version: 1
+  });
+  const session = createViewerSession(viewer, {
+    editorOptions: {
+      snapping: {
+        cameraStep: 0.5,
+        positionStep: 0.25,
+        rotationStep: 15,
+        scaleStep: 0.25
+      }
+    }
+  });
+
+  session.commands.run('nudge-model', { snap: true });
+  session.commands.run('rotate-model', { snap: true });
+  session.commands.run('scale-model', { snap: true });
+  session.commands.run('nudge-camera', { snap: true });
+
+  assert.deepEqual(viewer.getTransform(), {
+    euler: [0, 15, 0],
+    position: [0.25, 0, 0],
+    scale: [1.25, 1.25, 1.25]
+  });
+  assert.deepEqual(viewer.getCamera(), {
+    fov: 60,
+    position: [0, 2, 4.5],
+    target: [0, 0, -0.5]
+  });
+
+  session.commands.run('nudge-model', {
+    amount: 0.5,
+    axis: 'z',
+    direction: -1,
+    snap: true
+  });
+
+  assert.deepEqual(viewer.getTransform().position, [0.25, 0, -0.5]);
+  assert.equal(session.commands.canRun('undo'), true);
 });
 
 test('viewer command controller runs built-in commands and updates availability', async () => {

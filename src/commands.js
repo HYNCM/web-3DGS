@@ -124,6 +124,10 @@ function hasActiveCameraPath(session) {
   return !!session.cameraPaths?.activeId;
 }
 
+function hasEditorMethod(methodName) {
+  return (session) => typeof session.editor?.[methodName] === 'function';
+}
+
 function assertSession(session) {
   if (!session || typeof session.getState !== 'function') {
     throw new Error('ViewerCommandController requires a session with getState().');
@@ -187,6 +191,95 @@ function getLoadAssetOptions(options = {}) {
   };
 }
 
+function getEditorCommandOptions(options = {}, command) {
+  return {
+    capture: options.capture,
+    command: options.command ?? command,
+    snap: options.snap
+  };
+}
+
+function normalizeNumber(value, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function normalizeDirection(direction = 1) {
+  return normalizeNumber(direction, 1) < 0 ? -1 : 1;
+}
+
+function normalizeAxis(axis = 'x') {
+  const normalized = `${axis ?? 'x'}`.trim().toLowerCase();
+  return ['x', 'y', 'z'].includes(normalized) ? normalized : 'x';
+}
+
+function getAxisIndex(axis) {
+  return { x: 0, y: 1, z: 2 }[normalizeAxis(axis)];
+}
+
+function getAxisVector(axis, amount) {
+  const vector = [0, 0, 0];
+  vector[getAxisIndex(axis)] = amount;
+  return vector;
+}
+
+function getPositiveStep(step, axis, fallback) {
+  if (Array.isArray(step)) {
+    return getPositiveStep(step[getAxisIndex(axis)], axis, fallback);
+  }
+
+  const number = Number(step);
+  return Number.isFinite(number) && number > 0 ? number : fallback;
+}
+
+function getSnappingState(session) {
+  return session.editor?.getSnappingState?.() ?? session.getState?.().snapping ?? null;
+}
+
+function getNudgeDelta(session, options = {}, {
+  axis = 'x',
+  direction = 1,
+  stepKey = 'positionStep',
+  fallback = 0.1
+} = {}) {
+  if (Array.isArray(options.delta)) {
+    return options.delta;
+  }
+
+  const resolvedAxis = normalizeAxis(options.axis ?? axis);
+  const snapping = getSnappingState(session);
+  const defaultAmount = getPositiveStep(snapping?.[stepKey] ?? snapping?.step, resolvedAxis, fallback);
+  const amount = normalizeNumber(options.amount, defaultAmount) * normalizeDirection(options.direction ?? direction);
+  return getAxisVector(resolvedAxis, amount);
+}
+
+function getRotationDelta(session, options = {}) {
+  if (Array.isArray(options.deltaEuler)) {
+    return options.deltaEuler;
+  }
+
+  const axis = normalizeAxis(options.axis ?? 'y');
+  const snapping = getSnappingState(session);
+  const defaultAmount = getPositiveStep(snapping?.rotationStep, axis, 5);
+  const amount = normalizeNumber(options.amount, defaultAmount) * normalizeDirection(options.direction);
+  return getAxisVector(axis, amount);
+}
+
+function getScaleFactor(session, options = {}) {
+  if (Array.isArray(options.factor)) {
+    return options.factor;
+  }
+
+  if (options.factor !== undefined) {
+    return normalizeNumber(options.factor, 1);
+  }
+
+  const snapping = getSnappingState(session);
+  const amount = getPositiveStep(snapping?.scaleStep, 'x', 0.1);
+  const factor = 1 + amount;
+  return normalizeDirection(options.direction) < 0 ? 1 / factor : factor;
+}
+
 function normalizeError(error) {
   return {
     message: error?.message ?? `${error}`,
@@ -232,6 +325,59 @@ export const DEFAULT_VIEWER_COMMANDS = [
     order: 40,
     run: (session, options) => session.selections.frameActive(session.editor, options),
     shortcut: 'f'
+  },
+  {
+    disabledReason: 'No editor translate command',
+    enabled: hasEditorMethod('translate'),
+    group: 'edit',
+    id: 'nudge-model',
+    label: 'Nudge Model',
+    order: 42,
+    run: (session, options = {}) => session.editor.translate(
+      getNudgeDelta(session, options),
+      getEditorCommandOptions(options, 'nudge-model')
+    )
+  },
+  {
+    disabledReason: 'No editor rotation command',
+    enabled: hasEditorMethod('rotateEuler'),
+    group: 'edit',
+    id: 'rotate-model',
+    label: 'Rotate Model',
+    order: 43,
+    run: (session, options = {}) => session.editor.rotateEuler(
+      getRotationDelta(session, options),
+      getEditorCommandOptions(options, 'rotate-model')
+    )
+  },
+  {
+    disabledReason: 'No editor scale command',
+    enabled: hasEditorMethod('scaleBy'),
+    group: 'edit',
+    id: 'scale-model',
+    label: 'Scale Model',
+    order: 44,
+    run: (session, options = {}) => session.editor.scaleBy(
+      getScaleFactor(session, options),
+      getEditorCommandOptions(options, 'scale-model')
+    )
+  },
+  {
+    disabledReason: 'No editor camera command',
+    enabled: hasEditorMethod('moveCamera'),
+    group: 'camera',
+    id: 'nudge-camera',
+    label: 'Nudge Camera',
+    order: 45,
+    run: (session, options = {}) => session.editor.moveCamera(
+      getNudgeDelta(session, options, {
+        axis: 'z',
+        direction: -1,
+        stepKey: 'cameraStep',
+        fallback: 0.25
+      }),
+      getEditorCommandOptions(options, 'nudge-camera')
+    )
   },
   {
     disabledReason: 'No active asset',

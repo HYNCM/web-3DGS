@@ -428,10 +428,12 @@ commands.addEventListener('change', (event) => {
 await commands.run('load-active-asset');
 commands.run('save-preset', { id: 'hero', name: 'Hero view' });
 commands.run('frame-active-selection', { capture: false });
+commands.run('nudge-model', { axis: 'x', snap: true });
+commands.run('rotate-model', { amount: 15, snap: true });
 commandKeys.dispose();
 ```
 
-The command controller turns common workspace actions into a framework-friendly command model for menus, command palettes, and shortcuts. Built-in commands cover undo, redo, save view, frame active selection, load active asset, cancel pending tool gestures, and export session. Commands report enabled/disabled state from the live session and emit `before-run`, `run`, and `error` events, so host UIs can show available actions without duplicating editor, tool, and Store checks. `createViewerCommandInputBinding(...)` is the optional keyboard adapter for command shortcuts such as `mod+z`, `mod+s`, `f`, and `escape`; it skips editable targets and refreshes as command availability changes.
+The command controller turns common workspace actions into a framework-friendly command model for menus, command palettes, and shortcuts. Built-in commands cover undo, redo, save view, frame active selection, snap-aware model nudge/rotate/scale, camera nudge, load active asset, cancel pending tool gestures, and export session. Commands report enabled/disabled state from the live session and emit `before-run`, `run`, and `error` events, so host UIs can show available actions without duplicating editor, tool, and Store checks. `createViewerCommandInputBinding(...)` is the optional keyboard adapter for command shortcuts such as `mod+z`, `mod+s`, `f`, and `escape`; it skips editable targets and refreshes as command availability changes.
 
 ## Viewer Overlays
 
