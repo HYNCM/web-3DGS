@@ -38,6 +38,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerToolController',
     'ViewerToolInputBinding',
     'ViewerToolbarController',
+    'ViewerTransformDragController',
     'ViewerViewSyncController',
     'WEB3DGS_ASSET_PROFILES',
     'WEB3DGS_CAMERA_EASINGS',
@@ -79,6 +80,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerToolInputBinding',
     'createViewerToolbarController',
     'createViewerToolbarModel',
+    'createViewerTransformDragController',
     'createViewerViewSyncController',
     'decodeViewerShareState',
     'degreesToRadians',
@@ -144,6 +146,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const stateHistory = await import('@web3dgs/core/state-history');
   const snapping = await import('@web3dgs/core/snapping');
   const editor = await import('@web3dgs/core/editor');
+  const editGestures = await import('@web3dgs/core/edit-gestures');
   const annotations = await import('@web3dgs/core/annotations');
   const cameraPaths = await import('@web3dgs/core/camera-paths');
   const catalog = await import('@web3dgs/core/catalog');
@@ -200,6 +203,11 @@ test('subpath exports expose focused API surfaces', async () => {
     'ViewerEditorController',
     'ViewerEditorEditSession',
     'createViewerEditor'
+  ]);
+
+  assert.deepEqual(Object.keys(editGestures).sort(), [
+    'ViewerTransformDragController',
+    'createViewerTransformDragController'
   ]);
 
   assert.deepEqual(Object.keys(annotations).sort(), [
@@ -394,6 +402,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editor.ViewerEditorEditSession, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapping, 'function');
   assert.equal(typeof editor.ViewerEditorController.prototype.setSnapEnabled, 'function');
+  assert.equal(typeof editGestures.createViewerTransformDragController, 'function');
   assert.equal(typeof annotations.createViewerAnnotationStore, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathPlayer, 'function');
   assert.equal(typeof cameraPaths.createViewerCameraPathStore, 'function');

@@ -18,6 +18,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
 - `src/events.js`: framework-agnostic session event hub for child controllers and viewer lifecycle events.
 - `src/interactions.js`: pointer-to-ray, plane projection, and Store bridge helpers for tool UIs.
+- `src/edit-gestures.js`: reusable transform drag gestures layered on interaction projection and editor sessions.
 - `src/load-state.js`: load, progress, metrics, and error state controller for viewer status UI.
 - `src/measurements.js`: renderer-agnostic distance, polyline, and bounds measurements.
 - `src/presets.js`: named viewer state presets for saved views and app sessions.
@@ -250,6 +251,26 @@ await editor.redo();
 ```
 
 The controller expects the viewer to expose the shared editing surface: `getState()`, `applyState()`, `getTransform()`, `setTransform()`, `getCamera()`, `setCamera()`, and `setOptions()`. Both bundled viewers implement that surface, plus `load()`, `loadUrl()`, `loadFile()`, and `reload()` for load-aware commands. `loadInput(...)` accepts a URL or `File`, calls the shared load planner, applies recommended viewer options, loads the planned source, returns the plan, and captures the load in history. `setRotation()` and `rotateEuler()` accept editor-friendly Euler degrees and adapt to PlayCanvas `euler` or Spark `quaternion` transform state. Pass `{ capture: false }` to command methods for transient drags or slider previews that should not create a history entry until the interaction is committed. Pass `{ snap: true }` or snap override options to transform and camera command methods when editor-level snapping is configured. `transaction(label, action)` and `batch(label, action)` keep command events visible while deferring history capture until the outer transaction completes, producing one undo entry for multi-step edits. They group history; they do not automatically roll back viewer mutations if the action throws. Use `beginEditSession(label)` or `createEditSession(label)` for gesture-style edits that need rollback: `preview((editor) => editor.translate(delta, { snap: true }))` applies transient updates without history, `commit()` captures one undo entry, and `cancel()` applies the initial viewer state without capturing. `getEditSessionState()` and `session.getState().editSession` expose active gesture state to framework UIs. Undo/redo uses `{ load: true }` automatically when the target history state has a different URL-backed asset.
+
+## Edit Gestures
+
+Use edit gesture controllers when an application wants reusable transform handles without owning projection, preview, history, and snapping policy:
+
+```js
+import { createViewerTransformDragController } from '@web3dgs/core/edit-gestures';
+
+const transformDrag = createViewerTransformDragController(editor, interaction, {
+  axis: 'x',
+  label: 'drag-model-x',
+  snap: true
+});
+
+transformDrag.start(pointerDownEvent);
+transformDrag.move(pointerMoveEvent);
+transformDrag.commit();
+```
+
+`ViewerTransformDragController` expects a `ViewerEditorController` and `ViewerInteractionController`. `start(pointer)` projects the pointer onto the configured interaction plane, captures the current model position, and opens an editor edit session. `move(pointer)` projects the next pointer, computes a world-space delta, applies optional `axis` constraints (`x`, `y`, `z`, or a vector mask), and previews `setTransform({ position })` without history capture. `commit()` captures one undo entry; `cancel()` restores the starting viewer state. `dispose({ cancel: false })` keeps the current preview without adding history and closes the edit session.
 
 ## Snapping
 

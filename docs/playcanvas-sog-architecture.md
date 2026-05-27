@@ -78,6 +78,10 @@ sliders can preview renderer-agnostic edits without history churn, then commit
 one undo entry or cancel back to the captured starting state. Session snapshots
 and built-in commands expose active edit-session state so framework UIs can wire
 menus and Escape handling without knowing the gesture implementation.
+`ViewerTransformDragController` composes editor sessions with interaction
+projection for reusable transform handles: host apps provide DOM pointer events
+and visuals, while the library owns world-space deltas, snapping, rollback, and
+history capture.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so

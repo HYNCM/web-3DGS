@@ -4,6 +4,7 @@ export * from './spark-viewer.js';
 export * from './state-history.js';
 export * from './snapping.js';
 export * from './editor.js';
+export * from './edit-gestures.js';
 export * from './bounds.js';
 export * from './presets.js';
 export * from './storage.js';

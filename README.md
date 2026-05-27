@@ -217,6 +217,30 @@ await editor.redo();
 
 The editor controller wraps a viewer plus a history stack. It provides renderer-agnostic commands for common transform, camera, option, load, and state edits, while keeping undo/redo behavior reusable for production toolbars and inspectors. `transaction(...)` and its `batch(...)` alias group multiple commands into one history entry, which is useful for inspector forms and scripted setup steps. `beginEditSession(...)` supports UI gestures such as transform gizmos and sliders: preview updates stay out of history, `commit()` captures one undo entry, and `cancel()` restores the pre-gesture viewer state. Sessions expose the active edit session state so command palettes and shortcut bindings can enable commit/cancel actions during a gesture. `loadInput(...)` accepts a URL or `File`, uses the shared load planner, applies recommended viewer options, and records the result in history. Undo/redo automatically reloads URL-backed assets when the target history state points at a different model URL.
 
+## Edit Gestures
+
+```js
+import { createViewerTransformDragController } from '@web3dgs/core/edit-gestures';
+
+const transformDrag = createViewerTransformDragController(editor, interaction, {
+  axis: 'x',
+  label: 'drag-model-x',
+  snap: true
+});
+
+canvas.addEventListener('pointerdown', (event) => {
+  transformDrag.start(event);
+});
+canvas.addEventListener('pointermove', (event) => {
+  if (transformDrag.active) transformDrag.move(event);
+});
+canvas.addEventListener('pointerup', () => {
+  if (transformDrag.active) transformDrag.commit();
+});
+```
+
+Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. It gives host apps a reusable core for transform gizmos, handles, and sliders while leaving DOM capture, visual handles, and styling to the app.
+
 ## Snapping
 
 ```js

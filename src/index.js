@@ -57,6 +57,11 @@ export {
 } from './editor.js';
 
 export {
+  ViewerTransformDragController,
+  createViewerTransformDragController
+} from './edit-gestures.js';
+
+export {
   ViewerPresetStore,
   createViewerPresetStore
 } from './presets.js';

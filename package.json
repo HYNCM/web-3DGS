@@ -42,6 +42,10 @@
       "types": "./src/editor.d.ts",
       "import": "./src/editor.js"
     },
+    "./edit-gestures": {
+      "types": "./src/edit-gestures.d.ts",
+      "import": "./src/edit-gestures.js"
+    },
     "./bounds": {
       "types": "./src/bounds.d.ts",
       "import": "./src/bounds.js"
@@ -153,7 +157,7 @@
     "prepare:pages": "node scripts/prepare-pages.mjs",
     "verify:pages": "node scripts/verify-pages.mjs",
     "start": "node scripts/serve.mjs",
-    "check": "node --check scripts/serve.mjs && node --check scripts/prepare-pages.mjs && node --check scripts/verify-pages.mjs && node --check src/assets.js && node --check src/bounds.js && node --check src/rotation.js && node --check src/playcanvas-viewer.js && node --check src/spark-viewer.js && node --check src/state-history.js && node --check src/snapping.js && node --check src/editor.js && node --check src/presets.js && node --check src/selections.js && node --check src/measurements.js && node --check src/annotations.js && node --check src/catalog.js && node --check src/camera-paths.js && node --check src/view-sync.js && node --check src/commands.js && node --check src/capabilities.js && node --check src/quality.js && node --check src/interactions.js && node --check src/events.js && node --check src/load-state.js && node --check src/session.js && node --check src/runtime.js && node --check src/tools.js && node --check src/tool-bindings.js && node --check src/toolbar.js && node --check src/overlays.js && node --check src/storage.js && node --check src/share.js && node --check src/index.js && node --check public/app.js && node --check public/spark-app.js",
+    "check": "node --check scripts/serve.mjs && node --check scripts/prepare-pages.mjs && node --check scripts/verify-pages.mjs && node --check src/assets.js && node --check src/bounds.js && node --check src/rotation.js && node --check src/playcanvas-viewer.js && node --check src/spark-viewer.js && node --check src/state-history.js && node --check src/snapping.js && node --check src/editor.js && node --check src/edit-gestures.js && node --check src/presets.js && node --check src/selections.js && node --check src/measurements.js && node --check src/annotations.js && node --check src/catalog.js && node --check src/camera-paths.js && node --check src/view-sync.js && node --check src/commands.js && node --check src/capabilities.js && node --check src/quality.js && node --check src/interactions.js && node --check src/events.js && node --check src/load-state.js && node --check src/session.js && node --check src/runtime.js && node --check src/tools.js && node --check src/tool-bindings.js && node --check src/toolbar.js && node --check src/overlays.js && node --check src/storage.js && node --check src/share.js && node --check src/index.js && node --check public/app.js && node --check public/spark-app.js",
     "test": "node --test test/*.test.mjs",
     "verify": "npm run check && npm test && npm run prepare:pages && npm run verify:pages && npm run pack:dry",
     "pack:dry": "npm pack --dry-run"
