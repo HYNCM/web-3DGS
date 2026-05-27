@@ -72,7 +72,8 @@ export {
   createViewerTransformHandleModel,
   createViewerTransformHandleProjectionModel,
   createViewerTransformRotateDragController,
-  createViewerTransformScaleDragController
+  createViewerTransformScaleDragController,
+  findViewerTransformHandleScreenHit
 } from './edit-gestures.js';
 
 export {

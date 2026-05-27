@@ -101,6 +101,7 @@ test('package root exposes stable library entry points', async () => {
     'detectViewerEnvironment',
     'encodeViewerShareState',
     'eulerDegreesToQuaternion',
+    'findViewerTransformHandleScreenHit',
     'formatBytes',
     'formatCount',
     'formatSplatBudget',
@@ -235,7 +236,8 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerTransformHandleModel',
     'createViewerTransformHandleProjectionModel',
     'createViewerTransformRotateDragController',
-    'createViewerTransformScaleDragController'
+    'createViewerTransformScaleDragController',
+    'findViewerTransformHandleScreenHit'
   ]);
 
   assert.deepEqual(Object.keys(annotations).sort(), [
@@ -439,6 +441,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editGestures.createViewerTransformHandleProjectionModel, 'function');
   assert.equal(typeof editGestures.createViewerTransformRotateDragController, 'function');
   assert.equal(typeof editGestures.createViewerTransformScaleDragController, 'function');
+  assert.equal(typeof editGestures.findViewerTransformHandleScreenHit, 'function');
   assert.equal(Array.isArray(editGestures.DEFAULT_VIEWER_TRANSFORM_HANDLES), true);
   assert.equal(typeof editGestures.ViewerTransformDragInputBinding, 'function');
   assert.equal(typeof editGestures.ViewerTransformGestureInputBinding, 'function');

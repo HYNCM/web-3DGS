@@ -74,6 +74,13 @@ export type ViewerTransformHandleProjectionModel = {
   origin: Vector3;
 };
 
+export type ViewerTransformHandleScreenHit = {
+  distance: number;
+  handle: ViewerTransformHandleProjectionModelItem;
+  handleId: string;
+  point: [number, number];
+};
+
 export type ViewerTransformHandleModelOptions = {
   activeHandleId?: string | null;
   handles?: ViewerTransformHandleListInput;
@@ -95,6 +102,15 @@ export type ViewerTransformHandleControllerProjectOptions = Omit<
   ViewerTransformHandleProjectionModelOptions,
   'activeHandleId' | 'handles' | 'model'
 >;
+
+export type ViewerTransformHandleScreenHitOptions = {
+  includeDisabled?: boolean;
+  radius?: number;
+  visibleOnly?: boolean;
+};
+
+export type ViewerTransformHandleControllerHitTestOptions =
+  ViewerTransformHandleControllerProjectOptions & ViewerTransformHandleScreenHitOptions;
 
 export type ViewerTransformHandleControllerOptions = {
   handles?: ViewerTransformHandleListInput;
@@ -424,6 +440,7 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   getHandle(id: string): ViewerTransformGestureHandle | null;
   getHandles(): ViewerTransformGestureHandle[];
   getModel(): ViewerTransformHandleModel;
+  hitTest(pointer: PointerLike, options?: ViewerTransformHandleControllerHitTestOptions): ViewerTransformHandleScreenHit | null;
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
   setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
 }
@@ -478,3 +495,9 @@ export declare function createViewerTransformHandleProjectionModel(
   interaction: ViewerInteractionController,
   options?: ViewerTransformHandleProjectionModelOptions
 ): ViewerTransformHandleProjectionModel;
+
+export declare function findViewerTransformHandleScreenHit(
+  model: ViewerTransformHandleProjectionModel,
+  pointer: PointerLike,
+  options?: ViewerTransformHandleScreenHitOptions
+): ViewerTransformHandleScreenHit | null;

@@ -107,7 +107,9 @@ custom gizmo hit targets without duplicating handle lookup or lifecycle code.
 Its projection model maps those handles through `ViewerInteractionController`
 screen projection, returning world anchor points, normalized axis vectors,
 screen positions, and visibility flags that app-owned DOM or canvas gizmos can
-layout from. The projection layer deliberately stops before rendering so visual
+layout from. A paired screen hit-test helper finds the nearest projected handle
+inside a radius while respecting visibility and disabled state by default. The
+projection and hit-test layers deliberately stop before rendering so visual
 handles, meshes, hit target size, occlusion policy, and styling remain host-app
 decisions rather than core library assumptions.
 Demo pages use it as a thin adapter, while production applications can

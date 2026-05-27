@@ -228,7 +228,8 @@ import {
   createViewerTransformHandleController,
   createViewerTransformHandleProjectionModel,
   createViewerTransformRotateDragController,
-  createViewerTransformScaleDragController
+  createViewerTransformScaleDragController,
+  findViewerTransformHandleScreenHit
 } from '@web3dgs/core/edit-gestures';
 
 const transformDrag = createViewerTransformDragController(editor, interaction, {
@@ -273,6 +274,13 @@ const customProjectedHandles = createViewerTransformHandleProjectionModel(intera
   model: handleModel,
   transform: viewer.getTransform()
 });
+const nearestHandle = findViewerTransformHandleScreenHit(projectedHandles, pointerEvent, {
+  radius: 16
+});
+const controllerHit = transformHandles.hitTest(pointerEvent, {
+  radius: 16,
+  size: 1.5
+});
 const handleInput = transformHandles.bindInput(gizmoLayer, {
   pointerOptions: (_event, _action, handle) => ({
     label: `transform-${typeof handle === 'string' ? handle : handle.id}`,
@@ -281,7 +289,7 @@ const handleInput = transformHandles.bindInput(gizmoLayer, {
 });
 ```
 
-Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformRotateDragController` converts projected pointer movement into absolute Euler previews for axis-constrained rotation handles, so repeated move events do not accumulate drift. `DEFAULT_VIEWER_TRANSFORM_HANDLES` and `createViewerTransformGestureController(...)` provide stable handle ids such as `translate-x`, `scale-uniform`, and `rotate-y` for apps that want a ready transform gizmo model without accepting any visual UI. `createViewerTransformHandleModel(...)`, `createViewerTransformHandleProjectionModel(...)`, and `ViewerTransformHandleController` turn those descriptors into grouped, active-state-aware render models, screen-projected handle anchors, and custom-handle input binding helpers. Projected handles include a world `point`, normalized `axisVector`, `screen` projection, and `visible` / `inViewport` flags for positioning app-owned DOM or canvas gizmos. `ViewerTransformDragInputBinding` is the optional DOM adapter for one controller; `ViewerTransformGestureInputBinding` is the multi-handle adapter that resolves a handle from `data-transform-handle` or a custom resolver, creates the matching controller, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, and clean teardown reusable. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, and styling to the app.
+Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformRotateDragController` converts projected pointer movement into absolute Euler previews for axis-constrained rotation handles, so repeated move events do not accumulate drift. `DEFAULT_VIEWER_TRANSFORM_HANDLES` and `createViewerTransformGestureController(...)` provide stable handle ids such as `translate-x`, `scale-uniform`, and `rotate-y` for apps that want a ready transform gizmo model without accepting any visual UI. `createViewerTransformHandleModel(...)`, `createViewerTransformHandleProjectionModel(...)`, `findViewerTransformHandleScreenHit(...)`, and `ViewerTransformHandleController` turn those descriptors into grouped, active-state-aware render models, screen-projected handle anchors, hit-test helpers, and custom-handle input binding helpers. Projected handles include a world `point`, normalized `axisVector`, `screen` projection, and `visible` / `inViewport` flags for positioning app-owned DOM or canvas gizmos. Screen hit testing picks the nearest visible, enabled handle within a configurable radius while leaving hit target rendering and styling to the application. `ViewerTransformDragInputBinding` is the optional DOM adapter for one controller; `ViewerTransformGestureInputBinding` is the multi-handle adapter that resolves a handle from `data-transform-handle` or a custom resolver, creates the matching controller, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, and clean teardown reusable. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, and styling to the app.
 
 ## Snapping
 

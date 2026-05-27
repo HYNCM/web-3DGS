@@ -411,6 +411,38 @@ function getTransformHandleGroups(handles) {
   return [...groups.values()];
 }
 
+function getProjectionModelViewport(model) {
+  return model?.handles?.find((handle) => handle?.screen?.viewport)?.screen.viewport ?? null;
+}
+
+function getScreenHitPoint(pointer, viewport) {
+  if (Array.isArray(pointer)) {
+    return [
+      normalizeNumber(pointer[0], 0),
+      normalizeNumber(pointer[1], 0)
+    ];
+  }
+
+  if (pointer?.clientX !== undefined || pointer?.clientY !== undefined) {
+    return [
+      normalizeNumber(pointer.clientX, 0) - normalizeNumber(viewport?.left, 0),
+      normalizeNumber(pointer.clientY, 0) - normalizeNumber(viewport?.top, 0)
+    ];
+  }
+
+  if (pointer?.offsetX !== undefined || pointer?.offsetY !== undefined) {
+    return [
+      normalizeNumber(pointer.offsetX, 0),
+      normalizeNumber(pointer.offsetY, 0)
+    ];
+  }
+
+  return [
+    normalizeNumber(pointer?.x, 0),
+    normalizeNumber(pointer?.y, 0)
+  ];
+}
+
 export class ViewerTransformDragController extends EventTarget {
   constructor(editor, interaction, {
     axis,
@@ -1678,6 +1710,51 @@ export function createViewerTransformHandleProjectionModel(interaction, {
   };
 }
 
+export function findViewerTransformHandleScreenHit(model, pointer, {
+  includeDisabled = false,
+  radius = 12,
+  visibleOnly = true
+} = {}) {
+  const handles = Array.isArray(model?.handles) ? model.handles : [];
+  const hitRadius = Math.max(0, normalizeNumber(radius, 12));
+  const point = getScreenHitPoint(pointer, getProjectionModelViewport(model));
+  let bestHit = null;
+
+  handles.forEach((handle) => {
+    if (!includeDisabled && handle.disabled) {
+      return;
+    }
+
+    if (visibleOnly && (!handle.visible || !handle.inViewport)) {
+      return;
+    }
+
+    const screenX = handle.screen?.x;
+    const screenY = handle.screen?.y;
+
+    if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) {
+      return;
+    }
+
+    const distance = Math.hypot(screenX - point[0], screenY - point[1]);
+
+    if (distance > hitRadius) {
+      return;
+    }
+
+    if (!bestHit || distance < bestHit.distance) {
+      bestHit = {
+        distance,
+        handle,
+        handleId: handle.id,
+        point
+      };
+    }
+  });
+
+  return bestHit;
+}
+
 export class ViewerTransformHandleController extends EventTarget {
   constructor(editor, interaction, {
     handles = DEFAULT_VIEWER_TRANSFORM_HANDLES
@@ -1696,6 +1773,21 @@ export class ViewerTransformHandleController extends EventTarget {
     return createViewerTransformHandleModel({
       activeHandleId: this.binding?.getState?.().activeHandleId ?? null,
       handles: this.handles
+    });
+  }
+
+  hitTest(pointer, options = {}) {
+    const {
+      includeDisabled,
+      radius,
+      ...projectionOptions
+    } = options;
+    const projection = this.project(projectionOptions);
+
+    return findViewerTransformHandleScreenHit(projection, pointer, {
+      includeDisabled,
+      radius,
+      visibleOnly: options.visibleOnly
     });
   }
 

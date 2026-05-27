@@ -16,7 +16,8 @@ import {
   createViewerTransformHandleModel,
   createViewerTransformHandleProjectionModel,
   createViewerTransformRotateDragController,
-  createViewerTransformScaleDragController
+  createViewerTransformScaleDragController,
+  findViewerTransformHandleScreenHit
 } from '../src/edit-gestures.js';
 
 function cloneValue(value) {
@@ -885,6 +886,47 @@ test('viewer transform handle projection model maps handles to screen points', (
       label: 'translate'
     }
   ]);
+
+  const hit = findViewerTransformHandleScreenHit(projection, [12, 42], { radius: 5 });
+  assert.equal(hit.handleId, 'move-y');
+  assert.equal(hit.handle.id, 'move-y');
+  assert.deepEqual(hit.point, [12, 42]);
+  assert.equal(Math.round(hit.distance), 3);
+
+  assert.equal(
+    findViewerTransformHandleScreenHit(projection, [30, 20], { radius: 1 }),
+    null
+  );
+  assert.equal(
+    findViewerTransformHandleScreenHit(projection, [30, 20], { radius: 1, visibleOnly: false }).handleId,
+    'scale-uniform'
+  );
+
+  const disabledProjection = createViewerTransformHandleProjectionModel(createProjectionInteraction(), {
+    handles: [
+      {
+        axis: 'y',
+        disabled: true,
+        id: 'disabled-y',
+        mode: 'translate'
+      }
+    ],
+    transform: {
+      position: [0, 0, 1]
+    }
+  });
+
+  assert.equal(
+    findViewerTransformHandleScreenHit(disabledProjection, [0, 10], { radius: 1 }),
+    null
+  );
+  assert.equal(
+    findViewerTransformHandleScreenHit(disabledProjection, { clientX: 0, clientY: 10 }, {
+      includeDisabled: true,
+      radius: 1
+    }).handleId,
+    'disabled-y'
+  );
 });
 
 test('viewer transform handle controller binds custom handle input and exposes active model', async () => {
@@ -914,6 +956,7 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.ok(controller.createController('custom-y') instanceof ViewerTransformDragController);
   assert.equal(controller.getModel().handles[0].active, false);
   assert.deepEqual(controller.project({ size: 2 }).handles[0].point, [0, 2, 0]);
+  assert.equal(controller.hitTest([0, 20], { radius: 1, size: 2 }).handleId, 'custom-y');
 
   const binding = controller.bindInput(target, {
     pointerOptions: (_event, action) => action === 'pointer-down'
