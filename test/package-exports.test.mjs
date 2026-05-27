@@ -35,6 +35,7 @@ test('package root exposes stable library entry points', async () => {
     'ViewerToolController',
     'ViewerToolInputBinding',
     'ViewerToolbarController',
+    'ViewerViewSyncController',
     'WEB3DGS_ASSET_PROFILES',
     'WEB3DGS_CAMERA_EASINGS',
     'WEB3DGS_QUALITY_PROFILES',
@@ -74,6 +75,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerToolInputBinding',
     'createViewerToolbarController',
     'createViewerToolbarModel',
+    'createViewerViewSyncController',
     'decodeViewerShareState',
     'degreesToRadians',
     'detectViewerEnvironment',
@@ -155,6 +157,7 @@ test('subpath exports expose focused API surfaces', async () => {
   const tools = await import('@web3dgs/core/tools');
   const toolBindings = await import('@web3dgs/core/tool-bindings');
   const toolbar = await import('@web3dgs/core/toolbar');
+  const viewSync = await import('@web3dgs/core/view-sync');
   const assets = await import('@web3dgs/core/assets');
 
   assert.deepEqual(Object.keys(playcanvas).sort(), [
@@ -333,6 +336,11 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerToolbarModel'
   ]);
 
+  assert.deepEqual(Object.keys(viewSync).sort(), [
+    'ViewerViewSyncController',
+    'createViewerViewSyncController'
+  ]);
+
   assert.equal('SparkGsplatViewer' in playcanvas, false);
   assert.equal('PlayCanvasGsplatViewer' in assets, false);
   assert.equal('SparkGsplatViewer' in assets, false);
@@ -382,6 +390,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof toolBindings.createViewerToolInputBinding, 'function');
   assert.equal(typeof toolbar.createViewerToolbarController, 'function');
   assert.equal(typeof toolbar.createViewerToolbarModel, 'function');
+  assert.equal(typeof viewSync.createViewerViewSyncController, 'function');
 });
 
 test('PlayCanvas viewer tracks transform state before renderer boot', async () => {

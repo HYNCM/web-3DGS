@@ -1,16 +1,18 @@
 import {
-  createViewerEditor,
-  createViewerJsonStorage,
-  createViewerPresetStore,
-  createSparkGsplatViewer,
-  eulerDegreesToQuaternion,
   formatBytes,
-  formatSplatBudget,
+  formatSplatBudget
+} from '@web3dgs/core/assets';
+import { createViewerEditor } from '@web3dgs/core/editor';
+import {
+  eulerDegreesToQuaternion,
   getQuaternionYawDegrees,
   invertQuaternion,
   multiplyQuaternions,
   quaternionToEulerDegrees
-} from '@web3dgs/core';
+} from '@web3dgs/core/rotation';
+import { createSparkGsplatViewer } from '@web3dgs/core/spark';
+import { createViewerPresetStore } from '@web3dgs/core/presets';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 const demoAssetUrl = 'assets/sample.sog';
 const baseSplatQuaternion = [1, 0, 0, 0];

@@ -1,11 +1,11 @@
 import {
-  createViewerEditor,
-  createViewerJsonStorage,
-  createViewerPresetStore,
-  createPlayCanvasGsplatViewer,
   formatBytes,
   formatSplatBudget
-} from '@web3dgs/core';
+} from '@web3dgs/core/assets';
+import { createViewerEditor } from '@web3dgs/core/editor';
+import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
+import { createViewerPresetStore } from '@web3dgs/core/presets';
+import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 const demoAssetUrl = 'assets/sample.sog';
 const streamingDemoAssetUrl = 'assets/sample-stream/lod-meta.json';

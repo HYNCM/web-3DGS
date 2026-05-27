@@ -5,7 +5,7 @@ Composable browser viewers and utilities for building fast, approachable 3D Gaus
 - PlayCanvas + SOG/SOGS for browser delivery and GSplat octree streaming.
 - Spark 2.0 + Three.js for broad splat format support, generated LOD, and `.rad` paged streaming.
 
-The repository includes runnable demos under `public/`, but the reusable entry point is `src/index.js`.
+The repository includes runnable demos under `public/`, while reusable application code should import from the package root or focused subpath exports. Static browser pages should prefer subpaths such as `@web3dgs/core/spark` and `@web3dgs/core/assets` so their import maps only need the renderer they actually use.
 
 ## Install
 
@@ -56,7 +56,7 @@ Use `setTransform({ position, euler, scale })`, `setCamera(...)`, and `getState(
 ## Spark Viewer API
 
 ```js
-import { createSparkGsplatViewer } from '@web3dgs/core';
+import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 
 const viewer = await createSparkGsplatViewer({
   canvas: document.querySelector('canvas'),
@@ -223,6 +223,25 @@ player.play({ rate: 1 });
 ```
 
 Camera paths store named, serializable camera keyframes for tours, review flows, before/after walkthroughs, and demo beats. They normalize camera objects, interpolate numeric fields and vectors, support `linear`, `easeIn`, `easeOut`, and `easeInOut` segment easing, and can apply sampled camera states to any viewer with `setCamera()`. The player adds renderer-agnostic `play()`, `pause()`, `stop()`, `seek()`, `tick()`, loop, and rate controls, with injectable frame scheduling for tests or custom render loops. `createViewerSession(...)` includes `session.cameraPaths` and `session.cameraPlayer`, persists paths through `ViewerJsonStorage`, exports them with the session payload, and exposes `saveCameraPath(...)`, `appendCameraPath(...)`, and `applyCameraPath(...)`.
+
+## View Sync
+
+```js
+import { createViewerViewSyncController } from '@web3dgs/core/view-sync';
+
+const sync = createViewerViewSyncController({
+  direction: 'two-way',
+  mode: 'camera',
+  viewers: [
+    { id: 'playcanvas', role: 'primary', viewer: playcanvasViewer },
+    { id: 'spark', viewer: sparkViewer }
+  ]
+});
+
+sync.syncPrimary();
+```
+
+View sync keeps multiple viewer instances aligned for renderer comparisons, before/after review, dual-view editing, and quality-profile inspection. `mode: 'camera'` copies `getCamera()` snapshots through `setCamera()`. `mode: 'state'` copies `getState()` snapshots through `applyState(...)`, including optional `applyOptions` such as `{ load: false }`. One-way mode listens only to the primary viewer; two-way mode accepts changes from any endpoint and uses an internal sync guard so viewer events do not bounce endlessly between panes. Call `dispose()` when tearing down a split view.
 
 ## Shareable State
 
@@ -590,6 +609,7 @@ import {
   createSparkSourceFromUrl,
   createSplatLoadPlan,
   createViewerAssetCatalog,
+  createViewerViewSyncController,
   createViewerRuntime,
   getSplatAssetProfile,
   SPARK_SPLAT_EXTENSIONS,
@@ -606,6 +626,7 @@ import { createSplatLoadPlan, getSplatAssetProfile, isSupportedSplatFile } from 
 import { createViewerAssetCatalog } from '@web3dgs/core/catalog';
 import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
 import { createViewerCameraPathStore } from '@web3dgs/core/camera-paths';
+import { createViewerViewSyncController } from '@web3dgs/core/view-sync';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
@@ -626,6 +647,8 @@ import { createViewerMeasurementStore } from '@web3dgs/core/measurements';
 import { createViewerPresetStore } from '@web3dgs/core/presets';
 import { createViewerJsonStorage } from '@web3dgs/core/storage';
 ```
+
+The root entry point re-exports both renderer viewers. Browser import-map deployments that only need Spark or only need PlayCanvas should use subpath imports, otherwise the page must also map unrelated renderer dependencies such as `playcanvas`, `three`, and `@sparkjsdev/spark`.
 
 ## GitHub Pages Hosting
 

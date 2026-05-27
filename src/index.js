@@ -99,6 +99,11 @@ export {
 } from './camera-paths.js';
 
 export {
+  ViewerViewSyncController,
+  createViewerViewSyncController
+} from './view-sync.js';
+
+export {
   DEFAULT_VIEWER_COMMANDS,
   ViewerCommandController,
   ViewerCommandInputBinding,

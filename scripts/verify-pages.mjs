@@ -1,5 +1,5 @@
 import { access, readFile, stat } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -46,7 +46,8 @@ const requiredFiles = [
   'vendor/web3dgs/state-history.js',
   'vendor/web3dgs/tools.js',
   'vendor/web3dgs/tool-bindings.js',
-  'vendor/web3dgs/toolbar.js'
+  'vendor/web3dgs/toolbar.js',
+  'vendor/web3dgs/view-sync.js'
 ];
 
 const requiredSparkAssets = [
@@ -87,6 +88,105 @@ function assertImport(importMap, specifier, expectedUrl, fileName) {
   }
 }
 
+function isBareSpecifier(specifier) {
+  return !specifier.startsWith('./')
+    && !specifier.startsWith('../')
+    && !specifier.startsWith('/')
+    && !/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(specifier);
+}
+
+function getStaticModuleSpecifiers(source) {
+  const specifiers = [];
+  const patterns = [
+    /^\s*import\s+['"]([^'"]+)['"]\s*;?/gm,
+    /^\s*import\s+[\s\S]*?\s+from\s+['"]([^'"]+)['"]\s*;?/gm,
+    /^\s*export\s+[\s\S]*?\s+from\s+['"]([^'"]+)['"]\s*;?/gm
+  ];
+
+  for (const pattern of patterns) {
+    let match = pattern.exec(source);
+
+    while (match) {
+      specifiers.push(match[1]);
+      match = pattern.exec(source);
+    }
+  }
+
+  return Array.from(new Set(specifiers));
+}
+
+function resolveImportMapSpecifier(specifier, importMap, fileName) {
+  const imports = importMap.imports ?? {};
+  const exact = imports[specifier];
+
+  if (exact) {
+    return exact;
+  }
+
+  const prefix = Object.keys(imports)
+    .filter((key) => key.endsWith('/') && specifier.startsWith(key))
+    .sort((left, right) => right.length - left.length)[0];
+
+  if (prefix) {
+    return `${imports[prefix]}${specifier.slice(prefix.length)}`;
+  }
+
+  if (isBareSpecifier(specifier)) {
+    throw new Error(`${fileName} imports bare specifier "${specifier}" without an import-map entry.`);
+  }
+
+  return specifier;
+}
+
+function resolveModulePath(specifier, importerPath, importMap, fileName) {
+  const mappedSpecifier = resolveImportMapSpecifier(specifier, importMap, fileName);
+
+  if (/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(mappedSpecifier)) {
+    return null;
+  }
+
+  if (mappedSpecifier.startsWith('/')) {
+    return resolve(publicRoot, mappedSpecifier.slice(1));
+  }
+
+  if (mappedSpecifier.startsWith('./') || mappedSpecifier.startsWith('../')) {
+    const base = mappedSpecifier === specifier ? dirname(importerPath) : publicRoot;
+    return resolve(base, mappedSpecifier);
+  }
+
+  return null;
+}
+
+async function verifyStaticModuleGraph(entryPath, importMap, fileName) {
+  const pending = [resolve(publicRoot, entryPath)];
+  const visited = new Set();
+
+  while (pending.length > 0) {
+    const modulePath = pending.pop();
+
+    if (!modulePath || visited.has(modulePath)) {
+      continue;
+    }
+
+    visited.add(modulePath);
+
+    if (!['.js', '.mjs'].includes(extname(modulePath))) {
+      continue;
+    }
+
+    const source = await readFile(modulePath, 'utf8');
+
+    for (const specifier of getStaticModuleSpecifiers(source)) {
+      const resolved = resolveModulePath(specifier, modulePath, importMap, fileName);
+
+      if (resolved) {
+        await assertFile(resolved.slice(publicRoot.length + 1));
+        pending.push(resolved);
+      }
+    }
+  }
+}
+
 async function verifyImportMaps() {
   const playcanvasHtml = await readFile(resolve(publicRoot, 'index.html'), 'utf8');
   const sparkHtml = await readFile(resolve(publicRoot, 'spark.html'), 'utf8');
@@ -94,12 +194,23 @@ async function verifyImportMaps() {
   const sparkImportMap = parseImportMap(sparkHtml, 'spark.html');
 
   assertImport(playcanvasImportMap, 'playcanvas', './vendor/playcanvas/playcanvas.min.mjs', 'index.html');
-  assertImport(playcanvasImportMap, '@web3dgs/core', './vendor/web3dgs/index.js', 'index.html');
-  assertImport(sparkImportMap, 'playcanvas', './vendor/playcanvas/playcanvas.min.mjs', 'spark.html');
+  assertImport(playcanvasImportMap, '@web3dgs/core/assets', './vendor/web3dgs/assets.js', 'index.html');
+  assertImport(playcanvasImportMap, '@web3dgs/core/editor', './vendor/web3dgs/editor.js', 'index.html');
+  assertImport(playcanvasImportMap, '@web3dgs/core/playcanvas', './vendor/web3dgs/playcanvas-viewer.js', 'index.html');
+  assertImport(playcanvasImportMap, '@web3dgs/core/presets', './vendor/web3dgs/presets.js', 'index.html');
+  assertImport(playcanvasImportMap, '@web3dgs/core/storage', './vendor/web3dgs/storage.js', 'index.html');
   assertImport(sparkImportMap, 'three', './vendor/three/three.module.js', 'spark.html');
   assertImport(sparkImportMap, 'three/addons/', './vendor/three/addons/', 'spark.html');
   assertImport(sparkImportMap, '@sparkjsdev/spark', './vendor/spark/spark.module.js', 'spark.html');
-  assertImport(sparkImportMap, '@web3dgs/core', './vendor/web3dgs/index.js', 'spark.html');
+  assertImport(sparkImportMap, '@web3dgs/core/assets', './vendor/web3dgs/assets.js', 'spark.html');
+  assertImport(sparkImportMap, '@web3dgs/core/editor', './vendor/web3dgs/editor.js', 'spark.html');
+  assertImport(sparkImportMap, '@web3dgs/core/presets', './vendor/web3dgs/presets.js', 'spark.html');
+  assertImport(sparkImportMap, '@web3dgs/core/rotation', './vendor/web3dgs/rotation.js', 'spark.html');
+  assertImport(sparkImportMap, '@web3dgs/core/spark', './vendor/web3dgs/spark-viewer.js', 'spark.html');
+  assertImport(sparkImportMap, '@web3dgs/core/storage', './vendor/web3dgs/storage.js', 'spark.html');
+
+  await verifyStaticModuleGraph('app.js', playcanvasImportMap, 'index.html');
+  await verifyStaticModuleGraph('spark-app.js', sparkImportMap, 'spark.html');
 }
 
 async function verifyEntrypoints() {
@@ -107,8 +218,12 @@ async function verifyEntrypoints() {
   const appSource = await readFile(resolve(publicRoot, 'spark-app.js'), 'utf8');
   const librarySource = await readFile(resolve(publicRoot, 'vendor', 'web3dgs', 'index.js'), 'utf8');
 
-  if (!playcanvasAppSource.includes("from '@web3dgs/core'")) {
-    throw new Error('app.js must import from the library entry point.');
+  if (playcanvasAppSource.includes("from '@web3dgs/core'")) {
+    throw new Error('app.js must use focused subpath imports to avoid eager renderer dependencies.');
+  }
+
+  if (!playcanvasAppSource.includes("from '@web3dgs/core/playcanvas'")) {
+    throw new Error('app.js must import the PlayCanvas viewer from its subpath.');
   }
 
   if (!playcanvasAppSource.includes('viewer.getState()') || !playcanvasAppSource.includes('editor.applyState')) {
@@ -135,8 +250,12 @@ async function verifyEntrypoints() {
     throw new Error('app.js must use the shared editor load input helper.');
   }
 
-  if (!appSource.includes("from '@web3dgs/core'")) {
-    throw new Error('spark-app.js must import from the library entry point.');
+  if (appSource.includes("from '@web3dgs/core'")) {
+    throw new Error('spark-app.js must use focused subpath imports to avoid eager PlayCanvas dependencies.');
+  }
+
+  if (!appSource.includes("from '@web3dgs/core/spark'")) {
+    throw new Error('spark-app.js must import the Spark viewer from its subpath.');
   }
 
   if (!appSource.includes('viewer.getState()') || !appSource.includes('editor.applyState')) {
@@ -225,6 +344,10 @@ async function verifyEntrypoints() {
 
   if (!librarySource.includes('createViewerCameraPathPlayer')) {
     throw new Error('Prepared Web 3DGS library entry is missing the camera path player export.');
+  }
+
+  if (!librarySource.includes("from './view-sync.js'")) {
+    throw new Error('Prepared Web 3DGS library entry is missing the view sync re-export.');
   }
 
   if (!librarySource.includes("from './commands.js'")) {

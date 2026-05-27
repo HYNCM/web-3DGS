@@ -1,6 +1,6 @@
 # Developer API
 
-This project is intended to be a library first and a demo second. Application code should import from `@web3dgs/core` instead of copying code from `public/`.
+This project is intended to be a library first and a demo second. Application code should import from `@web3dgs/core` or focused subpath exports instead of copying code from `public/`. Browser import-map pages should use subpaths such as `@web3dgs/core/spark`, `@web3dgs/core/playcanvas`, and `@web3dgs/core/assets` so they do not need to map renderer dependencies they are not using.
 
 ## Runtime Layers
 
@@ -11,6 +11,7 @@ This project is intended to be a library first and a demo second. Application co
 - `src/annotations.js`: renderer-agnostic point, bounds, and measurement annotations.
 - `src/catalog.js`: URL-backed asset catalog with profiles, recommended renderers, active asset state, and load helpers.
 - `src/camera-paths.js`: renderer-agnostic camera keyframe paths for tours, reviews, and demo beats.
+- `src/view-sync.js`: renderer-agnostic camera or state sync across multiple viewer instances.
 - `src/commands.js`: framework-agnostic command controller for menus, command palettes, and shortcuts.
 - `src/capabilities.js`: preflight environment and asset capability reports for renderer choice and unsupported states.
 - `src/editor.js`: renderer-agnostic editing commands with optional history capture.
@@ -106,7 +107,7 @@ await viewer.applyState(JSON.parse(localStorage.getItem('playcanvas-view-state')
 Create a viewer with a canvas and then load a URL or local file:
 
 ```js
-import { createSparkGsplatViewer } from '@web3dgs/core';
+import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 
 const viewer = await createSparkGsplatViewer({
   canvas,
@@ -879,6 +880,43 @@ player.play({ rate: 0.75 });
 
 `ViewerCameraPathStore` stores named paths with normalized keyframes, metadata, active path state, import/export, and change events. `sampleCameraPath(...)` interpolates numeric camera fields and vector fields such as `position`, `target`, and `up`; unsupported fields are carried from the current or next keyframe. Segment easing supports `linear`, `easeIn`, `easeOut`, and `easeInOut`. `ViewerCameraPathPlayer` adds `play()`, `pause()`, `stop()`, `seek()`, `tick()`, loop, and playback-rate controls. It defaults to `requestAnimationFrame`, but accepts injected `clock`, `requestFrame`, and `cancelFrame` adapters for deterministic tests, media-synchronized playback, or host-owned render loops. Sessions expose the same capability through `session.cameraPaths`, `session.cameraPlayer`, `session.saveCameraPath(...)`, `session.appendCameraPath(...)`, and `session.applyCameraPath(...)`, with optional history capture through the editor.
 
+## View Sync
+
+Use view sync when an application renders the same 3DGS asset in multiple panes, compares PlayCanvas and Spark output, shows before/after edits, or keeps a review viewport aligned with a primary editing viewport:
+
+```js
+import { createViewerViewSyncController } from '@web3dgs/core/view-sync';
+
+const sync = createViewerViewSyncController({
+  direction: 'two-way',
+  eventTypes: ['camera', 'change'],
+  mode: 'camera',
+  viewers: [
+    { id: 'primary', role: 'primary', viewer: mainViewer },
+    { id: 'comparison', viewer: comparisonViewer }
+  ]
+});
+
+sync.syncPrimary();
+```
+
+`mode: 'camera'` requires each viewer to expose `getCamera()` and `setCamera(...)`. `mode: 'state'` requires `getState()` and `applyState(...)`, and forwards `applyOptions` from the controller or per-call options:
+
+```js
+const stateSync = createViewerViewSyncController({
+  applyOptions: { load: false },
+  mode: 'state',
+  viewers: [
+    { id: 'source', role: 'primary', viewer: sourceViewer },
+    { id: 'target', viewer: targetViewer }
+  ]
+});
+
+stateSync.syncPrimary();
+```
+
+One-way sync only reacts to the primary endpoint. Two-way sync reacts to any endpoint and keeps an internal `syncing` guard active until synchronous or asynchronous target applications settle, so viewer `camera` or `change` events raised during application do not produce feedback loops. Call `setPrimary(id)`, `setEnabled(false)`, `addViewer(...)`, `removeViewer(id)`, or `dispose()` as split-view UI state changes.
+
 `createViewerJsonStorage({ storage })` defaults to browser `localStorage`, but accepts any adapter with `getItem`, `setItem`, and `removeItem`. Use `bindPresetStore(...)`, `bindCameraPathStore(...)`, `bindSelectionStore(...)`, `bindAnnotationStore(...)`, `bindMeasurementStore(...)`, or the generic `bindStore(...)` for custom stores that expose `export()`, `import()`, and `change` events. Use `createMemoryStorage()` for tests, previews, or applications that want to supply their own persistence backend later.
 
 ## Events
@@ -949,6 +987,7 @@ import { createPlayCanvasGsplatViewer } from '@web3dgs/core/playcanvas';
 import { SPARK_SPLAT_EXTENSIONS, createSplatLoadPlan, getSplatAssetProfile } from '@web3dgs/core/assets';
 import { createViewerCapabilityReport } from '@web3dgs/core/capabilities';
 import { createViewerCameraPathStore } from '@web3dgs/core/camera-paths';
+import { createViewerViewSyncController } from '@web3dgs/core/view-sync';
 import { createViewerStateHistory } from '@web3dgs/core/state-history';
 import { createViewerEditor } from '@web3dgs/core/editor';
 import { createViewerInteractionController } from '@web3dgs/core/interactions';
@@ -970,7 +1009,7 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 ## Demo Contract
 
-The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, browser history calls, and styling. Renderer lifecycle, loading, format detection, asset profiling, renderer recommendation, metrics, history, editor commands, share-state encoding, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, camera paths, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
+The demo pages must remain thin adapters around the library layer. UI code can own DOM state, form controls, query parameters, browser history calls, and styling. Renderer lifecycle, loading, format detection, asset profiling, renderer recommendation, metrics, history, editor commands, share-state encoding, interaction projection, tool mode state, common canvas/keyboard tool bindings, overlay projection, session composition, camera paths, view sync, presets, selections, annotations, measurements, storage adapters, and frame-selection math should stay in `src/`.
 
 ## Verification Gates
 
