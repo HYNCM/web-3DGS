@@ -6,6 +6,7 @@ import {
   ViewerTransformDragController,
   ViewerTransformGestureInputBinding,
   ViewerTransformHandleController,
+  ViewerTransformHandleKeyboardBinding,
   ViewerTransformRotateDragController,
   ViewerTransformScaleDragController,
   createViewerTransformDragController,
@@ -13,6 +14,7 @@ import {
   createViewerTransformGestureController,
   createViewerTransformGestureInputBinding,
   createViewerTransformHandleController,
+  createViewerTransformHandleKeyboardBinding,
   createViewerTransformHandleModel,
   createViewerTransformHandleProjectionModel,
   createViewerTransformRotateDragController,
@@ -1233,6 +1235,92 @@ test('viewer transform handle controller focuses adjacent enabled handles', () =
 
   assert.equal(controller.focusAdjacentHandle().focusedHandleId, null);
   assert.deepEqual(changes.filter((action) => action === 'focus').length, 4);
+});
+
+test('viewer transform handle keyboard binding focuses handles from shortcuts', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const target = new FakeTarget();
+  const inputTarget = new FakeTarget('input');
+  const controller = createViewerTransformHandleController(editor, interaction, {
+    handles: [
+      {
+        axis: 'x',
+        id: 'custom-x',
+        label: 'Move Custom X',
+        mode: 'translate',
+        order: 0
+      },
+      {
+        axis: 'y',
+        disabled: true,
+        id: 'custom-y',
+        label: 'Move Custom Y',
+        mode: 'translate',
+        order: 1
+      },
+      {
+        axis: 'z',
+        id: 'custom-z',
+        label: 'Move Custom Z',
+        mode: 'translate',
+        order: 2
+      }
+    ]
+  });
+  const binding = createViewerTransformHandleKeyboardBinding(controller, {
+    shortcuts: {
+      ArrowRight: false,
+      KeyP: {
+        offset: -1,
+        wrap: true
+      }
+    },
+    target,
+    wrap: false
+  });
+  const shortcuts = [];
+  binding.addEventListener('change', (event) => {
+    if (event.detail.action === 'shortcut') {
+      shortcuts.push(event.detail);
+    }
+  });
+
+  assert.ok(binding instanceof ViewerTransformHandleKeyboardBinding);
+  assert.equal(binding.getState().shortcuts.ArrowRight, undefined);
+  assert.equal(binding.getState().shortcuts.Tab.shiftOffset, -1);
+
+  target.dispatchEvent(createKeyboardEvent('ArrowRight'));
+  assert.equal(controller.getModel().focusedHandleId, null);
+
+  const arrowDown = createKeyboardEvent('ArrowDown');
+  target.dispatchEvent(arrowDown);
+  assert.equal(controller.getModel().focusedHandleId, 'custom-x');
+  assert.equal(arrowDown.defaultPrevented, true);
+
+  target.dispatchEvent(createKeyboardEvent('Tab', { shiftKey: true }));
+  assert.equal(controller.getModel().focusedHandleId, 'custom-x');
+
+  target.dispatchEvent(createKeyboardEvent('Tab'));
+  assert.equal(controller.getModel().focusedHandleId, 'custom-z');
+
+  target.dispatchEvent(createKeyboardEvent('Tab'));
+  assert.equal(controller.getModel().focusedHandleId, 'custom-z');
+
+  target.dispatchEvent(createKeyboardEvent('KeyP'));
+  assert.equal(controller.getModel().focusedHandleId, 'custom-x');
+
+  const ignoredInput = createKeyboardEvent('KeyP', { target: inputTarget });
+  assert.equal(binding.handleKeyDown(ignoredInput), null);
+  assert.equal(ignoredInput.defaultPrevented, false);
+  assert.equal(controller.getModel().focusedHandleId, 'custom-x');
+
+  binding.dispose();
+  target.dispatchEvent(createKeyboardEvent('Tab'));
+  assert.equal(binding.getState().connected, false);
+  assert.equal(controller.getModel().focusedHandleId, 'custom-x');
+  assert.deepEqual(shortcuts.map((detail) => detail.offset), [1, -1, 1, 1, -1]);
 });
 
 test('viewer transform handle controller batches disabled handle updates', () => {

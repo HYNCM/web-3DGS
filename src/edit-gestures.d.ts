@@ -138,6 +138,23 @@ export type ViewerTransformHandleFocusAdjacentOptions = {
   wrap?: boolean;
 };
 
+export type ViewerTransformHandleKeyboardShortcut = number | false | null | undefined | {
+  offset?: number;
+  shiftOffset?: number;
+  wrap?: boolean;
+};
+
+export type ViewerTransformHandleKeyboardBindingOptions = {
+  ignoreEditableTargets?: boolean;
+  includeDefaultShortcuts?: boolean;
+  keyboardTarget?: EventTarget;
+  preventDefault?: boolean;
+  shortcuts?: Record<string, ViewerTransformHandleKeyboardShortcut>;
+  stopPropagation?: boolean;
+  target?: EventTarget;
+  wrap?: boolean;
+};
+
 export declare const DEFAULT_VIEWER_TRANSFORM_HANDLES: readonly Readonly<ViewerTransformGestureHandle>[];
 
 export type ViewerTransformDragControllerOptions = {
@@ -343,6 +360,18 @@ export type ViewerTransformGestureInputBindingState = ViewerTransformDragInputBi
   activeHandleId: string | null;
 };
 
+export type ViewerTransformHandleKeyboardShortcutState = {
+  offset: number;
+  shiftOffset?: number;
+  wrap: boolean;
+};
+
+export type ViewerTransformHandleKeyboardBindingState = {
+  connected: boolean;
+  focusedHandleId: string | null;
+  shortcuts: Record<string, ViewerTransformHandleKeyboardShortcutState>;
+};
+
 export declare class ViewerTransformDragController<TState = unknown> extends EventTarget {
   constructor(
     editor: ViewerEditorController<TState>,
@@ -439,6 +468,24 @@ export declare class ViewerTransformGestureInputBinding<TState = unknown> extend
   getState(): ViewerTransformGestureInputBindingState;
 }
 
+export declare class ViewerTransformHandleKeyboardBinding<TState = unknown> extends EventTarget {
+  constructor(
+    controller: ViewerTransformHandleController<TState>,
+    options?: ViewerTransformHandleKeyboardBindingOptions
+  );
+
+  readonly connected: boolean;
+  readonly controller: ViewerTransformHandleController<TState>;
+  readonly keyboardTarget: EventTarget;
+  readonly target: EventTarget;
+
+  connect(): () => void;
+  disconnect(): void;
+  dispose(): void;
+  getState(): ViewerTransformHandleKeyboardBindingState;
+  handleKeyDown(event: KeyboardEvent): ViewerTransformHandleModel | null;
+}
+
 export declare class ViewerTransformHandleController<TState = unknown> extends EventTarget {
   constructor(
     editor: ViewerEditorController<TState>,
@@ -511,6 +558,11 @@ export declare function createViewerTransformGestureInputBinding<TState = unknow
   interaction: ViewerInteractionController,
   options?: ViewerTransformGestureInputOptions<TState>
 ): ViewerTransformGestureInputBinding<TState>;
+
+export declare function createViewerTransformHandleKeyboardBinding<TState = unknown>(
+  controller: ViewerTransformHandleController<TState>,
+  options?: ViewerTransformHandleKeyboardBindingOptions
+): ViewerTransformHandleKeyboardBinding<TState>;
 
 export declare function createViewerTransformHandleController<TState = unknown>(
   editor: ViewerEditorController<TState>,

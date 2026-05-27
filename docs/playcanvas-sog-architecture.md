@@ -122,6 +122,10 @@ hit testing and the handle-controller input binding, while the projection,
 hit-test, hover, and availability layers deliberately stop before rendering so
 visual handles, meshes, hit target size, occlusion policy, and styling remain
 host-app decisions rather than core library assumptions.
+`ViewerTransformHandleKeyboardBinding` is the optional DOM keyboard edge for
+the same model. It maps arrow keys, Tab / Shift+Tab, or application shortcuts to
+adjacent focus movement, skips editable targets, and still leaves roving
+tabindex, DOM focus, meshes, and styling to host code.
 Demo pages use it as a thin adapter, while production applications can
 attach the same command surface to toolbars, inspectors, shortcuts, or
 collaborative editing flows. URL-backed history entries are load-aware, so

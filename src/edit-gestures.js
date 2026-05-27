@@ -52,6 +52,77 @@ function matchesKey(event, keys) {
   return keys.some((key) => key === event.key || key === event.code);
 }
 
+const DEFAULT_TRANSFORM_HANDLE_FOCUS_SHORTCUTS = Object.freeze({
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -1,
+  Tab: Object.freeze({
+    offset: 1,
+    shiftOffset: -1
+  })
+});
+
+function normalizeTransformHandleFocusShortcut(shortcut, fallbackWrap) {
+  if (shortcut === false || shortcut === null || shortcut === undefined) {
+    return null;
+  }
+
+  if (typeof shortcut === 'object') {
+    const offset = Math.trunc(normalizeNumber(shortcut.offset, 1));
+    const hasShiftOffset = shortcut.shiftOffset !== undefined;
+    const shiftOffset = hasShiftOffset
+      ? Math.trunc(normalizeNumber(shortcut.shiftOffset, offset))
+      : null;
+
+    return {
+      offset,
+      shiftOffset,
+      wrap: shortcut.wrap === undefined ? fallbackWrap : !!shortcut.wrap
+    };
+  }
+
+  return {
+    offset: Math.trunc(normalizeNumber(shortcut, 1)),
+    shiftOffset: null,
+    wrap: fallbackWrap
+  };
+}
+
+function normalizeTransformHandleFocusShortcuts(shortcuts, {
+  includeDefaultShortcuts = true,
+  wrap = true
+} = {}) {
+  if (!shortcuts || typeof shortcuts !== 'object' || Array.isArray(shortcuts)) {
+    if (shortcuts === undefined || shortcuts === null) {
+      shortcuts = {};
+    } else {
+      throw new Error('Viewer transform handle focus shortcuts must be an object.');
+    }
+  }
+
+  const mergedShortcuts = {
+    ...(includeDefaultShortcuts ? DEFAULT_TRANSFORM_HANDLE_FOCUS_SHORTCUTS : {}),
+    ...shortcuts
+  };
+
+  return Object.entries(mergedShortcuts)
+    .map(([key, shortcut]) => {
+      const normalizedKey = `${key}`.trim();
+      const normalizedShortcut = normalizeTransformHandleFocusShortcut(shortcut, wrap);
+
+      if (!normalizedKey || !normalizedShortcut) {
+        return null;
+      }
+
+      return {
+        key: normalizedKey,
+        ...normalizedShortcut
+      };
+    })
+    .filter(Boolean);
+}
+
 function isEditableTarget(target) {
   const tagName = `${target?.tagName ?? ''}`.toLowerCase();
   return tagName === 'input'
@@ -1677,6 +1748,141 @@ export class ViewerTransformGestureInputBinding extends EventTarget {
   }
 }
 
+export class ViewerTransformHandleKeyboardBinding extends EventTarget {
+  constructor(controller, {
+    ignoreEditableTargets = true,
+    includeDefaultShortcuts = true,
+    keyboardTarget,
+    preventDefault = true,
+    shortcuts = {},
+    stopPropagation = false,
+    target,
+    wrap = true
+  } = {}) {
+    super();
+
+    assertMethod(controller, 'focusAdjacentHandle', 'ViewerTransformHandleKeyboardBinding');
+    assertMethod(controller, 'getModel', 'ViewerTransformHandleKeyboardBinding');
+
+    const resolvedTarget = keyboardTarget === undefined ? target : keyboardTarget;
+
+    if (!resolvedTarget || typeof resolvedTarget.addEventListener !== 'function') {
+      throw new Error('ViewerTransformHandleKeyboardBinding requires a keyboard target with addEventListener().');
+    }
+
+    this.connected = false;
+    this.controller = controller;
+    this.ignoreEditableTargets = ignoreEditableTargets;
+    this.keyboardTarget = resolvedTarget;
+    this.preventDefault = preventDefault;
+    this.shortcutEntries = normalizeTransformHandleFocusShortcuts(shortcuts, {
+      includeDefaultShortcuts,
+      wrap
+    });
+    this.stopPropagation = stopPropagation;
+    this.target = resolvedTarget;
+
+    this.handleKeyDown = this.handleKeyDown.bind(this);
+
+    this.connect();
+  }
+
+  connect() {
+    if (this.connected) {
+      return () => this.disconnect();
+    }
+
+    this.keyboardTarget.addEventListener('keydown', this.handleKeyDown);
+    this.connected = true;
+    this.emit('connect');
+    return () => this.disconnect();
+  }
+
+  disconnect() {
+    if (!this.connected) {
+      return;
+    }
+
+    this.keyboardTarget.removeEventListener('keydown', this.handleKeyDown);
+    this.connected = false;
+    this.emit('disconnect');
+  }
+
+  dispose() {
+    this.disconnect();
+  }
+
+  getState() {
+    return {
+      connected: this.connected,
+      focusedHandleId: this.controller.getModel().focusedHandleId,
+      shortcuts: this.getShortcutMap()
+    };
+  }
+
+  getShortcutMap() {
+    return Object.fromEntries(this.shortcutEntries.map((shortcut) => [
+      shortcut.key,
+      {
+        offset: shortcut.offset,
+        ...(shortcut.shiftOffset === null ? {} : { shiftOffset: shortcut.shiftOffset }),
+        wrap: shortcut.wrap
+      }
+    ]));
+  }
+
+  getShortcutForEvent(event) {
+    return this.shortcutEntries.find((shortcut) => (
+      shortcut.key === event.key || shortcut.key === event.code
+    )) ?? null;
+  }
+
+  handleKeyDown(event) {
+    if (this.ignoreEditableTargets && isEditableTarget(event.target)) {
+      return null;
+    }
+
+    const shortcut = this.getShortcutForEvent(event);
+
+    if (!shortcut) {
+      return null;
+    }
+
+    const offset = event.shiftKey && shortcut.shiftOffset !== null
+      ? shortcut.shiftOffset
+      : shortcut.offset;
+    const model = this.controller.focusAdjacentHandle(offset, { wrap: shortcut.wrap });
+
+    this.consume(event);
+    this.emit('shortcut', {
+      event,
+      model,
+      offset,
+      shortcut: shortcut.key,
+      shortcutAction: 'focus-adjacent'
+    });
+    return model;
+  }
+
+  consume(event) {
+    if (this.preventDefault && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
+
+    if (this.stopPropagation && typeof event.stopPropagation === 'function') {
+      event.stopPropagation();
+    }
+  }
+
+  emit(action, detail = {}) {
+    this.dispatchEvent(createDetailEvent('change', {
+      action,
+      state: this.getState(),
+      ...detail
+    }));
+  }
+}
+
 export function createViewerTransformHandleModel({
   activeHandleId = null,
   focusedHandleId = null,
@@ -2263,6 +2469,10 @@ export function createViewerTransformDragInputBinding(transformDrag, options) {
 
 export function createViewerTransformGestureInputBinding(editor, interaction, options) {
   return new ViewerTransformGestureInputBinding(editor, interaction, options);
+}
+
+export function createViewerTransformHandleKeyboardBinding(controller, options) {
+  return new ViewerTransformHandleKeyboardBinding(controller, options);
 }
 
 export function createViewerTransformHandleController(editor, interaction, options) {
