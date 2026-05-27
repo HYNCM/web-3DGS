@@ -809,6 +809,7 @@ test('viewer transform gesture input binding cancels active resolved gestures', 
 test('viewer transform handle model normalizes groups and active state', () => {
   const model = createViewerTransformHandleModel({
     activeHandleId: 'custom-scale',
+    focusedHandleId: 'custom-y',
     hoveredHandleId: 'custom-y',
     handles: [
       {
@@ -834,6 +835,7 @@ test('viewer transform handle model normalizes groups and active state', () => {
 
   assert.deepEqual(model.handles.map((handle) => handle.id), ['custom-scale', 'custom-y']);
   assert.equal(model.activeHandleId, 'custom-scale');
+  assert.equal(model.focusedHandleId, 'custom-y');
   assert.equal(model.hoveredHandleId, 'custom-y');
   assert.deepEqual(model.groups, [
     {
@@ -852,10 +854,12 @@ test('viewer transform handle model normalizes groups and active state', () => {
   assert.equal(model.handles[0].ariaPressed, true);
   assert.equal(model.handles[0].disabled, true);
   assert.equal(model.handles[0].disabledReason, 'Selection is locked');
+  assert.equal(model.handles[0].focused, false);
   assert.equal(model.handles[0].hovered, false);
   assert.equal(model.handles[1].active, false);
   assert.equal(model.handles[1].ariaDisabled, false);
   assert.equal(model.handles[1].disabledReason, null);
+  assert.equal(model.handles[1].focused, true);
   assert.equal(model.handles[1].hovered, true);
 
   assert.throws(
@@ -877,6 +881,7 @@ test('viewer transform handle projection model maps handles to screen points', (
 
   const model = createViewerTransformHandleModel({
     activeHandleId: 'move-y',
+    focusedHandleId: 'scale-uniform',
     hoveredHandleId: 'scale-uniform',
     handles: [
       {
@@ -908,8 +913,11 @@ test('viewer transform handle projection model maps handles to screen points', (
   assert.equal(projection.handles[0].screen.y, 40);
   assert.equal(projection.handles[0].active, true);
   assert.equal(projection.handles[0].ariaDisabled, false);
+  assert.equal(projection.handles[0].focused, false);
   assert.equal(projection.handles[0].hovered, false);
+  assert.equal(projection.handles[1].focused, true);
   assert.equal(projection.handles[1].hovered, true);
+  assert.equal(projection.focusedHandleId, 'scale-uniform');
   assert.equal(projection.hoveredHandleId, 'scale-uniform');
   assert.equal(projection.handles[1].inViewport, false);
   assert.deepEqual(projection.groups.map((group) => group.id), ['translate', 'scale']);
@@ -1100,6 +1108,81 @@ test('viewer transform handle controller binds custom handle input and exposes a
 
   controller.dispose();
   assert.equal(binding.getState().connected, false);
+});
+
+test('viewer transform handle controller tracks focused handle state', () => {
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const controller = createViewerTransformHandleController(editor, interaction, {
+    handles: [
+      {
+        axis: 'x',
+        id: 'custom-x',
+        label: 'Move Custom X',
+        mode: 'translate'
+      },
+      {
+        axis: 'y',
+        id: 'custom-y',
+        label: 'Move Custom Y',
+        mode: 'translate'
+      }
+    ]
+  });
+  const changes = [];
+  const getHandle = (model, id) => model.handles.find((handle) => handle.id === id);
+  controller.addEventListener('change', (event) => changes.push(event.detail.action));
+
+  const focusedModel = controller.setFocusedHandleId('custom-y');
+  assert.equal(focusedModel.focusedHandleId, 'custom-y');
+  assert.equal(getHandle(focusedModel, 'custom-y').focused, true);
+  assert.equal(getHandle(focusedModel, 'custom-x').focused, false);
+  assert.deepEqual(changes, ['focus']);
+  controller.setFocusedHandleId('custom-y');
+  assert.deepEqual(changes, ['focus']);
+  assert.throws(() => controller.setFocusedHandleId('missing'), /not found/);
+
+  const disabledModel = controller.setHandleDisabled('custom-y', true, 'Selection is locked');
+  assert.equal(disabledModel.focusedHandleId, null);
+  assert.equal(getHandle(disabledModel, 'custom-y').focused, false);
+  assert.throws(() => controller.setFocusedHandleId('custom-y'), /disabled/);
+
+  controller.setHandleDisabled('custom-y', false);
+  controller.setFocusedHandleId('custom-y');
+  const batchDisabledModel = controller.setHandlesDisabled({
+    'custom-y': true
+  });
+  assert.equal(batchDisabledModel.focusedHandleId, null);
+
+  controller.setHandles([
+    {
+      axis: 'x',
+      id: 'custom-x',
+      label: 'Move Custom X',
+      mode: 'translate'
+    },
+    {
+      axis: 'y',
+      id: 'custom-y',
+      label: 'Move Custom Y',
+      mode: 'translate'
+    }
+  ]);
+  controller.setFocusedHandleId('custom-y');
+  const removedFocusModel = controller.setHandles([
+    {
+      axis: 'x',
+      id: 'custom-x',
+      label: 'Move Custom X',
+      mode: 'translate'
+    }
+  ]);
+  assert.equal(removedFocusModel.focusedHandleId, null);
+  assert.equal(changes.includes('focus'), true);
+  assert.equal(changes.includes('handle-disabled'), true);
+  assert.equal(changes.includes('handles-disabled'), true);
+  assert.equal(changes.includes('handles'), true);
 });
 
 test('viewer transform handle controller batches disabled handle updates', () => {

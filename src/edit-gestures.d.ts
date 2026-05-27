@@ -49,6 +49,7 @@ export type ViewerTransformHandleModelItem = ViewerTransformGestureHandle & {
   ariaPressed: boolean;
   disabled: boolean;
   disabledReason: string | null;
+  focused: boolean;
   group: string;
   hovered: boolean;
   label: string;
@@ -63,6 +64,7 @@ export type ViewerTransformHandleModelGroup = {
 
 export type ViewerTransformHandleModel = {
   activeHandleId: string | null;
+  focusedHandleId: string | null;
   groups: ViewerTransformHandleModelGroup[];
   hoveredHandleId: string | null;
   handles: ViewerTransformHandleModelItem[];
@@ -78,6 +80,7 @@ export type ViewerTransformHandleProjectionModelItem = ViewerTransformHandleMode
 
 export type ViewerTransformHandleProjectionModel = {
   activeHandleId: string | null;
+  focusedHandleId: string | null;
   groups: ViewerTransformHandleModelGroup[];
   handles: ViewerTransformHandleProjectionModelItem[];
   hoveredHandleId: string | null;
@@ -94,12 +97,14 @@ export type ViewerTransformHandleScreenHit = {
 
 export type ViewerTransformHandleModelOptions = {
   activeHandleId?: string | null;
+  focusedHandleId?: string | null;
   hoveredHandleId?: string | null;
   handles?: ViewerTransformHandleListInput;
 };
 
 export type ViewerTransformHandleProjectionModelOptions = InteractionProjectionOptions & {
   activeHandleId?: string | null;
+  focusedHandleId?: string | null;
   handles?: ViewerTransformHandleListInput;
   hoveredHandleId?: string | null;
   model?: ViewerTransformHandleModel;
@@ -113,7 +118,7 @@ export type ViewerTransformHandleProjectionModelOptions = InteractionProjectionO
 
 export type ViewerTransformHandleControllerProjectOptions = Omit<
   ViewerTransformHandleProjectionModelOptions,
-  'activeHandleId' | 'handles' | 'hoveredHandleId' | 'model'
+  'activeHandleId' | 'focusedHandleId' | 'handles' | 'hoveredHandleId' | 'model'
 >;
 
 export type ViewerTransformHandleScreenHitOptions = {
@@ -457,6 +462,7 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
   setHandleDisabled(handleId: string, disabled?: boolean, reason?: string | null): ViewerTransformHandleModel;
   setHandlesDisabled(updates: ViewerTransformHandleDisabledUpdates): ViewerTransformHandleModel;
+  setFocusedHandleId(handleId?: string | null): ViewerTransformHandleModel;
   setHoveredHandleId(handleId?: string | null): ViewerTransformHandleModel;
   setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
   updateHoveredHandleFromPointer(

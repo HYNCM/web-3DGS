@@ -1679,16 +1679,19 @@ export class ViewerTransformGestureInputBinding extends EventTarget {
 
 export function createViewerTransformHandleModel({
   activeHandleId = null,
+  focusedHandleId = null,
   hoveredHandleId = null,
   handles = DEFAULT_VIEWER_TRANSFORM_HANDLES
 } = {}) {
   const normalizedHandles = normalizeTransformHandleList(handles);
   const activeId = normalizeOptionalHandleId(activeHandleId);
+  const focusedId = normalizeOptionalHandleId(focusedHandleId);
   const hoveredId = normalizeOptionalHandleId(hoveredHandleId);
 
   const modelHandles = normalizedHandles.map((handle) => {
     const active = handle.id === activeId;
     const disabled = !!handle.disabled;
+    const focused = handle.id === focusedId;
     const hovered = handle.id === hoveredId;
     return {
       ...cloneTransformHandle(handle),
@@ -1697,12 +1700,14 @@ export function createViewerTransformHandleModel({
       ariaPressed: active,
       disabled,
       disabledReason: disabled ? normalizeOptionalText(handle.disabledReason) : null,
+      focused,
       hovered
     };
   });
 
   return {
     activeHandleId: activeId,
+    focusedHandleId: focusedId,
     groups: getTransformHandleGroups(modelHandles),
     hoveredHandleId: hoveredId,
     handles: modelHandles
@@ -1711,6 +1716,7 @@ export function createViewerTransformHandleModel({
 
 export function createViewerTransformHandleProjectionModel(interaction, {
   activeHandleId,
+  focusedHandleId,
   handles,
   hoveredHandleId,
   model,
@@ -1724,7 +1730,12 @@ export function createViewerTransformHandleProjectionModel(interaction, {
     throw new Error('createViewerTransformHandleProjectionModel requires an interaction controller.');
   }
 
-  const sourceModel = model ?? createViewerTransformHandleModel({ activeHandleId, handles, hoveredHandleId });
+  const sourceModel = model ?? createViewerTransformHandleModel({
+    activeHandleId,
+    focusedHandleId,
+    handles,
+    hoveredHandleId
+  });
   const transformOrigin = normalizeVector3(origin, normalizeVector3(transform?.position, [0, 0, 0]));
   const handleSize = normalizeNumber(size, 1);
   const projectedHandles = sourceModel.handles
@@ -1741,6 +1752,7 @@ export function createViewerTransformHandleProjectionModel(interaction, {
         ariaPressed: !!handle.ariaPressed,
         axisVector,
         disabled,
+        focused: !!handle.focused,
         inViewport: screen.inViewport,
         point,
         screen,
@@ -1750,10 +1762,11 @@ export function createViewerTransformHandleProjectionModel(interaction, {
     .filter((handle) => !visibleOnly || (handle.visible && handle.inViewport));
 
   return {
-    activeHandleId: sourceModel.activeHandleId,
+    activeHandleId: sourceModel.activeHandleId ?? null,
+    focusedHandleId: sourceModel.focusedHandleId ?? null,
     groups: getTransformHandleGroups(projectedHandles),
     handles: projectedHandles,
-    hoveredHandleId: sourceModel.hoveredHandleId,
+    hoveredHandleId: sourceModel.hoveredHandleId ?? null,
     length: projectedHandles.length,
     origin: transformOrigin
   };
@@ -1812,6 +1825,7 @@ export class ViewerTransformHandleController extends EventTarget {
 
     this.binding = null;
     this.editor = editor;
+    this.focusedHandleId = null;
     this.handles = normalizeTransformHandleList(handles);
     this.hoveredHandleId = null;
     this.interaction = interaction;
@@ -1822,6 +1836,7 @@ export class ViewerTransformHandleController extends EventTarget {
   getModel() {
     return createViewerTransformHandleModel({
       activeHandleId: this.binding?.getState?.().activeHandleId ?? null,
+      focusedHandleId: this.focusedHandleId,
       hoveredHandleId: this.hoveredHandleId,
       handles: this.handles
     });
@@ -1874,11 +1889,13 @@ export class ViewerTransformHandleController extends EventTarget {
 
     const nextDisabled = !!disabled;
     const disabledReason = nextDisabled ? normalizeOptionalText(reason) : null;
+    const shouldClearFocus = nextDisabled && this.focusedHandleId === normalizedId;
     const shouldClearHover = nextDisabled && this.hoveredHandleId === normalizedId;
 
     if (
       handle.disabled === nextDisabled
       && normalizeOptionalText(handle.disabledReason) === disabledReason
+      && !shouldClearFocus
       && !shouldClearHover
     ) {
       return this.getModel();
@@ -1896,6 +1913,10 @@ export class ViewerTransformHandleController extends EventTarget {
 
     if (shouldClearHover) {
       this.hoveredHandleId = null;
+    }
+
+    if (shouldClearFocus) {
+      this.focusedHandleId = null;
     }
 
     this.emitChange('handle-disabled', {
@@ -1946,6 +1967,7 @@ export class ViewerTransformHandleController extends EventTarget {
     });
 
     let changed = false;
+    let shouldClearFocus = false;
     let shouldClearHover = false;
     const nextHandles = this.handles.map((item) => {
       const update = updateById.get(item.id);
@@ -1956,6 +1978,10 @@ export class ViewerTransformHandleController extends EventTarget {
 
       if (update.disabled && this.hoveredHandleId === item.id) {
         shouldClearHover = true;
+      }
+
+      if (update.disabled && this.focusedHandleId === item.id) {
+        shouldClearFocus = true;
       }
 
       if (
@@ -1973,7 +1999,7 @@ export class ViewerTransformHandleController extends EventTarget {
       };
     });
 
-    if (!changed && !shouldClearHover) {
+    if (!changed && !shouldClearFocus && !shouldClearHover) {
       return this.getModel();
     }
 
@@ -1985,6 +2011,10 @@ export class ViewerTransformHandleController extends EventTarget {
       this.hoveredHandleId = null;
     }
 
+    if (shouldClearFocus) {
+      this.focusedHandleId = null;
+    }
+
     this.emitChange('handles-disabled', {
       handles: normalizedUpdates.map(({ disabled, disabledReason, handleId }) => ({
         disabled,
@@ -1992,6 +2022,30 @@ export class ViewerTransformHandleController extends EventTarget {
         handleId
       }))
     });
+    return this.getModel();
+  }
+
+  setFocusedHandleId(handleId) {
+    const focusedId = normalizeOptionalHandleId(handleId);
+
+    if (focusedId) {
+      const handle = this.getHandle(focusedId);
+
+      if (!handle) {
+        throw new Error(`Viewer transform handle not found: ${focusedId}`);
+      }
+
+      if (handle.disabled) {
+        throw new Error(`Viewer transform handle is disabled: ${focusedId}`);
+      }
+    }
+
+    if (this.focusedHandleId === focusedId) {
+      return this.getModel();
+    }
+
+    this.focusedHandleId = focusedId;
+    this.emitChange('focus');
     return this.getModel();
   }
 
@@ -2022,6 +2076,12 @@ export class ViewerTransformHandleController extends EventTarget {
 
     if (this.hoveredHandleId && !this.getHandle(this.hoveredHandleId)) {
       this.hoveredHandleId = null;
+    }
+
+    const focusedHandle = this.focusedHandleId ? this.getHandle(this.focusedHandleId) : null;
+
+    if (this.focusedHandleId && (!focusedHandle || focusedHandle.disabled)) {
+      this.focusedHandleId = null;
     }
 
     this.emitChange('handles');
@@ -2096,6 +2156,7 @@ export class ViewerTransformHandleController extends EventTarget {
     this.binding?.removeEventListener?.('change', this.handleBindingChange);
     this.binding?.dispose?.();
     this.binding = null;
+    this.focusedHandleId = null;
     this.hoveredHandleId = null;
     this.emitChange('dispose');
   }
