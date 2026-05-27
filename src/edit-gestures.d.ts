@@ -447,6 +447,7 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   getModel(): ViewerTransformHandleModel;
   hitTest(pointer: PointerLike, options?: ViewerTransformHandleControllerHitTestOptions): ViewerTransformHandleScreenHit | null;
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
+  setHandleDisabled(handleId: string, disabled?: boolean): ViewerTransformHandleModel;
   setHoveredHandleId(handleId?: string | null): ViewerTransformHandleModel;
   setHandles(handles: ViewerTransformHandleListInput): ViewerTransformHandleModel;
   updateHoveredHandleFromPointer(

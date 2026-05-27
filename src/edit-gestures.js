@@ -1821,6 +1821,46 @@ export class ViewerTransformHandleController extends EventTarget {
     return this.handles.find((handle) => handle.id === normalizedId) ?? null;
   }
 
+  setHandleDisabled(handleId, disabled = true) {
+    const normalizedId = normalizeOptionalHandleId(handleId);
+
+    if (!normalizedId) {
+      throw new Error('Viewer transform handle id is required.');
+    }
+
+    const handle = this.getHandle(normalizedId);
+
+    if (!handle) {
+      throw new Error(`Viewer transform handle not found: ${normalizedId}`);
+    }
+
+    const nextDisabled = !!disabled;
+    const shouldClearHover = nextDisabled && this.hoveredHandleId === normalizedId;
+
+    if (handle.disabled === nextDisabled && !shouldClearHover) {
+      return this.getModel();
+    }
+
+    this.handles = normalizeTransformHandleList(this.handles.map((item) => (
+      item.id === normalizedId
+        ? {
+            ...cloneTransformHandle(item),
+            disabled: nextDisabled
+          }
+        : item
+    )));
+
+    if (shouldClearHover) {
+      this.hoveredHandleId = null;
+    }
+
+    this.emitChange('handle-disabled', {
+      disabled: nextDisabled,
+      handleId: normalizedId
+    });
+    return this.getModel();
+  }
+
   setHoveredHandleId(handleId) {
     const hoveredId = normalizeOptionalHandleId(handleId);
 

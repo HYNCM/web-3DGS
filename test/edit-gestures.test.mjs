@@ -991,6 +991,17 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.equal(controller.getModel().hoveredHandleId, 'custom-y');
   assert.equal(controller.updateHoveredHandleFromPointer([40, 40], { radius: 1, size: 2 }), null);
   assert.equal(controller.getModel().hoveredHandleId, null);
+  controller.setHoveredHandleId('custom-y');
+  const disabledModel = controller.setHandleDisabled('custom-y');
+  assert.equal(disabledModel.handles[0].disabled, true);
+  assert.equal(disabledModel.hoveredHandleId, null);
+  assert.equal(controller.hitTest([0, 20], { radius: 1, size: 2 }), null);
+  assert.equal(
+    controller.hitTest([0, 20], { includeDisabled: true, radius: 1, size: 2 }).handleId,
+    'custom-y'
+  );
+  assert.throws(() => controller.setHandleDisabled('missing'), /not found/);
+  assert.equal(controller.setHandleDisabled('custom-y', false).handles[0].disabled, false);
 
   const binding = controller.bindInput(target, {
     pointerOptions: (_event, action) => action === 'pointer-down'
@@ -1022,7 +1033,19 @@ test('viewer transform handle controller binds custom handle input and exposes a
   assert.equal(controller.getModel().handles[0].active, false);
   assert.deepEqual(target.capturedPointers, [23]);
   assert.deepEqual(target.releasedPointers, [23]);
-  assert.deepEqual(changes, ['hover', 'hover', 'hover', 'hover', 'bind-input', 'input', 'input', 'input']);
+  assert.deepEqual(changes, [
+    'hover',
+    'hover',
+    'hover',
+    'hover',
+    'hover',
+    'handle-disabled',
+    'handle-disabled',
+    'bind-input',
+    'input',
+    'input',
+    'input'
+  ]);
   assert.equal(binding.getState().connected, true);
   assert.equal(editor.getHistoryState().length, 2);
 
