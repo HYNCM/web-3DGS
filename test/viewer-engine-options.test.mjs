@@ -26,6 +26,7 @@ test('PlayCanvas viewer exposes engine 2.24 budget and LOD options', async () =>
     splatBudgetMode: 'limit'
   });
   assert.equal('unified' in viewer.getState().options, false);
+  assert.equal(viewer.getBounds(), null);
 
   const metrics = viewer.getMetrics();
   assert.equal(metrics.budget, 2500000);
@@ -76,6 +77,7 @@ test('Spark viewer exposes Spark 2.4 LOD and render-mode options', async () => {
   assert.equal(metrics.renderMode, 'on-demand');
   assert.equal(metrics.lodTraverseMode, 'standard');
   assert.equal(metrics.fps, null);
+  assert.equal(viewer.getBounds(), null);
 
   assert.equal(viewer.needsRender, true);
   viewer.needsRender = false;

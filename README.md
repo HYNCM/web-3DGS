@@ -54,7 +54,7 @@ await viewer.applyState(state);
 ```
 
 PlayCanvas mode is the primary path for browser-ready `.sog` scenes and PlayCanvas GSplat octree manifests named `lod-meta.json`. It runs on PlayCanvas 2.24 and can use the WebGPU compute renderer (`rendererMode: 'compute'`), GPU-sort rasterization (`'gpu'`), CPU sorting (`'cpu'`), or the automatic platform choice (`'auto'`). `splatBudgetMode` selects whether the splat budget is a target that LOD detail fills (`'target'`, default) or an upper limit that distance-based LOD may stay below (`'limit'`); `lodRangeMin` / `lodRangeMax` clamp the streamed LOD range. Use `loadFile(file)` for local `.sog`, `.ply`, or `.compressed.ply` inspection without uploading the file.
-Use `setTransform({ position, euler, scale })`, `setCamera(...)`, and `getState()/applyState(...)` for lightweight runtime editing, presets, and shareable view state.
+Use `setTransform({ position, euler, scale })`, `setCamera(...)`, and `getState()/applyState(...)` for lightweight runtime editing, presets, and shareable view state. Both viewers expose `getBounds()` when the loaded resource reports an AABB; the upload page uses it to frame a scene automatically.
 
 ## Spark Viewer API
 
@@ -825,20 +825,34 @@ import { createViewerJsonStorage } from '@web3dgs/core/storage';
 
 The root entry point re-exports both renderer viewers. Browser import-map deployments that only need Spark or only need PlayCanvas should use subpath imports, otherwise the page must also map unrelated renderer dependencies such as `playcanvas`, `three`, and `@sparkjsdev/spark`.
 
+## Static Website
+
+The root page (`public/index.html`) is an upload-first viewer for visitors:
+
+- Drag and drop a `.sog`, `.ply`, `.compressed.ply`, `.spz`, `.splat`, or `.ksplat` file and view it in the browser.
+- PlayCanvas and Spark are selected automatically from the file profile.
+- Local files are read in the browser only; nothing is uploaded to a server.
+- Hosted models can be opened by URL, including streamed `.rad` and `lod-meta.json` scenes. Use `?asset=<encoded-url>` to link directly to one.
+- `workbench.html` keeps the advanced PlayCanvas controls; `spark.html` keeps the Spark workbench.
+
+`viewer.js` uses the shared `createViewerRuntime(...)` path, so the upload page exercises the same planner, renderer selection, quality profile, and lifecycle code that applications use.
+
 ## GitHub Pages Hosting
 
-This project is ready to publish as a static GitHub Pages site. The app runs entirely from `public/`, with PlayCanvas, Three.js, Spark, and the browser-loaded Web 3DGS Core source copied into `public/vendor/` during the Pages build.
+The repository deploys to GitHub Pages through `.github/workflows/deploy-pages.yml`:
 
 1. Push this repository to GitHub.
-2. In the GitHub repository, open **Settings -> Pages** and set **Source** to **GitHub Actions**.
-3. Push to `main`, or run the **Deploy GitHub Pages** workflow manually.
-4. Share the Pages URL that GitHub shows after deployment.
+2. The workflow configures Pages with `enablement: true` and publishes `public/` on every push to `main`.
+3. Open the Pages URL shown by the deployment, normally `https://<user>.github.io/web-3DGS/`.
+4. To deploy manually, run the **Deploy GitHub Pages** workflow from the Actions tab.
 
 For a local copy of the same static output, run:
 
 ```bash
 npm run prepare:pages
 ```
+
+Uploaded files are intentionally not persisted. If you need permanent uploads and share links, add object storage and a small upload API; the current site remains a zero-backend, privacy-preserving viewer.
 
 ## Asset Layout
 
@@ -856,7 +870,7 @@ assets/sample.sog
 assets/my-scene/lod-meta.json
 ```
 
-Remote `asset` URLs must allow browser CORS access. Local file loading avoids that requirement because the selected model stays on the visitor's machine. The local development server advertises byte ranges and serves `.sog`, `.sogs`, `.ply`, `.compressed.ply`, `.rad`, `.splat`, `.spz`, `.ksplat`, JSON metadata, and WebP texture payloads.
+Remote `asset` URLs must allow browser CORS access. Local file loading avoids that requirement because the selected model stays on the visitor's machine. The upload page accepts single-file formats directly and points `.rad` / `lod-meta.json` scenes at the URL loader, because those formats need HTTP range requests and relative chunk resolution. The local development server advertises byte ranges and serves `.sog`, `.sogs`, `.ply`, `.compressed.ply`, `.rad`, `.splat`, `.spz`, `.ksplat`, JSON metadata, and WebP texture payloads.
 
 ## Design Goals
 

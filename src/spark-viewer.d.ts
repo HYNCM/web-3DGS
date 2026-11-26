@@ -109,6 +109,7 @@ export declare class SparkGsplatViewer extends EventTarget {
   setOptions(options?: Partial<Omit<SparkViewerOptions, 'canvas' | 'onMetrics' | 'onStatus'>>): this;
   setTransform(transform?: SparkTransform): this;
   getTransform(): Required<SparkTransform>;
+  getBounds(): { center: [number, number, number]; size: [number, number, number] } | null;
   setCamera(camera?: SparkCameraState): this;
   getCamera(): Required<SparkCameraState>;
   getState(): SparkViewerState;

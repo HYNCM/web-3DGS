@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23b8f25c'/%3E%3C/svg%3E">
+    <title>Web 3DGS Workbench</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "playcanvas": "./vendor/playcanvas/playcanvas.min.mjs",
+          "@web3dgs/core/assets": "./vendor/web3dgs/assets.js",
+          "@web3dgs/core/editor": "./vendor/web3dgs/editor.js",
+          "@web3dgs/core/playcanvas": "./vendor/web3dgs/playcanvas-viewer.js",
+          "@web3dgs/core/presets": "./vendor/web3dgs/presets.js",
+          "@web3dgs/core/storage": "./vendor/web3dgs/storage.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="stage" aria-label="3D viewport">
+        <canvas id="viewport"></canvas>
+        <div class="hud" aria-live="polite">
+          <span id="loadState">Idle</span>
+          <span id="backendState">Backend pending</span>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Viewer controls">
+        <header class="panel-header">
+          <p class="eyebrow">PlayCanvas + SOG</p>
+          <h1>3DGS Workbench</h1>
+          <nav class="view-links" aria-label="Runtime views">
+            <a href="./index.html">Upload</a>
+            <a href="./workbench.html" aria-current="page">Workbench</a>
+            <a href="./spark.html">Spark</a>
+          </nav>
+        </header>
+
+        <form id="assetForm" class="control-stack">
+          <label class="field">
+            <span>Asset / LOD URL</span>
+            <input id="assetUrl" name="assetUrl" type="text" value="assets/sample.sog" autocomplete="off">
+          </label>
+
+          <div class="button-row">
+            <button type="submit">Load</button>
+            <button id="demoAsset" type="button">Demo asset</button>
+            <button id="streamingDemoAsset" type="button">LOD demo</button>
+            <button id="resetView" type="button">Reset view</button>
+            <button id="frameModel" type="button">Frame model</button>
+            <button id="copyState" type="button">Copy state</button>
+            <button id="applyState" type="button">Apply state</button>
+            <button id="savePreset" type="button">Save preset</button>
+            <button id="applyPreset" type="button">Apply preset</button>
+            <button id="undoState" type="button">Undo</button>
+            <button id="redoState" type="button">Redo</button>
+          </div>
+        </form>
+
+        <section class="control-stack" aria-label="Local model loader">
+          <label id="dropZone" class="drop-zone" for="assetFile">
+            <span>Local model</span>
+            <strong id="filePrompt">Choose SOG / PLY</strong>
+            <em id="fileName">No local file selected</em>
+            <input id="assetFile" type="file" accept=".sog,.ply,.compressed.ply">
+          </label>
+        </section>
+
+        <section class="control-stack" aria-label="Renderer settings">
+          <label class="field">
+            <span>Renderer</span>
+            <select id="rendererSelect">
+              <option value="auto">Auto</option>
+              <option value="compute">Compute</option>
+              <option value="gpu">GPU sort</option>
+              <option value="cpu">CPU sort</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Splat budget</span>
+            <input id="splatBudget" type="range" min="250000" max="12000000" step="250000" value="4000000">
+            <output id="splatBudgetValue" for="splatBudget">4.0M</output>
+          </label>
+
+          <label class="field">
+            <span>Budget mode</span>
+            <select id="splatBudgetMode">
+              <option value="target">Target</option>
+              <option value="limit">Limit</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Min contribution</span>
+            <input id="minContribution" type="range" min="0" max="0.02" step="0.0005" value="0.002">
+            <output id="minContributionValue" for="minContribution">0.0020</output>
+          </label>
+
+          <label class="field">
+            <span>LOD base distance</span>
+            <input id="lodBaseDistance" type="range" min="0.5" max="25" step="0.5" value="5">
+            <output id="lodBaseDistanceValue" for="lodBaseDistance">5.0</output>
+          </label>
+
+          <label class="field">
+            <span>LOD multiplier</span>
+            <input id="lodMultiplier" type="range" min="1.2" max="6" step="0.1" value="3">
+            <output id="lodMultiplierValue" for="lodMultiplier">3.0</output>
+          </label>
+
+          <label class="field">
+            <span>Model Y offset</span>
+            <input id="splatPositionY" type="range" min="-3" max="3" step="0.05" value="0">
+            <output id="splatPositionYValue" for="splatPositionY">0.00</output>
+          </label>
+
+          <label class="field">
+            <span>Model yaw</span>
+            <input id="splatYaw" type="range" min="-180" max="180" step="1" value="0">
+            <output id="splatYawValue" for="splatYaw">0 deg</output>
+          </label>
+
+          <label class="field">
+            <span>Model scale</span>
+            <input id="splatScale" type="range" min="0.1" max="5" step="0.05" value="1">
+            <output id="splatScaleValue" for="splatScale">1.00</output>
+          </label>
+
+          <label class="toggle">
+            <input id="highQualityShToggle" type="checkbox" checked>
+            <span>High quality SH</span>
+          </label>
+
+          <label class="toggle">
+            <input id="colorizeLodToggle" type="checkbox">
+            <span>Colorize LOD</span>
+          </label>
+        </section>
+
+        <section class="metrics" aria-label="Runtime status">
+          <div>
+            <span>Device</span>
+            <strong id="deviceMetric">-</strong>
+          </div>
+          <div>
+            <span>WebGPU</span>
+            <strong id="webgpuMetric">-</strong>
+          </div>
+          <div>
+            <span>Active asset</span>
+            <strong id="assetMetric">None</strong>
+          </div>
+          <div>
+            <span>Stream</span>
+            <strong id="streamMetric">-</strong>
+          </div>
+          <div>
+            <span>Chunks</span>
+            <strong id="chunkMetric">-</strong>
+          </div>
+          <div>
+            <span>Mode</span>
+            <strong id="modeMetric">-</strong>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

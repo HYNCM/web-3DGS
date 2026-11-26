@@ -384,6 +384,38 @@ export class SparkGsplatViewer extends EventTarget {
     };
   }
 
+  getBounds() {
+    if (!this.splat || typeof this.splat.getBoundingBox !== 'function') {
+      return null;
+    }
+
+    this.splat.updateMatrixWorld?.(true);
+    let box = null;
+
+    try {
+      box = this.splat.getBoundingBox(false);
+    } catch {
+      return null;
+    }
+
+    if (!box || box.isEmpty()) {
+      return null;
+    }
+
+    box.applyMatrix4(this.splat.matrixWorld);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+
+    if (![center.x, center.y, center.z, size.x, size.y, size.z].every(Number.isFinite)) {
+      return null;
+    }
+
+    return {
+      center: center.toArray(),
+      size: size.toArray()
+    };
+  }
+
   setCamera(camera = {}) {
     this.options = mergeSparkOptions({
       ...this.options,
@@ -687,10 +719,14 @@ export class SparkGsplatViewer extends EventTarget {
       lod = pieces.join(' / ');
     }
 
+    const idle = this.options.renderMode === 'on-demand'
+      && this.lastFrameTime > 0
+      && ((globalThis.performance?.now?.() ?? 0) - this.lastFrameTime) > 1500;
+
     return {
       asset: this.currentSource?.displayName ?? 'None',
       budget: this.options.splatBudget,
-      fps: Number.isFinite(this.fps) ? Math.round(this.fps) : null,
+      fps: !idle && Number.isFinite(this.fps) ? Math.min(240, Math.round(this.fps)) : null,
       lod,
       lodTraverseMode: this.options.lodTraverseMode,
       renderMode: this.options.renderMode,

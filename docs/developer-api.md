@@ -32,7 +32,8 @@ This project is intended to be a library first and a demo second. Application co
 - `src/tool-bindings.js`: DOM event binding adapter for canvas tool input, keyboard shortcuts, cancellation, and disposal.
 - `src/overlays.js`: projection helpers that turn Store entries into screen overlay models for labels and review UI.
 - `src/index.js`: stable public entry point.
-- `public/*.js`: demo-only UI adapters.
+- `public/viewer.js`: upload-first static viewer; uses `createViewerRuntime(...)`.
+- `public/app.js` / `public/spark-app.js`: advanced demo-only UI adapters.
 
 ## PlayCanvas Viewer
 
@@ -104,6 +105,8 @@ await viewer.applyState(JSON.parse(localStorage.getItem('playcanvas-view-state')
 ```
 
 `applyState(..., { load: true })` reloads `state.source.url` when the state came from a shareable URL asset. Local `File` sources intentionally serialize as `source: null`.
+
+Both viewers expose `viewer.getBounds()` when the loaded resource can report an AABB. The upload page (`public/viewer.js`) uses it with `editor.frameBounds(...)` to frame a newly loaded scene; callers can also pass the result to `frameSelection` or their own camera logic.
 
 ## Spark Viewer
 

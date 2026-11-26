@@ -130,6 +130,7 @@ export declare class PlayCanvasGsplatViewer extends EventTarget {
   setOptions(options?: Partial<Omit<PlayCanvasViewerOptions, 'canvas' | 'onMetrics' | 'onStatus'>>): this;
   setTransform(transform?: PlayCanvasTransform): this;
   getTransform(): Required<PlayCanvasTransform>;
+  getBounds(): { center: [number, number, number]; size: [number, number, number] } | null;
   setCamera(camera?: PlayCanvasCameraState): this;
   getCamera(): Required<PlayCanvasCameraState>;
   getState(): PlayCanvasViewerState;

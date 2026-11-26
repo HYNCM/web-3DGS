@@ -19,6 +19,7 @@ import {
   createPlayCanvasSourceFromUrl,
   formatBytes
 } from './assets.js';
+import { getTransformedBounds } from './bounds.js';
 
 export const PLAYCANVAS_RENDERER_MODES = ['auto', 'compute', 'gpu', 'cpu'];
 
@@ -451,6 +452,19 @@ export class PlayCanvasGsplatViewer extends EventTarget {
       position: [...this.options.splatPosition],
       scale: [...this.options.splatScale]
     };
+  }
+
+  getBounds() {
+    const aabb = this.asset?.resource?.aabb ?? this.splat?.gsplat?.instance?.meshInstance?.aabb;
+
+    if (!aabb?.center || !aabb?.halfExtents) {
+      return null;
+    }
+
+    return getTransformedBounds({
+      center: [aabb.center.x, aabb.center.y, aabb.center.z],
+      size: [aabb.halfExtents.x * 2, aabb.halfExtents.y * 2, aabb.halfExtents.z * 2]
+    }, this.getTransform());
   }
 
   setCamera(camera = {}, { skipOptions = false } = {}) {
