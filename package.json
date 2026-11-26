@@ -173,8 +173,8 @@
   "license": "MIT",
   "sideEffects": false,
   "dependencies": {
-    "@sparkjsdev/spark": "^2.0.0",
-    "playcanvas": "^2.18.1",
-    "three": "^0.180.0"
+    "@sparkjsdev/spark": "^2.4.0",
+    "playcanvas": "^2.24.3",
+    "three": "^0.187.0"
   }
 }

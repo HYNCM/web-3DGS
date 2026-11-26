@@ -323,7 +323,7 @@ test('viewer command controller frames selections and loads active catalog asset
     streaming: false,
     url: '/assets/sample.sog',
     viewerOptions: {
-      unified: true
+      splatBudgetMode: 'limit'
     },
     warnings: []
   };
@@ -359,7 +359,7 @@ test('viewer command controller frames selections and loads active catalog asset
 
   assert.equal(loadedPlan, plan);
   assert.deepEqual(viewer.loadedSources, [plan.source]);
-  assert.equal(viewer.getState().options.unified, true);
+  assert.equal(viewer.getState().options.splatBudgetMode, 'limit');
 });
 
 test('viewer command controller applies active camera paths', () => {

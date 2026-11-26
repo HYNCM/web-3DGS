@@ -25,12 +25,15 @@ export {
 
 export {
   PLAYCANVAS_RENDERER_MODES,
+  PLAYCANVAS_SPLAT_BUDGET_MODES,
   PlayCanvasGsplatViewer,
   createPlayCanvasGsplatViewer
 } from './playcanvas-viewer.js';
 
 export {
   SPARK_LOD_MODES,
+  SPARK_LOD_TRAVERSE_MODES,
+  SPARK_RENDER_MODES,
   SparkGsplatViewer,
   createSparkGsplatViewer
 } from './spark-viewer.js';
@@ -72,6 +75,7 @@ export {
   createViewerTransformGestureInputBinding,
   createViewerTransformHandleCommand,
   createViewerTransformHandleCommandKeyboardBinding,
+  createViewerTransformHandleCommandModel,
   createViewerTransformHandleController,
   createViewerTransformHandleKeyboardBinding,
   createViewerTransformHandleModel,

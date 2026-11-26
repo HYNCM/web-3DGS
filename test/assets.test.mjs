@@ -131,9 +131,7 @@ test('splat load plans pick renderer, source, and viewer options for URLs', asyn
     source: createPlayCanvasSourceFromUrl('/assets/world/lod-meta.json?version=1'),
     streaming: true,
     url: '/assets/world/lod-meta.json?version=1',
-    viewerOptions: {
-      unified: true
-    },
+    viewerOptions: {},
     warnings: [
       'PlayCanvas streaming manifests must serve referenced chunk files with browser CORS access.'
     ]
@@ -295,6 +293,7 @@ test('PlayCanvas file helpers validate supported files and preserve local file h
   assert.equal(source.file.filename, 'local.sog');
   assert.equal(source.file.url, 'local.sog');
   assert.equal(source.file.contents instanceof Response, true);
+  assert.equal(source.blob, file);
   assert.equal(source.kind, 'local');
   assert.equal(source.name, 'local.sog');
   assert.equal(source.shareable, false);

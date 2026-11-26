@@ -1,4 +1,6 @@
 export type SparkLodMode = 'auto' | 'generated' | 'paged' | 'off';
+export type SparkRenderMode = 'continuous' | 'on-demand';
+export type SparkLodTraverseMode = 'dynamic' | 'standard';
 export type SparkSourceKind = 'single' | 'paged' | 'unsupported';
 
 export type SparkSource = {
@@ -12,7 +14,11 @@ export type SparkSource = {
 
 export type SparkViewerMetrics = {
   asset: string;
+  budget: number;
+  fps: number | null;
   lod: string;
+  lodTraverseMode: SparkLodTraverseMode;
+  renderMode: SparkRenderMode;
   renderer: string;
   splats: string;
 };
@@ -50,6 +56,10 @@ export type SparkViewerState = {
     extSplats: boolean;
     lodMode: SparkLodMode;
     lodScale: number;
+    lodTraverseMode: SparkLodTraverseMode;
+    maxPagedSplats: number | null;
+    numLodFetchers: number;
+    renderMode: SparkRenderMode;
     renderScale: number;
     splatBudget: number;
   };
@@ -72,8 +82,12 @@ export type SparkViewerOptions = {
   extSplats?: boolean;
   lodMode?: SparkLodMode;
   lodScale?: number;
+  lodTraverseMode?: SparkLodTraverseMode;
+  maxPagedSplats?: number | null;
+  numLodFetchers?: number;
   onMetrics?: (metrics: SparkViewerMetrics) => void;
   onStatus?: (status: SparkViewerStatus) => void;
+  renderMode?: SparkRenderMode;
   renderScale?: number;
   splatBudget?: number;
   splatPosition?: [number, number, number];
@@ -82,6 +96,8 @@ export type SparkViewerOptions = {
 };
 
 export declare const SPARK_LOD_MODES: SparkLodMode[];
+export declare const SPARK_RENDER_MODES: SparkRenderMode[];
+export declare const SPARK_LOD_TRAVERSE_MODES: SparkLodTraverseMode[];
 
 export declare class SparkGsplatViewer extends EventTarget {
   constructor(options: SparkViewerOptions);
@@ -98,6 +114,7 @@ export declare class SparkGsplatViewer extends EventTarget {
   getState(): SparkViewerState;
   applyState(state: Partial<SparkViewerState>, options?: { load?: boolean }): Promise<unknown>;
   applyOptions(): void;
+  requestRender(): void;
   resize(): void;
   clear(): void;
   dispose(): void;

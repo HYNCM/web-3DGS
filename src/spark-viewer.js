@@ -4,6 +4,8 @@ import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 import { createSparkSourceFromFile, createSparkSourceFromUrl, formatBytes, formatCount, isRadAsset } from './assets.js';
 
 export const SPARK_LOD_MODES = ['auto', 'generated', 'paged', 'off'];
+export const SPARK_RENDER_MODES = ['continuous', 'on-demand'];
+export const SPARK_LOD_TRAVERSE_MODES = ['dynamic', 'standard'];
 
 const defaultSparkOptions = {
   autoRotate: false,
@@ -16,12 +18,56 @@ const defaultSparkOptions = {
   extSplats: false,
   lodMode: 'auto',
   lodScale: 1,
+  lodTraverseMode: 'dynamic',
+  maxPagedSplats: null,
+  numLodFetchers: 3,
+  renderMode: 'continuous',
   renderScale: 1,
   splatBudget: 2500000,
   splatPosition: [0, -0.35, -1.8],
   splatQuaternion: [1, 0, 0, 0],
   splatScale: [1, 1, 1]
 };
+
+function normalizeEnum(value, fallback, allowed, label) {
+  const normalized = `${value ?? fallback}`.trim().toLowerCase();
+
+  if (!allowed.includes(normalized)) {
+    throw new Error(`Unsupported Spark ${label}: ${value}.`);
+  }
+
+  return normalized;
+}
+
+function normalizeSparkOptions(merged) {
+  return {
+    ...merged,
+    camera: normalizeCameraOptions(merged.camera),
+    lodMode: normalizeEnum(merged.lodMode, defaultSparkOptions.lodMode, SPARK_LOD_MODES, 'LOD mode'),
+    lodScale: normalizeNumber(merged.lodScale, defaultSparkOptions.lodScale, 0.1, 8),
+    lodTraverseMode: normalizeEnum(
+      merged.lodTraverseMode,
+      defaultSparkOptions.lodTraverseMode,
+      SPARK_LOD_TRAVERSE_MODES,
+      'LOD traverse mode'
+    ),
+    maxPagedSplats: Number.isFinite(Number(merged.maxPagedSplats)) && Number(merged.maxPagedSplats) > 0
+      ? Math.ceil(Number(merged.maxPagedSplats) / 65536) * 65536
+      : null,
+    numLodFetchers: Math.round(normalizeNumber(merged.numLodFetchers, 3, 1, 4)),
+    renderMode: normalizeEnum(
+      merged.renderMode,
+      defaultSparkOptions.renderMode,
+      SPARK_RENDER_MODES,
+      'render mode'
+    ),
+    renderScale: normalizeNumber(merged.renderScale, defaultSparkOptions.renderScale, 0.1, 8),
+    splatBudget: Math.max(0, Math.floor(normalizeNumber(merged.splatBudget, defaultSparkOptions.splatBudget))),
+    splatPosition: normalizeVector(merged.splatPosition, defaultSparkOptions.splatPosition, 3),
+    splatQuaternion: normalizeVector(merged.splatQuaternion, defaultSparkOptions.splatQuaternion, 4),
+    splatScale: normalizeVector(merged.splatScale, defaultSparkOptions.splatScale, 3)
+  };
+}
 
 function mergeSparkOptions(options = {}) {
   const merged = {
@@ -33,13 +79,7 @@ function mergeSparkOptions(options = {}) {
     }
   };
 
-  return {
-    ...merged,
-    camera: normalizeCameraOptions(merged.camera),
-    splatPosition: normalizeVector(merged.splatPosition, defaultSparkOptions.splatPosition, 3),
-    splatQuaternion: normalizeVector(merged.splatQuaternion, defaultSparkOptions.splatQuaternion, 4),
-    splatScale: normalizeVector(merged.splatScale, defaultSparkOptions.splatScale, 3)
-  };
+  return normalizeSparkOptions(merged);
 }
 
 function normalizeNumber(value, fallback, min = -Infinity, max = Infinity) {
@@ -142,12 +182,20 @@ export class SparkGsplatViewer extends EventTarget {
     this.camera = null;
     this.controls = null;
     this.currentSource = null;
+    this.disposed = false;
+    this.fps = null;
+    this.frameCount = 0;
+    this.lastFrameTime = 0;
     this.loadToken = 0;
+    this.metricsTimer = 0;
+    this.needsRender = true;
     this.renderer = null;
     this.resizeObserver = null;
     this.scene = null;
     this.spark = null;
     this.splat = null;
+
+    this.handleControlsChange = () => this.requestRender();
   }
 
   async boot() {
@@ -174,12 +222,17 @@ export class SparkGsplatViewer extends EventTarget {
       lodRenderScale: this.options.renderScale,
       lodSplatCount: this.options.splatBudget,
       lodSplatScale: this.options.lodScale,
+      lodTraverseMode: this.options.lodTraverseMode,
+      numLodFetchers: this.options.numLodFetchers,
       onDirty: () => {
         if (this.spark) {
           this.spark.dirty = true;
         }
+
+        this.requestRender();
       },
-      pagedExtSplats: this.options.extSplats
+      pagedExtSplats: this.options.extSplats,
+      ...(this.options.maxPagedSplats ? { maxPagedSplats: this.options.maxPagedSplats } : {})
     });
     this.spark = spark;
     scene.add(spark);
@@ -188,17 +241,20 @@ export class SparkGsplatViewer extends EventTarget {
     controls.enableDamping = true;
     controls.target.fromArray(this.options.camera.target);
     controls.update();
+    controls.addEventListener('change', this.handleControlsChange);
     this.controls = controls;
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.25));
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.canvas.parentElement ?? this.canvas);
+    this.metricsTimer = globalThis.setInterval(() => this.updateMetrics(), 500);
     this.applyCameraOptions();
     this.resize();
+    this.requestRender();
     this.frame();
     this.updateMetrics();
-    this.emitStatus('Spark 2.0 ready', 'ready');
+    this.emitStatus('Spark 2.4 ready', 'ready');
     return this;
   }
 
@@ -208,7 +264,18 @@ export class SparkGsplatViewer extends EventTarget {
 
   async loadFile(file) {
     this.emitStatus(`Reading ${file.name}`, 'loading');
-    return this.load(await createSparkSourceFromFile(file));
+
+    let source;
+
+    try {
+      source = await createSparkSourceFromFile(file);
+    } catch (error) {
+      this.emitStatus(error?.message ? `Spark read failed: ${error.message}` : 'Spark read failed', 'error', error, { source: { name: file?.name } });
+      this.dispatchEvent(new CustomEvent('error', { detail: { error, source: { name: file?.name } } }));
+      throw error;
+    }
+
+    return this.load(source);
   }
 
   async reload() {
@@ -221,6 +288,10 @@ export class SparkGsplatViewer extends EventTarget {
   }
 
   async load(source) {
+    if (this.disposed) {
+      throw new Error('SparkGsplatViewer is disposed.');
+    }
+
     if (!source?.url && !source?.fileBytes) {
       throw new Error('SparkGsplatViewer.load requires a url or fileBytes source.');
     }
@@ -230,11 +301,13 @@ export class SparkGsplatViewer extends EventTarget {
     this.currentSource = cloneReloadableSource(source);
     this.emitStatus(`Loading ${source.displayName}`, 'loading', null, { source });
 
+    let splat = null;
+
     try {
       this.clear();
       this.applyOptions();
 
-      const splat = new SplatMesh(this.buildSplatOptions(source));
+      splat = new SplatMesh(this.buildSplatOptions(source));
 
       await splat.initialized;
 
@@ -247,15 +320,22 @@ export class SparkGsplatViewer extends EventTarget {
       this.splat = splat;
       this.applySplatTransform();
       this.applyOptions();
+      this.requestRender();
       this.emitStatus('Spark asset loaded', 'loaded', null, { source });
       this.dispatchEvent(new CustomEvent('load', { detail: { source, splat } }));
       return splat;
     } catch (error) {
+      if (splat && this.splat !== splat) {
+        splat.dispose?.();
+      }
+
       if (loadToken === this.loadToken) {
         this.clear();
+        this.currentSource = null;
+        this.emitStatus(error?.message ? `Spark load failed: ${error.message}` : 'Spark load failed', 'error', error, { source });
+        this.dispatchEvent(new CustomEvent('error', { detail: { error, source } }));
       }
-      this.emitStatus(error?.message ? `Spark load failed: ${error.message}` : 'Spark load failed', 'error', error, { source });
-      this.dispatchEvent(new CustomEvent('error', { detail: { error, source } }));
+
       throw error;
     } finally {
       if (loadToken === this.loadToken) {
@@ -274,6 +354,7 @@ export class SparkGsplatViewer extends EventTarget {
       }
     });
     this.applyOptions();
+    this.requestRender();
     return this;
   }
 
@@ -315,6 +396,7 @@ export class SparkGsplatViewer extends EventTarget {
     });
 
     this.applyCameraOptions();
+    this.requestRender();
     this.updateMetrics();
     return this;
   }
@@ -343,6 +425,10 @@ export class SparkGsplatViewer extends EventTarget {
         extSplats: this.options.extSplats,
         lodMode: this.options.lodMode,
         lodScale: this.options.lodScale,
+        lodTraverseMode: this.options.lodTraverseMode,
+        maxPagedSplats: this.options.maxPagedSplats,
+        numLodFetchers: this.options.numLodFetchers,
+        renderMode: this.options.renderMode,
         renderScale: this.options.renderScale,
         splatBudget: this.options.splatBudget
       },
@@ -388,6 +474,13 @@ export class SparkGsplatViewer extends EventTarget {
       this.spark.lodSplatCount = this.options.splatBudget;
       this.spark.lodSplatScale = this.options.lodScale;
       this.spark.lodRenderScale = this.options.renderScale;
+      this.spark.lodTraverseMode = this.options.lodTraverseMode;
+      this.spark.numLodFetchers = this.options.numLodFetchers;
+
+      if (this.options.maxPagedSplats) {
+        this.spark.maxPagedSplats = this.options.maxPagedSplats;
+      }
+
       this.spark.dirty = true;
     }
 
@@ -423,6 +516,7 @@ export class SparkGsplatViewer extends EventTarget {
   }
 
   buildSplatOptions(source) {
+    const loadToken = this.loadToken;
     const lodMode = getEffectiveLodMode(source, this.options.lodMode);
 
     if (source.fileBytes && isRadAsset(source.name)) {
@@ -437,6 +531,10 @@ export class SparkGsplatViewer extends EventTarget {
       lod: lodMode === 'generated' ? true : undefined,
       lodScale: this.options.lodScale,
       onProgress: (event) => {
+        if (loadToken !== this.loadToken) {
+          return;
+        }
+
         const progress = {
           loaded: event.loaded,
           percent: event.total > 0 ? Math.min(100, Math.round((event.loaded / event.total) * 100)) : null,
@@ -472,6 +570,10 @@ export class SparkGsplatViewer extends EventTarget {
     return splatOptions;
   }
 
+  requestRender() {
+    this.needsRender = true;
+  }
+
   resize() {
     if (!this.renderer || !this.camera) {
       return;
@@ -484,17 +586,41 @@ export class SparkGsplatViewer extends EventTarget {
     this.renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.requestRender();
   }
 
-  frame() {
-    this.animationFrame = globalThis.requestAnimationFrame(() => this.frame());
+  frame(time) {
+    if (this.disposed) {
+      return;
+    }
+
+    this.animationFrame = globalThis.requestAnimationFrame((nextTime) => this.frame(nextTime));
 
     if (this.options.autoRotate && this.splat) {
       this.splat.rotation.y += 0.004;
+      this.needsRender = true;
     }
 
-    this.controls?.update();
-    this.renderer?.render(this.scene, this.camera);
+    const controlsChanged = this.controls?.update?.();
+
+    if (controlsChanged) {
+      this.needsRender = true;
+    }
+
+    if (this.options.renderMode === 'continuous' || this.needsRender) {
+      const now = Number.isFinite(time) ? time : (globalThis.performance?.now?.() ?? 0);
+
+      this.needsRender = false;
+      this.renderer?.render(this.scene, this.camera);
+
+      if (this.lastFrameTime > 0 && now > this.lastFrameTime) {
+        const instant = 1000 / (now - this.lastFrameTime);
+        this.fps = Number.isFinite(this.fps) ? (this.fps * 0.9) + (instant * 0.1) : instant;
+      }
+
+      this.lastFrameTime = now;
+      this.frameCount += 1;
+    }
   }
 
   clear() {
@@ -504,22 +630,44 @@ export class SparkGsplatViewer extends EventTarget {
       this.splat = null;
     }
 
+    this.requestRender();
     this.updateMetrics();
   }
 
   dispose() {
-    globalThis.cancelAnimationFrame(this.animationFrame);
+    if (this.disposed) {
+      return;
+    }
+
+    this.disposed = true;
+    this.loadToken += 1;
+    globalThis.cancelAnimationFrame?.(this.animationFrame);
+    globalThis.clearInterval(this.metricsTimer);
     this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    this.controls?.removeEventListener('change', this.handleControlsChange);
     this.clear();
+    this.controls?.dispose?.();
     this.spark?.dispose?.();
     this.renderer?.dispose?.();
+    this.controls = null;
+    this.currentSource = null;
+    this.spark = null;
+    this.renderer = null;
+    this.scene = null;
+    this.camera = null;
+    this.splat = null;
   }
 
   getMetrics() {
     if (!this.renderer) {
       return {
         asset: this.currentSource?.displayName ?? 'None',
+        budget: this.options.splatBudget,
+        fps: null,
         lod: '-',
+        lodTraverseMode: this.options.lodTraverseMode,
+        renderMode: this.options.renderMode,
         renderer: '-',
         splats: '-'
       };
@@ -541,13 +689,21 @@ export class SparkGsplatViewer extends EventTarget {
 
     return {
       asset: this.currentSource?.displayName ?? 'None',
+      budget: this.options.splatBudget,
+      fps: Number.isFinite(this.fps) ? Math.round(this.fps) : null,
       lod,
-      renderer: 'WebGL2 / Spark 2.0',
+      lodTraverseMode: this.options.lodTraverseMode,
+      renderMode: this.options.renderMode,
+      renderer: 'WebGL2 / Spark 2.4',
       splats: formatCount(this.splat?.numSplats)
     };
   }
 
   updateMetrics() {
+    if (this.disposed) {
+      return;
+    }
+
     const metrics = this.getMetrics();
     this.onMetrics?.(metrics);
     this.dispatchEvent(new CustomEvent('metrics', { detail: metrics }));

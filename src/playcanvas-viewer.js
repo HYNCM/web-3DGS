@@ -29,6 +29,19 @@ const rendererMap = new Map([
   ['cpu', GSPLAT_RENDERER_RASTER_CPU_SORT]
 ]);
 
+const rendererNames = new Map([
+  [GSPLAT_RENDERER_AUTO, 'auto'],
+  [GSPLAT_RENDERER_COMPUTE, 'compute'],
+  [GSPLAT_RENDERER_RASTER_GPU_SORT, 'gpu'],
+  [GSPLAT_RENDERER_RASTER_CPU_SORT, 'cpu']
+]);
+
+function getRendererModeName(mode) {
+  return rendererNames.get(mode) ?? null;
+}
+
+export const PLAYCANVAS_SPLAT_BUDGET_MODES = ['target', 'limit'];
+
 const defaultPlayCanvasOptions = {
   background: [0.04, 0.04, 0.035],
   camera: {
@@ -42,14 +55,27 @@ const defaultPlayCanvasOptions = {
   highQualitySH: true,
   lodBaseDistance: 5,
   lodMultiplier: 3,
+  lodRangeMax: 99,
+  lodRangeMin: 0,
   minContribution: 0.002,
+  minPixelSize: 2,
   rendererMode: 'auto',
   splatBudget: 4000000,
+  splatBudgetMode: 'target',
   splatEuler: [0, 0, 180],
   splatPosition: [0, 0, 0],
-  splatScale: [1, 1, 1],
-  unified: true
+  splatScale: [1, 1, 1]
 };
+
+function normalizeSplatBudgetMode(mode = 'target') {
+  const normalized = `${mode ?? 'target'}`.trim().toLowerCase();
+
+  if (!PLAYCANVAS_SPLAT_BUDGET_MODES.includes(normalized)) {
+    throw new Error(`Unsupported PlayCanvas splat budget mode: ${mode}.`);
+  }
+
+  return normalized;
+}
 
 const defaultOrbit = {
   distance: 4.4,
@@ -95,10 +121,17 @@ function mergePlayCanvasOptions(options = {}) {
     }
   };
 
+  const lodRangeMin = Math.max(0, Math.floor(normalizeNumber(merged.lodRangeMin, 0)));
+
   return {
     ...merged,
     background: normalizeVector3(merged.background, defaultPlayCanvasOptions.background),
     camera: normalizeCameraOptions(merged.camera),
+    lodRangeMax: Math.max(lodRangeMin, Math.floor(normalizeNumber(merged.lodRangeMax, 99))),
+    lodRangeMin,
+    minPixelSize: normalizeNumber(merged.minPixelSize, defaultPlayCanvasOptions.minPixelSize, 0, 64),
+    splatBudget: Math.max(0, Math.floor(normalizeNumber(merged.splatBudget, defaultPlayCanvasOptions.splatBudget))),
+    splatBudgetMode: normalizeSplatBudgetMode(merged.splatBudgetMode),
     splatEuler: normalizeVector3(merged.splatEuler, defaultPlayCanvasOptions.splatEuler),
     splatPosition: normalizeVector3(merged.splatPosition, defaultPlayCanvasOptions.splatPosition),
     splatScale: normalizeVector3(merged.splatScale, defaultPlayCanvasOptions.splatScale)
@@ -107,8 +140,14 @@ function mergePlayCanvasOptions(options = {}) {
 
 function cloneSource(source) {
   return {
+    blob: source.blob,
     displayName: source.displayName,
-    file: source.file,
+    file: source.blob
+      ? {
+          ...source.file,
+          contents: new Response(source.blob)
+        }
+      : source.file,
     kind: source.kind,
     name: source.name,
     shareable: !!source.shareable,
@@ -203,6 +242,7 @@ export class PlayCanvasGsplatViewer extends EventTarget {
     this.camera = null;
     this.controlCleanups = [];
     this.currentSource = null;
+    this.disposed = false;
     this.loadToken = 0;
     this.metricsTimer = 0;
     this.orbit = getOrbitState(orbit);
@@ -219,6 +259,11 @@ export class PlayCanvasGsplatViewer extends EventTarget {
       deviceTypes: this.options.deviceTypes,
       powerPreference: 'high-performance'
     });
+
+    if (this.disposed) {
+      graphicsDevice.destroy?.();
+      return this;
+    }
 
     const app = new Application(this.canvas, { graphicsDevice });
     this.app = app;
@@ -264,6 +309,10 @@ export class PlayCanvasGsplatViewer extends EventTarget {
   }
 
   async load(source) {
+    if (this.disposed) {
+      throw new Error('PlayCanvasGsplatViewer is disposed.');
+    }
+
     if (!this.app) {
       throw new Error('PlayCanvasGsplatViewer must boot before loading assets.');
     }
@@ -282,6 +331,10 @@ export class PlayCanvasGsplatViewer extends EventTarget {
 
       const asset = new Asset(source.name, 'gsplat', source.file);
       const onProgress = (received, total) => {
+        if (loadToken !== this.loadToken) {
+          return;
+        }
+
         const progress = {
           loaded: received,
           percent: total > 0 ? Math.min(100, Math.round((received / total) * 100)) : null,
@@ -327,7 +380,8 @@ export class PlayCanvasGsplatViewer extends EventTarget {
         highQualitySH: this.options.highQualitySH,
         lodBaseDistance: this.options.lodBaseDistance,
         lodMultiplier: this.options.lodMultiplier,
-        unified: streaming || this.options.unified
+        lodRangeMax: this.options.lodRangeMax,
+        lodRangeMin: this.options.lodRangeMin
       });
 
       this.app.root.addChild(splat);
@@ -341,9 +395,9 @@ export class PlayCanvasGsplatViewer extends EventTarget {
       if (loadToken === this.loadToken) {
         this.clear();
         this.currentSource = null;
+        this.emitStatus(error?.message ? `Load failed: ${error.message}` : 'Load failed', 'error', error, { source });
+        this.dispatchEvent(createDetailEvent('error', { error, source }));
       }
-      this.emitStatus(error?.message ? `Load failed: ${error.message}` : 'Load failed', 'error', error, { source });
-      this.dispatchEvent(createDetailEvent('error', { error, source }));
       throw error;
     } finally {
       if (loadToken === this.loadToken) {
@@ -473,10 +527,13 @@ export class PlayCanvasGsplatViewer extends EventTarget {
         highQualitySH: this.options.highQualitySH,
         lodBaseDistance: this.options.lodBaseDistance,
         lodMultiplier: this.options.lodMultiplier,
+        lodRangeMax: this.options.lodRangeMax,
+        lodRangeMin: this.options.lodRangeMin,
         minContribution: this.options.minContribution,
+        minPixelSize: this.options.minPixelSize,
         rendererMode: this.options.rendererMode,
         splatBudget: this.options.splatBudget,
-        unified: this.options.unified
+        splatBudgetMode: this.options.splatBudgetMode
       },
       renderer: 'playcanvas',
       source: getSerializableSource(this.currentSource),
@@ -518,18 +575,20 @@ export class PlayCanvasGsplatViewer extends EventTarget {
     }
 
     const params = this.app.scene.gsplat;
-    const streaming = this.isStreaming();
 
     params.renderer = rendererMap.get(this.options.rendererMode) ?? GSPLAT_RENDERER_AUTO;
-    params.splatBudget = this.options.splatBudget;
     params.minContribution = this.options.minContribution;
+    params.minPixelSize = this.options.minPixelSize;
     params.colorizeLod = this.options.colorizeLod;
+    params.splatBudget = this.options.splatBudget;
+    params.splatBudgetMode = this.options.splatBudgetMode;
 
     if (this.splat?.gsplat) {
-      this.splat.gsplat.unified = streaming || this.options.unified;
       this.splat.gsplat.highQualitySH = this.options.highQualitySH;
       this.splat.gsplat.lodBaseDistance = this.options.lodBaseDistance;
       this.splat.gsplat.lodMultiplier = this.options.lodMultiplier;
+      this.splat.gsplat.lodRangeMax = this.options.lodRangeMax;
+      this.splat.gsplat.lodRangeMin = this.options.lodRangeMin;
     }
 
     this.updateMetrics();
@@ -681,7 +740,9 @@ export class PlayCanvasGsplatViewer extends EventTarget {
   getMetrics() {
     const octree = this.asset?.resource?.octree;
     const gsplat = this.app?.scene?.gsplat;
+    const stats = this.app?.stats?.frame;
     const streaming = this.isStreaming();
+    const resolvedMode = getRendererModeName(gsplat?.currentRenderer);
     let stream = streaming ? 'LOD metadata' : 'Single asset';
     let chunks = '-';
 
@@ -694,17 +755,28 @@ export class PlayCanvasGsplatViewer extends EventTarget {
 
     return {
       asset: this.currentSource?.displayName ?? 'None',
+      budget: this.options.splatBudget,
       chunks,
       device: this.app?.graphicsDevice?.deviceType ?? 'Unknown',
-      mode: gsplat?.currentRenderer?.name ?? this.options.rendererMode,
+      fps: Number.isFinite(stats?.fps) ? Math.round(stats.fps) : null,
+      frameMs: Number.isFinite(stats?.ms) ? Math.round(stats.ms * 100) / 100 : null,
+      mode: resolvedMode ?? this.options.rendererMode,
       renderer: 'PlayCanvas GSplat',
+      rendererMode: this.options.rendererMode,
+      splatBudgetMode: this.options.splatBudgetMode,
       stream,
       streaming,
-      webgpu: globalThis.navigator?.gpu ? 'Available' : 'Unavailable'
+      webgpu: this.app?.graphicsDevice?.isWebGPU
+        ? 'Active'
+        : (globalThis.navigator?.gpu ? 'Available' : 'Unavailable')
     };
   }
 
   updateMetrics() {
+    if (this.disposed) {
+      return;
+    }
+
     const metrics = this.getMetrics();
     this.onMetrics?.(metrics);
     this.dispatchEvent(createDetailEvent('metrics', metrics));
@@ -717,14 +789,24 @@ export class PlayCanvasGsplatViewer extends EventTarget {
   }
 
   dispose() {
+    if (this.disposed) {
+      return;
+    }
+
+    this.disposed = true;
+    this.loadToken += 1;
+    this.currentSource = null;
     globalThis.clearInterval(this.metricsTimer);
     this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.controlCleanups.splice(0).forEach((cleanup) => cleanup());
     this.clear();
     this.camera?.destroy();
     this.camera = null;
     this.app?.destroy?.();
     this.app = null;
+    this.splat = null;
+    this.asset = null;
   }
 }
 

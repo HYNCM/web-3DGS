@@ -1,4 +1,5 @@
 export type PlayCanvasRendererMode = 'auto' | 'compute' | 'gpu' | 'cpu';
+export type PlayCanvasSplatBudgetMode = 'target' | 'limit';
 export type PlayCanvasSourceKind = 'single' | 'streaming' | 'local';
 
 export type PlayCanvasSource = {
@@ -16,10 +17,15 @@ export type PlayCanvasSource = {
 
 export type PlayCanvasViewerMetrics = {
   asset: string;
+  budget: number;
   chunks: string;
   device: string;
+  fps: number | null;
+  frameMs: number | null;
   mode: string;
   renderer: string;
+  rendererMode: PlayCanvasRendererMode;
+  splatBudgetMode: PlayCanvasSplatBudgetMode;
   stream: string;
   streaming: boolean;
   webgpu: string;
@@ -63,10 +69,13 @@ export type PlayCanvasViewerState = {
     highQualitySH: boolean;
     lodBaseDistance: number;
     lodMultiplier: number;
+    lodRangeMax: number;
+    lodRangeMin: number;
     minContribution: number;
+    minPixelSize: number;
     rendererMode: PlayCanvasRendererMode;
     splatBudget: number;
-    unified: boolean;
+    splatBudgetMode: PlayCanvasSplatBudgetMode;
   };
   renderer: 'playcanvas';
   source: {
@@ -93,19 +102,23 @@ export type PlayCanvasViewerOptions = {
   highQualitySH?: boolean;
   lodBaseDistance?: number;
   lodMultiplier?: number;
+  lodRangeMax?: number;
+  lodRangeMin?: number;
   minContribution?: number;
+  minPixelSize?: number;
   onMetrics?: (metrics: PlayCanvasViewerMetrics) => void;
   onStatus?: (status: PlayCanvasViewerStatus) => void;
   orbit?: PlayCanvasCameraState;
   rendererMode?: PlayCanvasRendererMode;
   splatBudget?: number;
+  splatBudgetMode?: PlayCanvasSplatBudgetMode;
   splatEuler?: [number, number, number];
   splatPosition?: [number, number, number];
   splatScale?: [number, number, number];
-  unified?: boolean;
 };
 
 export declare const PLAYCANVAS_RENDERER_MODES: PlayCanvasRendererMode[];
+export declare const PLAYCANVAS_SPLAT_BUDGET_MODES: PlayCanvasSplatBudgetMode[];
 
 export declare class PlayCanvasGsplatViewer extends EventTarget {
   constructor(options: PlayCanvasViewerOptions);

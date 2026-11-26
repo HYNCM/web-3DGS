@@ -9,10 +9,13 @@ test('package root exposes stable library entry points', async () => {
     'DEFAULT_VIEWER_TOOL_ITEMS',
     'DEFAULT_VIEWER_TRANSFORM_HANDLES',
     'PLAYCANVAS_RENDERER_MODES',
+    'PLAYCANVAS_SPLAT_BUDGET_MODES',
     'PLAYCANVAS_SPLAT_EXTENSIONS',
     'PLAYCANVAS_STREAMING_MANIFEST',
     'PlayCanvasGsplatViewer',
     'SPARK_LOD_MODES',
+    'SPARK_LOD_TRAVERSE_MODES',
+    'SPARK_RENDER_MODES',
     'SPARK_SPLAT_EXTENSIONS',
     'SparkGsplatViewer',
     'VIEWER_SHARE_PARAM',
@@ -94,6 +97,7 @@ test('package root exposes stable library entry points', async () => {
     'createViewerTransformGestureInputBinding',
     'createViewerTransformHandleCommand',
     'createViewerTransformHandleCommandKeyboardBinding',
+    'createViewerTransformHandleCommandModel',
     'createViewerTransformHandleController',
     'createViewerTransformHandleKeyboardBinding',
     'createViewerTransformHandleModel',
@@ -194,12 +198,15 @@ test('subpath exports expose focused API surfaces', async () => {
 
   assert.deepEqual(Object.keys(playcanvas).sort(), [
     'PLAYCANVAS_RENDERER_MODES',
+    'PLAYCANVAS_SPLAT_BUDGET_MODES',
     'PlayCanvasGsplatViewer',
     'createPlayCanvasGsplatViewer'
   ]);
 
   assert.deepEqual(Object.keys(spark).sort(), [
     'SPARK_LOD_MODES',
+    'SPARK_LOD_TRAVERSE_MODES',
+    'SPARK_RENDER_MODES',
     'SparkGsplatViewer',
     'createSparkGsplatViewer'
   ]);
@@ -241,6 +248,7 @@ test('subpath exports expose focused API surfaces', async () => {
     'createViewerTransformGestureInputBinding',
     'createViewerTransformHandleCommand',
     'createViewerTransformHandleCommandKeyboardBinding',
+    'createViewerTransformHandleCommandModel',
     'createViewerTransformHandleController',
     'createViewerTransformHandleKeyboardBinding',
     'createViewerTransformHandleModel',
@@ -447,6 +455,7 @@ test('subpath exports expose focused API surfaces', async () => {
   assert.equal(typeof editGestures.createViewerTransformGestureController, 'function');
   assert.equal(typeof editGestures.createViewerTransformGestureInputBinding, 'function');
   assert.equal(typeof editGestures.createViewerTransformHandleCommand, 'function');
+  assert.equal(typeof editGestures.createViewerTransformHandleCommandModel, 'function');
   assert.equal(typeof editGestures.createViewerTransformHandleCommandKeyboardBinding, 'function');
   assert.equal(typeof editGestures.createViewerTransformHandleController, 'function');
   assert.equal(typeof editGestures.createViewerTransformHandleKeyboardBinding, 'function');
@@ -650,10 +659,13 @@ test('PlayCanvas viewer serializes and restores shareable state', async () => {
       highQualitySH: true,
       lodBaseDistance: 5,
       lodMultiplier: 3,
+      lodRangeMax: 99,
+      lodRangeMin: 0,
       minContribution: 0.002,
+      minPixelSize: 2,
       rendererMode: 'gpu',
       splatBudget: 3000000,
-      unified: true
+      splatBudgetMode: 'target'
     },
     renderer: 'playcanvas',
     source: {
@@ -712,6 +724,10 @@ test('Spark viewer serializes and restores shareable state', async () => {
       extSplats: false,
       lodMode: 'paged',
       lodScale: 1,
+      lodTraverseMode: 'dynamic',
+      maxPagedSplats: null,
+      numLodFetchers: 3,
+      renderMode: 'continuous',
       renderScale: 1,
       splatBudget: 1200000
     },

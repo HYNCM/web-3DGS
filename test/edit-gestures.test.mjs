@@ -15,6 +15,7 @@ import {
   createViewerTransformGestureController,
   createViewerTransformGestureInputBinding,
   createViewerTransformHandleCommand,
+  createViewerTransformHandleCommandModel,
   createViewerTransformHandleCommandKeyboardBinding,
   createViewerTransformHandleController,
   createViewerTransformHandleKeyboardBinding,
@@ -415,6 +416,102 @@ test('viewer transform handle command helper maps handles to edit commands', () 
       snap: false
     }
   });
+});
+
+test('viewer transform handle command model combines handles with command state', () => {
+  const commands = {
+    calls: [],
+    get(command, options) {
+      this.calls.push({ command, options });
+
+      if (command === 'rotate-model') {
+        return {
+          disabled: true,
+          disabledReason: 'No editor rotation command',
+          enabled: false,
+          group: 'edit',
+          id: command,
+          label: 'Rotate Model',
+          order: 43,
+          shortcut: null,
+          visible: true
+        };
+      }
+
+      if (command === 'scale-model') {
+        return {
+          disabled: false,
+          disabledReason: null,
+          enabled: true,
+          group: 'edit',
+          id: command,
+          label: 'Scale Model',
+          order: 44,
+          shortcut: null,
+          visible: true
+        };
+      }
+
+      return null;
+    }
+  };
+  const model = createViewerTransformHandleModel({
+    focusedHandleId: 'scale-x',
+    handles: [
+      'scale-x',
+      {
+        axis: 'y',
+        disabled: true,
+        disabledReason: 'Selection cannot rotate',
+        id: 'custom-rotate-y',
+        mode: 'rotate'
+      },
+      {
+        axis: 'z',
+        id: 'custom-missing-z',
+        mode: 'translate'
+      }
+    ]
+  });
+  const commandModel = createViewerTransformHandleCommandModel(model, commands, {
+    direction: -1,
+    snap: true
+  });
+
+  assert.equal(commandModel.focusedHandleId, 'scale-x');
+  assert.equal(commandModel.length, 3);
+  assert.deepEqual(commandModel.handles.map((handle) => handle.commandId), [
+    'scale-model',
+    'rotate-model',
+    'nudge-model'
+  ]);
+  assert.deepEqual(commandModel.handles[0].commandOptions, {
+    axis: 'x',
+    direction: -1,
+    snap: true
+  });
+  assert.equal(commandModel.handles[0].commandEnabled, true);
+  assert.equal(commandModel.handles[0].commandDisabledReason, null);
+  assert.equal(commandModel.handles[0].commandLabel, 'Scale Model');
+  assert.equal(commandModel.handles[1].commandEnabled, false);
+  assert.equal(commandModel.handles[1].commandDisabledReason, 'Selection cannot rotate');
+  assert.equal(commandModel.handles[1].disabled, true);
+  assert.equal(commandModel.handles[2].commandEnabled, false);
+  assert.equal(commandModel.handles[2].commandDisabledReason, 'Viewer command not found: nudge-model');
+  assert.deepEqual(commands.calls.map((call) => call.command), [
+    'scale-model',
+    'rotate-model',
+    'nudge-model'
+  ]);
+
+  const viewer = createViewer();
+  const editor = createViewerEditor(viewer);
+  const interaction = createInteraction();
+  const controller = createViewerTransformHandleController(editor, interaction, {
+    handles: ['scale-x']
+  });
+  controller.setFocusedHandleId('scale-x');
+  assert.equal(controller.getCommandModel(commands).handles[0].focused, true);
 });
 
 test('viewer transform scale drag previews scale and commits one history entry', async () => {

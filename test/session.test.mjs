@@ -514,7 +514,7 @@ test('viewer session loads active catalog assets', async () => {
     streaming: false,
     url: 'assets/sample.sog',
     viewerOptions: {
-      unified: true
+      splatBudgetMode: 'limit'
     },
     warnings: []
   };
@@ -536,7 +536,7 @@ test('viewer session loads active catalog assets', async () => {
 
   assert.equal(result, plan);
   assert.deepEqual(viewer.loadedSources, [plan.source]);
-  assert.equal(viewer.getState().options.unified, true);
+  assert.equal(viewer.getState().options.splatBudgetMode, 'limit');
   assert.deepEqual(changes.map((change) => change.action), ['load-asset']);
   assert.equal(changes[0].id, 'sample');
   assert.equal(changes[0].plan, plan);

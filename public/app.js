@@ -50,7 +50,7 @@ const elements = {
   streamingDemoAsset: document.querySelector('#streamingDemoAsset'),
   redoState: document.querySelector('#redoState'),
   undoState: document.querySelector('#undoState'),
-  unifiedToggle: document.querySelector('#unifiedToggle'),
+  splatBudgetMode: document.querySelector('#splatBudgetMode'),
   viewport: document.querySelector('#viewport'),
   webgpuMetric: document.querySelector('#webgpuMetric')
 };
@@ -129,10 +129,10 @@ function getViewerOptions() {
     minContribution: Number(elements.minContribution.value),
     rendererMode: elements.rendererSelect.value,
     splatBudget: Number.parseInt(elements.splatBudget.value, 10),
+    splatBudgetMode: elements.splatBudgetMode.value,
     splatEuler: [0, Number(elements.splatYaw.value), 180],
     splatPosition: [0, Number(elements.splatPositionY.value), 0],
-    splatScale: [scale, scale, scale],
-    unified: elements.unifiedToggle.checked
+    splatScale: [scale, scale, scale]
   };
 }
 
@@ -152,6 +152,10 @@ function syncControlsFromState(state) {
     elements.splatBudget.value = `${options.splatBudget}`;
   }
 
+  if (options.splatBudgetMode) {
+    elements.splatBudgetMode.value = options.splatBudgetMode;
+  }
+
   if (options.minContribution !== undefined) {
     elements.minContribution.value = `${options.minContribution}`;
   }
@@ -162,10 +166,6 @@ function syncControlsFromState(state) {
 
   if (options.lodMultiplier !== undefined) {
     elements.lodMultiplier.value = `${options.lodMultiplier}`;
-  }
-
-  if (options.unified !== undefined) {
-    elements.unifiedToggle.checked = options.unified;
   }
 
   if (options.highQualitySH !== undefined) {
@@ -213,17 +213,11 @@ function updateMetrics(metrics) {
   elements.assetMetric.textContent = metrics.asset;
   elements.streamMetric.textContent = metrics.stream;
   elements.chunkMetric.textContent = metrics.chunks;
-
-  if (metrics.streaming) {
-    elements.unifiedToggle.checked = true;
-  }
-
-  elements.unifiedToggle.disabled = metrics.streaming;
 }
 
 function applyLoadPlanOptions(plan) {
-  if (plan.viewerOptions.unified !== undefined) {
-    elements.unifiedToggle.checked = plan.viewerOptions.unified;
+  if (plan.viewerOptions.splatBudgetMode) {
+    elements.splatBudgetMode.value = plan.viewerOptions.splatBudgetMode;
   }
 }
 
@@ -418,20 +412,30 @@ elements.dropZone.addEventListener('drop', (event) => {
   elements.lodMultiplier,
   elements.splatPositionY,
   elements.splatScale,
-  elements.unifiedToggle,
+  elements.splatBudgetMode,
   elements.highQualityShToggle,
   elements.colorizeLodToggle
 ].forEach((control) => {
   control.addEventListener('input', () => {
     updateRangeLabels();
-    editor?.setOptions(getViewerOptions());
+    editor?.setOptions(getViewerOptions(), { capture: false });
+    updateActionControls();
+  });
+
+  control.addEventListener('change', () => {
+    editor?.capture('ui-options');
     updateActionControls();
   });
 });
 
 elements.splatYaw.addEventListener('input', () => {
   updateRangeLabels();
-  editor?.setRotation({ euler: [0, Number(elements.splatYaw.value), 180] });
+  editor?.setRotation({ euler: [0, Number(elements.splatYaw.value), 180] }, { capture: false });
+  updateActionControls();
+});
+
+elements.splatYaw.addEventListener('change', () => {
+  editor?.capture('ui-yaw');
   updateActionControls();
 });
 

@@ -188,12 +188,6 @@ function getPlanViewerOptions(profile, renderer) {
     };
   }
 
-  if (profile.playcanvas.kind === 'streaming') {
-    return {
-      unified: true
-    };
-  }
-
   return {};
 }
 
@@ -278,6 +272,7 @@ export async function createSplatLoadPlan(input, options = {}) {
 
 export function createPlayCanvasSourceFromFile(file) {
   return {
+    blob: file,
     displayName: `${file.name} (${formatBytes(file.size)})`,
     file: {
       contents: new Response(file),

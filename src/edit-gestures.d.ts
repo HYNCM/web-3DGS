@@ -11,6 +11,7 @@ import type {
   ViewerEditorEditSessionState,
   ViewerEditorTransformCommandOptions
 } from './editor.js';
+import type { ViewerCommandModel } from './commands.js';
 
 export type ViewerTransformDragAxis = 'x' | 'y' | 'z' | Vector3;
 export type ViewerTransformScaleAxis = ViewerTransformDragAxis | 'uniform' | 'all';
@@ -154,11 +155,43 @@ export type ViewerTransformHandleCommand = {
   options: ViewerTransformHandleCommandOptions;
 };
 
+export type ViewerTransformHandleCommandModelItem = ViewerTransformHandleModelItem & {
+  command: string;
+  commandDisabled: boolean;
+  commandDisabledReason: string | null;
+  commandEnabled: boolean;
+  commandGroup: string | null;
+  commandId: string;
+  commandLabel: string;
+  commandOptions: ViewerTransformHandleCommandOptions;
+  commandOrder: number | null;
+  commandShortcut: string | null;
+  commandVisible: boolean;
+};
+
+export type ViewerTransformHandleCommandModel = {
+  activeHandleId: string | null;
+  focusedHandleId: string | null;
+  groups: ViewerTransformHandleModelGroup[];
+  handles: ViewerTransformHandleCommandModelItem[];
+  hoveredHandleId: string | null;
+  length: number;
+};
+
+export type ViewerTransformHandleCommandModelSource =
+  | ViewerTransformHandleListInput
+  | ViewerTransformHandleModel
+  | ViewerTransformHandleProjectionModel;
+
 export type ViewerTransformHandleCommandController = {
   addEventListener?: EventTarget['addEventListener'];
   canRun(command: string, options?: ViewerTransformHandleCommandOptions): boolean;
   removeEventListener?: EventTarget['removeEventListener'];
   run(command: string, options?: ViewerTransformHandleCommandOptions): unknown;
+};
+
+export type ViewerTransformHandleCommandStateController = {
+  get(command: string, options?: ViewerTransformHandleCommandOptions): ViewerCommandModel | null;
 };
 
 export type ViewerTransformHandleCommandKeyboardShortcut =
@@ -581,6 +614,10 @@ export declare class ViewerTransformHandleController<TState = unknown> extends E
   getFocusedHandle(): ViewerTransformGestureHandle | null;
   getHandle(id: string): ViewerTransformGestureHandle | null;
   getHandles(): ViewerTransformGestureHandle[];
+  getCommandModel(
+    commands: ViewerTransformHandleCommandStateController,
+    options?: ViewerTransformHandleCommandOptions
+  ): ViewerTransformHandleCommandModel;
   getModel(): ViewerTransformHandleModel;
   hitTest(pointer: PointerLike, options?: ViewerTransformHandleControllerHitTestOptions): ViewerTransformHandleScreenHit | null;
   project(options?: ViewerTransformHandleControllerProjectOptions): ViewerTransformHandleProjectionModel;
@@ -628,6 +665,12 @@ export declare function createViewerTransformHandleCommand(
   handle: string | ViewerTransformGestureHandle,
   options?: ViewerTransformHandleCommandOptions
 ): ViewerTransformHandleCommand;
+
+export declare function createViewerTransformHandleCommandModel(
+  source: ViewerTransformHandleCommandModelSource | null | undefined,
+  commands: ViewerTransformHandleCommandStateController,
+  options?: ViewerTransformHandleCommandOptions
+): ViewerTransformHandleCommandModel;
 
 export declare function createViewerTransformDragInputBinding<TState = unknown>(
   transformDrag: ViewerTransformDragInputController<TState>,

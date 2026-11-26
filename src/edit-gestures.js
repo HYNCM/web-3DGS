@@ -407,6 +407,16 @@ function normalizeTransformHandleCommandOptions(handle, options = {}) {
   };
 }
 
+function resolveTransformHandleCommandModelSource(source) {
+  if (source && typeof source === 'object' && Array.isArray(source.handles)) {
+    return source;
+  }
+
+  return createViewerTransformHandleModel({
+    handles: source ?? DEFAULT_VIEWER_TRANSFORM_HANDLES
+  });
+}
+
 function pickOptions(source, keys) {
   return Object.fromEntries(keys
     .filter((key) => source[key] !== undefined)
@@ -2148,6 +2158,45 @@ export function createViewerTransformHandleModel({
   };
 }
 
+export function createViewerTransformHandleCommandModel(source, commands, options = {}) {
+  assertMethod(commands, 'get', 'createViewerTransformHandleCommandModel');
+
+  const sourceModel = resolveTransformHandleCommandModelSource(source);
+  const handles = sourceModel.handles.map((handle) => {
+    const command = createViewerTransformHandleCommand(handle, options);
+    const commandModel = commands.get(command.command, command.options);
+    const missingReason = `Viewer command not found: ${command.command}`;
+    const commandEnabled = !handle.disabled && commandModel?.enabled === true;
+    const commandDisabledReason = commandEnabled
+      ? null
+      : (handle.disabled && handle.disabledReason) || commandModel?.disabledReason || (commandModel ? null : missingReason);
+
+    return {
+      ...handle,
+      command: command.command,
+      commandDisabled: !commandEnabled,
+      commandDisabledReason,
+      commandEnabled,
+      commandGroup: commandModel?.group ?? null,
+      commandId: command.commandId,
+      commandLabel: commandModel?.label ?? command.commandId,
+      commandOptions: command.options,
+      commandOrder: commandModel?.order ?? null,
+      commandShortcut: commandModel?.shortcut ?? null,
+      commandVisible: commandModel?.visible === true
+    };
+  });
+
+  return {
+    activeHandleId: sourceModel.activeHandleId ?? null,
+    focusedHandleId: sourceModel.focusedHandleId ?? null,
+    groups: sourceModel.groups ?? getTransformHandleGroups(handles),
+    handles,
+    hoveredHandleId: sourceModel.hoveredHandleId ?? null,
+    length: handles.length
+  };
+}
+
 export function createViewerTransformHandleProjectionModel(interaction, {
   activeHandleId,
   focusedHandleId,
@@ -2274,6 +2323,10 @@ export class ViewerTransformHandleController extends EventTarget {
       hoveredHandleId: this.hoveredHandleId,
       handles: this.handles
     });
+  }
+
+  getCommandModel(commands, options = {}) {
+    return createViewerTransformHandleCommandModel(this.getModel(), commands, options);
   }
 
   hitTest(pointer, options = {}) {

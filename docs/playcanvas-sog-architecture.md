@@ -4,7 +4,7 @@
 
 Use PlayCanvas Engine plus SOG/SOGS as the main Web 3DGS route. Keep the project interface narrow enough that a future WebGPU-only renderer or Three.js/Spark adapter can be swapped in behind the same asset and viewer contract.
 
-Spark 2.0 is now included as that Three.js adapter path. It is exposed in a
+Spark 2.4 is now included as that Three.js adapter path. It is exposed in a
 separate runtime page so PlayCanvas/SOG behavior stays stable while Spark-specific
 capabilities can be exercised directly.
 
@@ -24,12 +24,11 @@ The PlayCanvas library adapter exposes a minimal viewer contract:
 
 - `assetUrl`: URL to `.sog`, `.ply`, or `lod-meta.json`.
 - `localFile`: optional user-selected `.sog`, `.ply`, or `.compressed.ply` file.
-- `renderer`: automatic, compute, GPU-sort, or CPU-sort preference.
-- `splatBudget`: upper bound for active splats.
-- `minContribution`: contribution threshold for renderer-side culling.
+- `rendererMode`: automatic, WebGPU compute, WebGPU GPU-sort, or CPU-sort preference.
+- `splatBudget` / `splatBudgetMode`: active-splat budget and whether it is a target or a limit.
+- `minContribution` / `minPixelSize`: culling thresholds for renderer-side work.
 - `splatPosition` / `splatEuler` / `splatScale`: model transform controls.
 - `camera` / `orbit`: camera lens and view controls.
-- `unified`: enable PlayCanvas unified GSplat renderer for LOD/streaming assets.
 - `highQualitySH`: use higher-quality spherical harmonics when supported.
 
 The Spark runtime uses a related contract:
@@ -129,6 +128,10 @@ tabindex, DOM focus, meshes, and styling to host code.
 `createViewerTransformHandleCommand` bridges that focus model to the session
 command layer by turning translate, rotate, and scale handle descriptors into
 `nudge-model`, `rotate-model`, or axis-aware `scale-model` command bindings.
+`createViewerTransformHandleCommandModel` and
+`ViewerTransformHandleController#getCommandModel` combine the handle render
+model with command availability, labels, options, and disabled reasons so
+toolbars, command palettes, and gizmo affordances can share one source of truth.
 `ViewerTransformHandleCommandKeyboardBinding` is the optional DOM edge for
 application-defined shortcuts that should run the currently focused handle
 through the host command controller, with editable-target guards and command
@@ -264,20 +267,23 @@ GSplat octree parser. The manifest should contain:
 - `tree.lods`: leaf node file, offset, and count records, or nested `children`.
 
 Chunk URLs are resolved relative to the manifest. The viewer auto-enables the
-unified renderer for this path, exposes LOD base distance and multiplier controls,
+streamed LOD path, exposes LOD base distance, multiplier, and range controls,
 and keeps the local file picker limited to single-file inspection.
 
-## Spark 2.0 contract
+## Spark 2.4 contract
 
-Spark 2.0 runs through Three.js and `@sparkjsdev/spark`:
+Spark 2.4 runs through Three.js and `@sparkjsdev/spark`:
 
 - `SparkRenderer` is attached to the Three.js scene and drives splat sorting,
   LOD updates, and paged chunk fetching.
 - `SplatMesh({ url, lod: true })` loads a single splat asset and generates LOD.
 - `SplatMesh({ url, paged: true })` loads a hosted prebuilt `.rad` asset with
   paged streaming, range requests, and relative chunk fetching.
-- `lodSplatCount`, `lodSplatScale`, `lodRenderScale`, and `pagedExtSplats` map
-  directly to Spark renderer settings.
+- `lodSplatCount`, `lodSplatScale`, `lodRenderScale`, `lodTraverseMode`,
+  `numLodFetchers`, `maxPagedSplats`, and `pagedExtSplats` map directly to Spark
+  renderer settings.
+- `renderMode: 'on-demand'` uses Spark's `onDirty` callback and OrbitControls
+  changes to render only when the scene is dirty.
 
 Use Spark mode when the source asset is already in Spark-supported formats or
 when Three.js scene composition and Spark's dynamic splat APIs are more important

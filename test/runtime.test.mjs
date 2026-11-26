@@ -235,9 +235,7 @@ test('viewer runtime can defer planned loading', async () => {
   const canvas = createCanvas();
   const plan = createPlan({
     renderer: 'playcanvas',
-    viewerOptions: {
-      unified: true
-    }
+    viewerOptions: {}
   });
 
   const runtime = await createViewerRuntime({
@@ -253,8 +251,7 @@ test('viewer runtime can defer planned loading', async () => {
   assert.equal(runtime.capabilities.renderer, 'playcanvas');
   assert.equal(runtime.quality, null);
   assert.deepEqual(runtime.viewer.options, {
-    canvas,
-    unified: true
+    canvas
   });
   assert.deepEqual(runtime.viewer.loadedSources, []);
   assert.equal(runtime.session.getState().history.canUndo, false);

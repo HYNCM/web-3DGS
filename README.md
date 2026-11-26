@@ -3,9 +3,11 @@
 Composable browser viewers and utilities for building fast, approachable 3D Gaussian Splatting applications. The project keeps two runtime paths available:
 
 - PlayCanvas + SOG/SOGS for browser delivery and GSplat octree streaming.
-- Spark 2.0 + Three.js for broad splat format support, generated LOD, and `.rad` paged streaming.
+- Spark 2.4 + Three.js for broad splat format support, generated LOD, and `.rad` paged streaming.
 
 The repository includes runnable demos under `public/`, while reusable application code should import from the package root or focused subpath exports. Static browser pages should prefer subpaths such as `@web3dgs/core/spark` and `@web3dgs/core/assets` so their import maps only need the renderer they actually use.
+
+The current adapter targets PlayCanvas 2.24, Three.js 0.187, and Spark 2.4. The engine survey, per-backend tuning guidance, and migration notes live in `docs/3dgs-web-2026.md`.
 
 ## Install
 
@@ -37,6 +39,7 @@ const viewer = await createPlayCanvasGsplatViewer({
   canvas: document.querySelector('canvas'),
   rendererMode: 'auto',
   splatBudget: 4000000,
+  splatBudgetMode: 'target',
   onMetrics: (metrics) => console.table(metrics)
 });
 
@@ -50,7 +53,7 @@ const state = viewer.getState();
 await viewer.applyState(state);
 ```
 
-PlayCanvas mode is the primary path for browser-ready `.sog` scenes and PlayCanvas GSplat octree manifests named `lod-meta.json`. Use `loadFile(file)` for local `.sog`, `.ply`, or `.compressed.ply` inspection without uploading the file.
+PlayCanvas mode is the primary path for browser-ready `.sog` scenes and PlayCanvas GSplat octree manifests named `lod-meta.json`. It runs on PlayCanvas 2.24 and can use the WebGPU compute renderer (`rendererMode: 'compute'`), GPU-sort rasterization (`'gpu'`), CPU sorting (`'cpu'`), or the automatic platform choice (`'auto'`). `splatBudgetMode` selects whether the splat budget is a target that LOD detail fills (`'target'`, default) or an upper limit that distance-based LOD may stay below (`'limit'`); `lodRangeMin` / `lodRangeMax` clamp the streamed LOD range. Use `loadFile(file)` for local `.sog`, `.ply`, or `.compressed.ply` inspection without uploading the file.
 Use `setTransform({ position, euler, scale })`, `setCamera(...)`, and `getState()/applyState(...)` for lightweight runtime editing, presets, and shareable view state.
 
 ## Spark Viewer API
@@ -61,6 +64,7 @@ import { createSparkGsplatViewer } from '@web3dgs/core/spark';
 const viewer = await createSparkGsplatViewer({
   canvas: document.querySelector('canvas'),
   lodMode: 'auto',
+  renderMode: 'on-demand',
   splatBudget: 2500000,
   onStatus: ({ message }) => console.log(message),
   onMetrics: (metrics) => console.table(metrics)
@@ -76,7 +80,7 @@ const state = viewer.getState();
 await viewer.applyState(state);
 ```
 
-Spark mode accepts `.ply`, `.compressed.ply`, `.sog`, `.splat`, `.spz`, `.ksplat`, and `.rad`. Use hosted `.rad` assets with `lodMode: 'paged'` for Spark 2.0's chunked streaming path, or `lodMode: 'generated'` for on-load LOD generation from a single splat asset.
+Spark mode accepts `.ply`, `.compressed.ply`, `.sog`, `.splat`, `.spz` (v4), `.ksplat`, and `.rad`. Use hosted `.rad` assets with `lodMode: 'paged'` for Spark 2.4's chunked streaming path, or `lodMode: 'generated'` for on-load LOD generation from a single splat asset. The Spark adapter now exposes `renderMode: 'on-demand' | 'continuous'` (on-demand renders only when OrbitControls, LOD, or load events mark the scene dirty), `lodTraverseMode`, `numLodFetchers`, `maxPagedSplats`, and render FPS metrics.
 The Spark viewer also supports `setTransform({ position, quaternion, scale })`, `setCamera({ position, target, fov })`, and serializable state snapshots for runtime model and view edits.
 
 ## Asset Profiles
@@ -268,6 +272,10 @@ const handleDrag = createViewerTransformGestureController(editor, interaction, '
 
 const transformHandles = createViewerTransformHandleController(editor, interaction);
 const handleModel = transformHandles.getModel();
+const handleCommandModel = transformHandles.getCommandModel(session.commands, {
+  direction: 1,
+  snap: true
+});
 const projectedHandles = transformHandles.project({
   size: 1.5,
   visibleOnly: true
@@ -323,7 +331,7 @@ const handleInput = transformHandles.bindInput(gizmoLayer, {
 });
 ```
 
-Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformRotateDragController` converts projected pointer movement into absolute Euler previews for axis-constrained rotation handles, so repeated move events do not accumulate drift. `DEFAULT_VIEWER_TRANSFORM_HANDLES` and `createViewerTransformGestureController(...)` provide stable handle ids such as `translate-x`, `scale-uniform`, and `rotate-y` for apps that want a ready transform gizmo model without accepting any visual UI. `createViewerTransformHandleCommand(...)` maps those same handle descriptors to `nudge-model`, `scale-model`, or `rotate-model` command bindings for shortcut-driven edits, with axis-specific scale commands supported by the command layer. `createViewerTransformHandleModel(...)`, `createViewerTransformHandleProjectionModel(...)`, `findViewerTransformHandleScreenHit(...)`, and `ViewerTransformHandleController` turn those descriptors into grouped, active-, focused-, hover-, disabled-, and accessibility-aware render models, screen-projected handle anchors, hit-test helpers, focused-handle lookup, focused-handle command helpers, and custom-handle input binding helpers. Projected handles include a world `point`, normalized `axisVector`, `screen` projection, `ariaPressed` / `ariaDisabled`, and `visible` / `inViewport` flags for positioning app-owned DOM or canvas gizmos. Screen hit testing and bound input skip disabled handles by default; `setFocusedHandleId(...)`, `getFocusedHandle(...)`, `createFocusedHandleCommand(...)`, `canRunFocusedHandleCommand(...)`, `runFocusedHandleCommand(...)`, `focusAdjacentHandle(...)`, `setHoveredHandleId(...)`, and `updateHoveredHandleFromPointer(...)` reflect keyboard focus and hover state back into the render model, with adjacent focus movement skipping disabled handles, wrapping by default, and clamping when `wrap: false` is passed. `ViewerTransformHandleKeyboardBinding` maps arrow keys, Tab / Shift+Tab, or custom shortcuts onto that same focus model while skipping editable targets; `ViewerTransformHandleCommandKeyboardBinding` maps app-defined shortcuts to the focused handle command through a host command controller. `setHandleDisabled(...)` and `setHandlesDisabled(...)` toggle individual or batched handle availability plus `disabledReason` for mode or selection constraints without leaking visual assumptions into the library. `ViewerTransformDragInputBinding` is the optional DOM adapter for one controller; `ViewerTransformGestureInputBinding` is the multi-handle adapter that resolves a handle from `data-transform-handle` or a custom resolver, creates the matching controller, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and clean teardown reusable. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, keyboard layout, and styling to the app.
+Edit gesture controllers combine interaction projection with editor edit sessions. `ViewerTransformDragController` projects pointers onto the configured plane, converts pointer deltas into model translation previews, respects optional axis constraints and snapping, then commits one undo entry or cancels back to the starting state. `ViewerTransformScaleDragController` uses the same edit-session model for uniform or axis-constrained scale handles, with configurable drag direction, sensitivity, minimum scale factor, and snapping. `ViewerTransformRotateDragController` converts projected pointer movement into absolute Euler previews for axis-constrained rotation handles, so repeated move events do not accumulate drift. `DEFAULT_VIEWER_TRANSFORM_HANDLES` and `createViewerTransformGestureController(...)` provide stable handle ids such as `translate-x`, `scale-uniform`, and `rotate-y` for apps that want a ready transform gizmo model without accepting any visual UI. `createViewerTransformHandleCommand(...)` maps those same handle descriptors to `nudge-model`, `scale-model`, or `rotate-model` command bindings for shortcut-driven edits, with axis-specific scale commands supported by the command layer. `createViewerTransformHandleModel(...)`, `createViewerTransformHandleCommandModel(...)`, `createViewerTransformHandleProjectionModel(...)`, `findViewerTransformHandleScreenHit(...)`, and `ViewerTransformHandleController` turn those descriptors into grouped, active-, focused-, hover-, disabled-, command-aware, and accessibility-aware render models, screen-projected handle anchors, hit-test helpers, focused-handle lookup, focused-handle command helpers, and custom-handle input binding helpers. Projected handles include a world `point`, normalized `axisVector`, `screen` projection, `ariaPressed` / `ariaDisabled`, and `visible` / `inViewport` flags for positioning app-owned DOM or canvas gizmos; command models add `commandId`, `commandOptions`, `commandEnabled`, and `commandDisabledReason` for menus, toolbars, shortcuts, and handle affordances. Screen hit testing and bound input skip disabled handles by default; `setFocusedHandleId(...)`, `getFocusedHandle(...)`, `createFocusedHandleCommand(...)`, `canRunFocusedHandleCommand(...)`, `runFocusedHandleCommand(...)`, `getCommandModel(...)`, `focusAdjacentHandle(...)`, `setHoveredHandleId(...)`, and `updateHoveredHandleFromPointer(...)` reflect keyboard focus and hover state back into the render model, with adjacent focus movement skipping disabled handles, wrapping by default, and clamping when `wrap: false` is passed. `ViewerTransformHandleKeyboardBinding` maps arrow keys, Tab / Shift+Tab, or custom shortcuts onto that same focus model while skipping editable targets; `ViewerTransformHandleCommandKeyboardBinding` maps app-defined shortcuts to the focused handle command through a host command controller. `setHandleDisabled(...)` and `setHandlesDisabled(...)` toggle individual or batched handle availability plus `disabledReason` for mode or selection constraints without leaking visual assumptions into the library. `ViewerTransformDragInputBinding` is the optional DOM adapter for one controller; `ViewerTransformGestureInputBinding` is the multi-handle adapter that resolves a handle from `data-transform-handle` or a custom resolver, creates the matching controller, and keeps pointer capture, Escape-to-cancel, pointer-cancel rollback, editable-target keyboard guards, and clean teardown reusable. Together they give host apps a reusable core for transform gizmos, handles, and sliders while leaving visual handles, hit targets, keyboard layout, and styling to the app.
 
 ## Snapping
 
@@ -776,7 +784,10 @@ import {
   createViewerRuntime,
   getSplatAssetProfile,
   SPARK_SPLAT_EXTENSIONS,
-  PLAYCANVAS_SPLAT_EXTENSIONS
+  PLAYCANVAS_SPLAT_EXTENSIONS,
+  PLAYCANVAS_SPLAT_BUDGET_MODES,
+  SPARK_LOD_TRAVERSE_MODES,
+  SPARK_RENDER_MODES
 } from '@web3dgs/core';
 ```
 

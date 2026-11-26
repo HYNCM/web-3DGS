@@ -126,6 +126,7 @@ function getViewerOptions() {
     extSplats: elements.extSplatsToggle.checked,
     lodMode: elements.lodMode.value,
     lodScale: Number(elements.lodScale.value),
+    renderMode: 'on-demand',
     renderScale: Number(elements.renderScale.value),
     splatBudget: Number.parseInt(elements.budget.value, 10),
     splatPosition: [0, Number(elements.splatPositionY.value), -1.8],
@@ -252,7 +253,9 @@ async function boot() {
       canvas: elements.viewport,
       ...getViewerOptions(),
       onMetrics: (metrics) => {
-        elements.rendererMetric.textContent = metrics.renderer;
+        elements.rendererMetric.textContent = metrics.fps
+          ? `${metrics.renderer} / ${metrics.fps} fps`
+          : metrics.renderer;
         elements.assetMetric.textContent = metrics.asset;
         elements.splatMetric.textContent = metrics.splats;
         elements.lodMetric.textContent = metrics.lod;
@@ -265,7 +268,7 @@ async function boot() {
     storage.bindPresetStore(presets, 'spark-presets');
     activePresetId = presets.has('current') ? 'current' : null;
     updateActionControls();
-    setBackendStatus('Spark 2.0 ready');
+    setBackendStatus('Spark 2.4 ready');
     return true;
   } catch (error) {
     console.error(error);
@@ -398,14 +401,24 @@ elements.dropZone.addEventListener('drop', (event) => {
 ].forEach((control) => {
   control.addEventListener('input', () => {
     updateRangeLabels();
-    editor?.setOptions(getViewerOptions());
+    editor?.setOptions(getViewerOptions(), { capture: false });
+    updateActionControls();
+  });
+
+  control.addEventListener('change', () => {
+    editor?.capture('ui-options');
     updateActionControls();
   });
 });
 
 elements.splatYaw.addEventListener('input', () => {
   updateRangeLabels();
-  editor?.setRotation({ quaternion: getSplatQuaternion(Number(elements.splatYaw.value)) });
+  editor?.setRotation({ quaternion: getSplatQuaternion(Number(elements.splatYaw.value)) }, { capture: false });
+  updateActionControls();
+});
+
+elements.splatYaw.addEventListener('change', () => {
+  editor?.capture('ui-yaw');
   updateActionControls();
 });
 

@@ -10,9 +10,10 @@ const QUALITY_SETTINGS = {
       lodBaseDistance: 3,
       lodMultiplier: 2,
       minContribution: 0.004,
+      minPixelSize: 4,
       rendererMode: 'auto',
       splatBudget: 1000000,
-      unified: true
+      splatBudgetMode: 'limit'
     },
     spark: {
       lodScale: 0.85,
@@ -26,9 +27,10 @@ const QUALITY_SETTINGS = {
       lodBaseDistance: 5,
       lodMultiplier: 3,
       minContribution: 0.002,
+      minPixelSize: 2,
       rendererMode: 'auto',
       splatBudget: 2500000,
-      unified: true
+      splatBudgetMode: 'target'
     },
     spark: {
       lodScale: 1,
@@ -42,9 +44,10 @@ const QUALITY_SETTINGS = {
       lodBaseDistance: 6,
       lodMultiplier: 4,
       minContribution: 0.001,
+      minPixelSize: 1,
       rendererMode: 'auto',
       splatBudget: 4000000,
-      unified: true
+      splatBudgetMode: 'target'
     },
     spark: {
       lodScale: 1.25,
@@ -149,8 +152,7 @@ function getSparkLodMode(profile) {
 function createRendererOptions(settings, capabilities) {
   return {
     playcanvas: {
-      ...settings.playcanvas,
-      unified: settings.playcanvas.unified || capabilities.profile?.playcanvas?.kind === 'streaming'
+      ...settings.playcanvas
     },
     spark: {
       ...settings.spark,

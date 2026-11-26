@@ -1,4 +1,4 @@
-import { access, readFile, stat } from 'node:fs/promises';
+import { access, readFile, readdir, stat } from 'node:fs/promises';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,6 +17,7 @@ const requiredFiles = [
   'vendor/three/three.module.js',
   'vendor/three/three.core.js',
   'vendor/three/addons/controls/OrbitControls.js',
+  'vendor/three/addons/postprocessing/Pass.js',
   'vendor/spark/spark.module.js',
   'vendor/spark/spark.module.js.map',
   'vendor/web3dgs/index.js',
@@ -51,12 +52,11 @@ const requiredFiles = [
   'vendor/web3dgs/view-sync.js'
 ];
 
-const requiredSparkAssets = [
-  'vendor/spark/assets/oldWorker-C8TM2KB2.js.map',
-  'vendor/spark/assets/oldWorker-DUF0ALOS.js.map',
-  'vendor/spark/assets/worker-C9LcsNvD.js.map',
-  'vendor/spark/assets/worker-On-THXgb.js.map'
-];
+const sparkAssetsSource = resolve(root, 'node_modules', '@sparkjsdev', 'spark', 'dist', 'assets');
+const sparkAssetNames = await readdir(sparkAssetsSource).catch(() => []);
+const requiredSparkAssets = sparkAssetNames
+  .filter((name) => extname(name) === '.js' || extname(name) === '.map')
+  .map((name) => `vendor/spark/assets/${name}`);
 
 async function assertFile(relativePath) {
   const absolutePath = resolve(publicRoot, relativePath);

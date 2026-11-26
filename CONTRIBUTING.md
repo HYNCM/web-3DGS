@@ -9,7 +9,7 @@ npm install
 npm start
 ```
 
-The local server normally prints `http://127.0.0.1:5173`. Use `/` for the PlayCanvas path and `/spark.html` for the Spark 2.0 path.
+The local server normally prints `http://127.0.0.1:5173`. Use `/` for the PlayCanvas path and `/spark.html` for the Spark 2.4 path.
 
 ## Project Boundaries
 
