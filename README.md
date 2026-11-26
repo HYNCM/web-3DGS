@@ -1,5 +1,10 @@
 # Web 3DGS Core
 
+[![Deploy GitHub Pages](https://github.com/HYNCM/web-3DGS/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/HYNCM/web-3DGS/actions/workflows/deploy-pages.yml)
+
+**Live site:** https://hyncm.github.io/web-3DGS/
+
+
 Composable browser viewers and utilities for building fast, approachable 3D Gaussian Splatting applications. The project keeps two runtime paths available:
 
 - PlayCanvas + SOG/SOGS for browser delivery and GSplat octree streaming.
