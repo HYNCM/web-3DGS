@@ -840,7 +840,7 @@ The root page (`public/index.html`) is an upload-first viewer for visitors:
 - Hosted models can be opened by URL, including streamed `.rad` and `lod-meta.json` scenes. Use `?asset=<encoded-url>` to link directly to one.
 - `workbench.html` keeps the advanced PlayCanvas controls; `spark.html` keeps the Spark workbench.
 
-`viewer.js` uses the shared `createViewerRuntime(...)` path, so the upload page exercises the same planner, renderer selection, quality profile, and lifecycle code that applications use.
+`viewer.js` uses the shared `createViewerRuntime(...)` path, so the upload page exercises the same planner, renderer selection, quality profile, and lifecycle code that applications use. The runtime and the selected renderer engine are loaded on demand, so the landing page stays light until a model is chosen.
 
 ## GitHub Pages Hosting
 

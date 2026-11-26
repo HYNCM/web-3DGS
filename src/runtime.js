@@ -1,8 +1,6 @@
 import { createSplatLoadPlan, WEB3DGS_RENDERERS } from './assets.js';
 import { createViewerCapabilityReport } from './capabilities.js';
-import { createPlayCanvasGsplatViewer } from './playcanvas-viewer.js';
 import { createViewerQualityProfile } from './quality.js';
-import { createSparkGsplatViewer } from './spark-viewer.js';
 import { createViewerSession } from './session.js';
 
 function hasInput(input) {
@@ -53,12 +51,18 @@ function getViewerOptions({ canvas, plan, qualityOptions, renderer, runtimeOptio
 }
 
 async function createRuntimeViewer(renderer, viewerOptions, {
-  createPlayCanvasViewer = createPlayCanvasGsplatViewer,
-  createSparkViewer = createSparkGsplatViewer
+  createPlayCanvasViewer,
+  createSparkViewer
 } = {}) {
-  return renderer === 'spark'
-    ? createSparkViewer(viewerOptions)
-    : createPlayCanvasViewer(viewerOptions);
+  if (renderer === 'spark') {
+    const create = createSparkViewer
+      ?? (await import('./spark-viewer.js')).createSparkGsplatViewer;
+    return create(viewerOptions);
+  }
+
+  const create = createPlayCanvasViewer
+    ?? (await import('./playcanvas-viewer.js')).createPlayCanvasGsplatViewer;
+  return create(viewerOptions);
 }
 
 async function loadPlanIntoViewer(viewer, plan) {

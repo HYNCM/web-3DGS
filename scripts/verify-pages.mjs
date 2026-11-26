@@ -102,6 +102,7 @@ function isBareSpecifier(specifier) {
 function getStaticModuleSpecifiers(source) {
   const specifiers = [];
   const patterns = [
+    /^\s*import\s*\(\s*['"]([^'"]+)['"]\s*\)/gm,
     /^\s*import\s+['"]([^'"]+)['"]\s*;?/gm,
     /^\s*import\s+[\s\S]*?\s+from\s+['"]([^'"]+)['"]\s*;?/gm,
     /^\s*export\s+[\s\S]*?\s+from\s+['"]([^'"]+)['"]\s*;?/gm
@@ -238,7 +239,7 @@ async function verifyEntrypoints() {
     throw new Error('viewer.js must use the focused runtime subpath.');
   }
 
-  if (!viewerSource.includes("from '@web3dgs/core/runtime'")) {
+  if (!viewerSource.includes("'@web3dgs/core/runtime'")) {
     throw new Error('viewer.js must import createViewerRuntime from its subpath.');
   }
 

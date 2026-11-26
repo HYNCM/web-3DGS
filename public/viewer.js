@@ -1,4 +1,3 @@
-import { createViewerRuntime } from '@web3dgs/core/runtime';
 import {
   PLAYCANVAS_SPLAT_EXTENSIONS,
   SPARK_SPLAT_EXTENSIONS,
@@ -249,6 +248,12 @@ async function loadInput(input, {
   let nextRuntime;
 
   try {
+    const { createViewerRuntime } = await import('@web3dgs/core/runtime');
+
+    if (generation !== loadGeneration) {
+      return;
+    }
+
     nextRuntime = await createViewerRuntime({
       canvas,
       input,
